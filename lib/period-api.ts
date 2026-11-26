@@ -1,4 +1,4 @@
-import { todayKst } from './date';
+import { isDate, todayKst } from './date';
 import { dashboardRanges, type DashboardRange } from './goal-dashboard';
 import { readGoalDashboard, readProgress, saveProgress, summarizeGoals } from './goal-progress';
 import { HttpError, json } from './errors';
@@ -12,7 +12,10 @@ export async function periodApi(request:Request,path:string[], readBody:()=>Prom
   if (area === 'goals' && method === 'GET' && id === 'dashboard' && path.length === 2) {
     const range = new URL(request.url).searchParams.get('range') as DashboardRange;
     if (!dashboardRanges.includes(range)) throw new HttpError(400,'조회 기간을 선택해 주세요.');
-    return json(await readGoalDashboard(range,todayKst()));
+    const today = todayKst();
+    const reference = new URL(request.url).searchParams.get('date') ?? today;
+    if (!isDate(reference) || reference>today || reference<'1901-01-01') throw new HttpError(400,'기준 날짜를 확인해 주세요.');
+    return json(await readGoalDashboard(range,today,reference));
   }
   if (area === 'goals' && method === 'GET' && id === 'progress-summary' && path.length === 2) {
     const params = new URL(request.url).searchParams;

@@ -7,14 +7,18 @@ const assessmentBadges = {
   '판단불가': { tone: 'neutral', icon: '?' },
 } satisfies Record<ProgressState, { tone: string; icon: string }>;
 
-export function RecentGoalAssessment({ assessment }: { assessment: GoalProgressSummary['latest'] }) {
-  const status = assessment?.status;
+export function AchievementBadge({status}:{status:ProgressState|null|undefined}) {
   const knownStatus = status != null && Object.hasOwn(assessmentBadges, status);
-  const label = knownStatus ? status : assessment ? '알 수 없음' : '미기록';
-  const badge = knownStatus ? assessmentBadges[status] : assessment
+  const label = knownStatus ? status : status != null ? '알 수 없음' : '미기록';
+  const badge = knownStatus ? assessmentBadges[status] : status != null
     ? { tone: 'neutral', icon: '?' }
     : { tone: 'muted', icon: '−' };
 
+  return <span className={'goal-assessment-badge goal-assessment-badge--' + badge.tone}>
+    <span aria-hidden="true">{badge.icon}</span>{label}
+  </span>;
+}
+export function RecentGoalAssessment({ assessment }: { assessment: GoalProgressSummary['latest'] }) {
   return (
     <p className="goal-recent-assessment">
       <span>
@@ -22,10 +26,7 @@ export function RecentGoalAssessment({ assessment }: { assessment: GoalProgressS
           ? <>최근 평가 · <time dateTime={assessment.day}>{assessment.day.replaceAll('-', '.')}</time></>
           : '최근 평가 없음'}
       </span>
-      <span className={'goal-assessment-badge goal-assessment-badge--' + badge.tone}>
-        <span aria-hidden="true">{badge.icon}</span>
-        {label}
-      </span>
+      <AchievementBadge status={assessment?.status}/>
     </p>
   );
 }

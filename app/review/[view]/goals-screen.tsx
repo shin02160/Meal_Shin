@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import { goalStates, type Goal, type ReportView } from '../../../lib/report-contracts';
+import { isDate } from '../../../lib/date';
+import { GoalMealIndicators, GoalAssessmentMatrix, GoalFeedbackReferences } from './goal-evaluation-dashboard';
 import { periodKey, type PeriodType } from '../../../lib/period';
 import type { DashboardRange, GoalDashboard } from '../../../lib/goal-dashboard';
 import { call, errorText } from './api';
@@ -9,7 +11,7 @@ import { GoalDashboardSummary, GoalDashboardTrends } from './goal-dashboard-summ
 import { RecentGoalAssessment } from './recent-goal-assessment';
 import { GoalProgressCard, useProgressSummary } from './progress-screen';
 
-function GoalCard({goal,today,onSaved,progress,onProgressSaved}:{goal:Goal;today:string;onSaved:(goal:Goal)=>void;progress:ReturnType<typeof useProgressSummary>;onProgressSaved:()=>void}) {
+function GoalCard({goal,today,initialDay,onSaved,progress,onProgressSaved}:{goal:Goal;today:string;initialDay?:string;onSaved:(goal:Goal)=>void;progress:ReturnType<typeof useProgressSummary>;onProgressSaved:()=>void}) {
   const [status,setStatus] = useState(goal.status);
   const [opinion,setOpinion] = useState('');
   const [evaluation,setEvaluation] = useState('');
@@ -51,7 +53,7 @@ function GoalCard({goal,today,onSaved,progress,onProgressSaved}:{goal:Goal;today
   return <article className="panel goal-detail">
     <div className="section-heading"><h2>{goal.title}</h2><span className="pill">{goal.status}</span></div>
 
-    <GoalProgressCard goal={goal} today={today} summary={progress.items?.find(item=>item.goalId===goal.id)?.summary} summaryError={progress.error} onSaved={onProgressSaved}/>
+    <GoalProgressCard goal={goal} today={today} initialDay={initialDay} summary={progress.items?.find(item=>item.goalId===goal.id)?.summary} summaryError={progress.error} onSaved={onProgressSaved}/>
     <details className="goal-settings">
     <summary>목표 관리</summary>
     <p>{goal.kind} · {goal.criteria}</p>
@@ -93,6 +95,8 @@ function GoalCard({goal,today,onSaved,progress,onProgressSaved}:{goal:Goal;today
 
 export function GoalsScreen({today}:{today:string}) {
   const [selected,setSelected] = useState<string|null>(null);
+  const [initialDay,setInitialDay] = useState(today);
+  const [reference,setReference] = useState(today);
   const [filter,setFilter] = useState('전체');
   const [goals,setGoals] = useState<Goal[]|null>(null);
   const [error,setError] = useState('');
@@ -101,17 +105,17 @@ export function GoalsScreen({today}:{today:string}) {
   const [range,setRange] = useState<DashboardRange>('week');
   const [dashboardRetry,setDashboardRetry] = useState(0);
   const [result,setResult] = useState<{key:string;data?:GoalDashboard;error?:string}>();
-  const dashboardKey = [range,progressVersion,dashboardRetry].join(':');
+  const dashboardKey = [range,reference,progressVersion,dashboardRetry].join(':');
   const dashboard = result?.key === dashboardKey ? result : undefined;
   const progress = useProgressSummary('weekly',periodKey('weekly',today),progressVersion,selected !== null);
   useEffect(()=>{
     if (selected !== null) return;
     const controller = new AbortController();
-    call<GoalDashboard>('goals/dashboard?range='+range,'GET',undefined,controller.signal)
+    call<GoalDashboard>('goals/dashboard?range='+range+'&date='+reference,'GET',undefined,controller.signal)
       .then(data=>{if (!controller.signal.aborted) setResult({key:dashboardKey,data});})
       .catch(reason=>{if (!controller.signal.aborted) setResult({key:dashboardKey,error:errorText(reason)});});
     return ()=>controller.abort();
-  },[dashboardKey,range,selected]);
+  },[dashboardKey,range,reference,selected]);
   useEffect(()=>{
     const controller = new AbortController();
     call<Goal[]>('goals','GET',undefined,controller.signal).then(items=>{if (!controller.signal.aborted) setGoals(items);})
@@ -127,7 +131,7 @@ export function GoalsScreen({today}:{today:string}) {
       event.preventDefault();
       setSelected(null);
     }}>← 개선 목표 목록</a>
-    <GoalCard key={active.id} goal={active} today={today} progress={progress} onProgressSaved={()=>setProgressVersion(value=>value+1)}
+    <GoalCard key={active.id} goal={active} today={today} initialDay={initialDay} progress={progress} onProgressSaved={()=>setProgressVersion(value=>value+1)}
       onSaved={row=>{setGoals(previous=>previous?.map(item=>item.id === row.id ? row : item) ?? null);setProgressVersion(value=>value+1);}}/>
   </div>;
   const visible = goals.filter(goal=>filter === '전체' || goal.status === filter);
@@ -136,15 +140,20 @@ export function GoalsScreen({today}:{today:string}) {
       <select id="goal-dashboard-range" value={range} onChange={event=>{
         setRange(event.target.value as DashboardRange);setDashboardRetry(value=>value+1);
       }}>
-        <option value="week">이번 주</option><option value="month">이번 달</option><option value="quarter">최근 3개월</option>
+        <option value="week">주간</option><option value="month">월간</option><option value="quarter">3개월</option>
       </select>
+    </div>
+    <div className="goal-list-filter"><label htmlFor="goal-reference-date">기준 날짜</label>
+      <input id="goal-reference-date" type="date" min="1901-01-01" max={today} value={reference}
+        onChange={event=>{if(isDate(event.target.value) && event.target.value<=today) setReference(event.target.value);}}/>
+      <button onClick={()=>{setDashboardRetry(value=>value+1);setRefresh(value=>value+1);}}>현황 새로고침</button>
     </div>
     {!dashboard && <p className="panel skeleton" role="status">개선 목표 현황을 불러오는 중입니다.</p>}
     {dashboard?.error && <section className="panel">
       <p className="error" role="alert">{dashboard.error}</p>
       <button onClick={()=>setDashboardRetry(value=>value+1)}>현황 다시 불러오기</button>
     </section>}
-    {dashboard?.data && <GoalDashboardSummary data={dashboard.data}/>}
+    {dashboard?.data && <><GoalDashboardSummary data={dashboard.data}/><GoalMealIndicators data={dashboard.data}/></>}
     <h2>목표별 현황</h2>
     <div className="goal-list-filter"><label htmlFor="goal-filter">상태</label>
       <select id="goal-filter" value={filter} onChange={event=>setFilter(event.target.value)}>
@@ -158,12 +167,16 @@ export function GoalsScreen({today}:{today:string}) {
       return <article key={goal.id} className="panel goal-list-card">
         <div className="section-heading"><h2>{goal.title}</h2><span className="pill">{goal.status}</span></div>
         {entry && stats && <>
-          <p>선택 기간 · 평가 {stats.evaluated}건 · 달성률 {stats.rate === null ? '—' : stats.rate+'%'} · 판단불가 {stats.unknown}건</p>
+          <p>선택 기간 · 평가 {stats.evaluated}건 · 달성률 {stats.rate === null ? '—' : stats.rate+'%'} · 달성 {stats.achieved} · 부분달성 {stats.partial} · 미달성 {stats.missed} · 판단불가 {stats.unknown}</p>
           <RecentGoalAssessment assessment={entry.latest}/>
         </>}
-        <button className="save" onClick={()=>setSelected(goal.id)} aria-label={goal.title+' 달성 기록 관리'}>달성 기록 관리</button>
+        <button className="save" onClick={()=>{setInitialDay(today);setSelected(goal.id);}} aria-label={goal.title+' 달성 기록 관리'}>달성 기록 관리</button>
       </article>;
     })}
-    {dashboard?.data && <GoalDashboardTrends data={dashboard.data}/>}
+    {dashboard?.data && <>
+      <GoalAssessmentMatrix data={dashboard.data} goals={visible} onOpen={(goalId,day)=>{setInitialDay(day);setSelected(goalId);}}/>
+      <GoalDashboardTrends data={dashboard.data}/>
+      <GoalFeedbackReferences data={dashboard.data}/>
+    </>}
   </div>;
 }

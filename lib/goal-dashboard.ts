@@ -1,3 +1,5 @@
+import type { MealIndicators } from './meal-indicators';
+import type { ProgressState } from './progress-contracts';
 import { shiftDate } from './date';
 import { periodFor, periodKey } from './period';
 import type { GoalProgressSummary, Progress } from './progress-contracts';
@@ -6,17 +8,18 @@ export const dashboardRanges = ['week', 'month', 'quarter'] as const;
 export type DashboardRange = typeof dashboardRanges[number];
 type DateRange = { start: string; until: string };
 
-export function dashboardPeriods(range: DashboardRange, today: string) {
+export function dashboardPeriods(range: DashboardRange, reference: string, today = reference) {
   const weeks = Array.from({ length: 6 }, (_, index) =>
-    periodFor('weekly', periodKey('weekly', shiftDate(today, (index - 5) * 7))));
+    periodFor('weekly', periodKey('weekly', shiftDate(reference, (index - 5) * 7))));
   const months = Array.from({ length: 3 }, (_, index) => {
-    const month = new Date(today.slice(0, 7) + '-01T00:00:00Z');
+    const month = new Date(reference.slice(0, 7) + '-01T00:00:00Z');
     month.setUTCMonth(month.getUTCMonth() + index - 2);
     return periodFor('monthly', month.toISOString().slice(0, 7));
   });
   const week = weeks[weeks.length - 1];
   const month = months[months.length - 1];
-  const end = shiftDate(today, 1);
+  const boundary = range === 'week' ? week.until : month.until;
+  const end = [shiftDate(today, 1), boundary].sort()[0];
   const selection = {
     start: range === 'week' ? week.start : range === 'month' ? month.start : months[0].start,
     until: end,
@@ -50,17 +53,26 @@ export function unrecordedDays(range: DateRange, recorded: ReadonlySet<string>) 
   return missing;
 }
 
+export type DashboardAssessment = {
+  day:string; status:ProgressState; source:Progress['source']; confirmed:boolean; criterion:string;
+};
 type Totals = ReturnType<typeof assessmentTotals>;
-export type DashboardPoint = Totals & { key: string; start: string; end: string; unrecorded: number };
+export type DashboardPoint = Totals & { key: string; start: string; end: string; unrecorded: number; versions?:string[]; speed?:MealIndicators['speed']; sugar?:MealIndicators['sugar'] };
 export type GoalDashboard = {
   asOf: string;
+  updatedAt:string;
+  indicators:MealIndicators;
+  coverage:{recorded:number;expected:number;rate:number|null;assessableRate:number|null};
+  dates:string[];
+  feedback:{id:string;date:string;feedback:string}[];
+  suggestions:{id:string;title:string;criteria:string}[];
   start: string;
   end: string;
   managed: number;
   proposed: number;
   unrecorded: number;
   totals: Totals;
-  entries: { goalId: string; totals: Totals; latest: GoalProgressSummary['latest'] }[];
+  entries: { goalId: string; totals: Totals; latest: GoalProgressSummary['latest']; assessments:DashboardAssessment[] }[];
   weeks: DashboardPoint[];
   months: DashboardPoint[];
 };

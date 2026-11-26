@@ -4,6 +4,7 @@ export type Progress = {
   id:string; day:string; goalId:string; revision:string; status:ProgressState;
   mealIds:string[]; evidence:string; memo:string; opinion:string; confirmed:boolean;
   source:'AI 초안'|'사용자 입력'|'강사 평가'; historyCount:number;
+  criterion?:string; criterionSnapshot?:string; needsReview?:boolean;
 };
 export type ProgressSummary = {
   eligible:boolean; achieved:number; partial:number; missed:number; unknown:number;

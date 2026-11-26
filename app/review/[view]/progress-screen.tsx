@@ -35,11 +35,11 @@ function Counts({summary,onSelectDay}:{summary:ProgressSummary;onSelectDay?:(day
     </ul></details>
   </>;
 }
-export function GoalProgressCard({goal,today,summary,summaryError,onSaved}:{
-  goal:Goal;today:string;summary?:ProgressSummary;summaryError?:string;onSaved:()=>void;
+export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onSaved}:{
+  goal:Goal;today:string;initialDay?:string;summary?:ProgressSummary;summaryError?:string;onSaved:()=>void;
 }) {
   const [draft,setDraft]=useState<ProgressDraft|null>(null);
-  const [day,setDay]=useState(today);
+  const [day,setDay]=useState(initialDay ?? today);
   const [view,setView]=useState<ProgressView|null>(null);
   const [status,setStatus]=useState<ProgressState>('판단불가');
   const [memo,setMemo]=useState('');
@@ -120,6 +120,12 @@ export function GoalProgressCard({goal,today,summary,summaryError,onSaved}:{
       {view?.hidden && <p>관련 식단의 공유가 해제되어 기록 내용을 표시할 수 없습니다.</p>}
       {view && !view.hidden && <>
         {confirmed && <p className="pill">사용자 확인 완료</p>}
+        {view.record && <>
+          <p>평가 출처 {view.record.source} · 기준 {view.record.criterion ?? '기준 미기록'}</p>
+          {view.record.criterionSnapshot && <p className="report-copy">저장 당시 실천 기준 · {view.record.criterionSnapshot}</p>}
+          {view.record.needsReview && <p role="status" className="error">원본 식단 또는 실천 기준이 변경됐습니다. 기존 평가를 보존했습니다. 재검토해 주세요.</p>}
+          {view.record.needsReview === undefined && <p>원본 변경 비교 정보가 없는 기존 평가입니다.</p>}
+        </>}
         <label htmlFor={'progress-state-'+goal.id}>달성 상태</label>
         <select id={'progress-state-'+goal.id} value={status} disabled={!editable || !view.meals.length} onChange={event=>{
           setStatus(event.target.value as ProgressState);setDirty(true);
@@ -133,17 +139,19 @@ export function GoalProgressCard({goal,today,summary,summaryError,onSaved}:{
         </fieldset>}
         {(draft?.evidence || view.record?.evidence) && <section>
           <h3>{draft ? '미저장 AI 초안' : 'AI 평가 근거'}</h3>
-          <p className="report-copy">{draft?.evidence ?? view.record?.evidence}</p>
+          <p className="report-copy">{draft?.evidence ?? view.record?.evidence}</p><p>기록에 명시된 근거입니다. 사진의 제공량·실제 섭취량·영양소 수치는 확인 없이 추정하지 않습니다.</p>
         </section>}
         {dirty && <p role="status">{view.record ? '수정 내용이 있습니다. 저장 후 확인해 주세요.' : '저장하지 않은 기록입니다.'}</p>}
         <label htmlFor={'progress-memo-'+goal.id}>사용자 메모</label>
         <textarea id={'progress-memo-'+goal.id} value={memo} maxLength={1200} disabled={!editable}
           onChange={event=>{setMemo(event.target.value);setDirty(true);}}/>
+        {!confirmed && (view.record?.source === '사용자 입력' || view.record?.source === '강사 평가') &&
+          <p>직접 편집한 평가는 AI로 덮어쓰지 않습니다. 달성 상태와 메모를 직접 수정할 수 있습니다.</p>}
         <div className="goal-record-actions">
           {confirmed ? <button disabled={pending} onClick={()=>void save('restart')}>재평가 시작</button> : <>
             <button className="save" disabled={pending} onClick={()=>void save('save')}>기록 저장</button>
             <div className="report-actions">
-              <button disabled={pending} onClick={()=>void save('draft')}>AI 초안 생성</button>
+              <button disabled={pending || view.record?.source === '사용자 입력' || view.record?.source === '강사 평가'} onClick={()=>void save('draft')}>AI 초안 생성</button>
               <button disabled={pending || dirty || !view.record} onClick={()=>void save('confirm')}>사용자 확인</button>
             </div>
           </>}

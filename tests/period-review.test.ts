@@ -198,6 +198,7 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
   assert.equal((await api('goals')).status,401);
   assert.equal((await generate()).status,401);
   assert.equal((await api('goals','POST',{})).status,401);
+  assert.equal((await api('goals/11111111-1111-1111-1111-111111111111/progress','POST',{action:'save',day})).status,401);
   const login = await api('auth/password','POST',{password});
   assert.equal(login.status,200);
   siteCookie = login.headers.get('set-cookie')!.split(';')[0];
@@ -279,6 +280,18 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
   assert.equal(progressDraft.confirmed,false);
   assert.deepEqual(progressDraft.mealIds,[]);
   assert.equal(progressDraft.evidence,'가상 기록 근거');
+  assert.equal(progressDraft.source,'사용자 입력');
+  const freshView=await (await api(progressPath+'?day='+progressDay)).json();
+  assert.equal(freshView.record.needsReview,false);
+  assert.ok(freshView.record.criterionSnapshot);
+  const teaForChange=rows[mealsId].find(row=>row.id==='tea')!;
+  const priorEnd=teaForChange.properties['식사 종료'];
+  teaForChange.properties['식사 종료']={date:{start:'2026-11-18T11:40:00+09:00'}};
+  const changedView=await (await api(progressPath+'?day='+progressDay)).json();
+  assert.equal(changedView.record.needsReview,true);
+  assert.equal(changedView.record.evidence,'가상 기록 근거');
+  assert.equal((await saveProgress('draft',progressDraft.revision)).status,409);
+  teaForChange.properties['식사 종료']=priorEnd;
   assert.equal(rows[progressId].length,1);
   const dashboardPath = 'goals/dashboard?range=week';
   assert.equal((await api('goals/dashboard?range=invalid')).status,400);
@@ -288,6 +301,11 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
   assert.equal(unconfirmedDashboard.managed,1);
   assert.equal(unconfirmedDashboard.unrecorded,2);
   assert.equal(unconfirmedDashboard.entries[0].latest.confirmed,false);
+  assert.equal(unconfirmedDashboard.entries[0].assessments[0].source,'사용자 입력');
+  assert.equal(unconfirmedDashboard.coverage.recorded,1);
+  assert.equal(unconfirmedDashboard.coverage.expected,3);
+  assert.equal(unconfirmedDashboard.indicators.version,'meal-indicators-1');
+  assert.equal((await api('goals/dashboard?range=week&date=2099-01-01')).status,400);
   const monthDashboard = await (await api('goals/dashboard?range=month')).json();
   assert.equal(monthDashboard.start,'2026-11-01');
   assert.equal(monthDashboard.end,'2026-11-18');
@@ -324,6 +342,13 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
   assert.equal(selectedOnly.status,200);
   const selectedRead=await (await api(progressPath+'?day='+day)).json();
   assert.deepEqual(selectedRead.record.mealIds,['second']);
+  const protectedGoal=rows[goalsId].find(row=>row.id===goal.id)!;
+  const originalCriteria=protectedGoal.properties['실천 기준'];
+  protectedGoal.properties['실천 기준']={rich_text:text('변경된 실천 기준')};
+  const criterionChanged=await (await api(progressPath+'?day='+day)).json();
+  assert.equal(criterionChanged.record.needsReview,true);
+  assert.notEqual(criterionChanged.record.criterionSnapshot,'변경된 실천 기준');
+  protectedGoal.properties['실천 기준']=originalCriteria;
   const latestList=await (await api(progressSummary+'&latest=1')).json();
   assert.equal(latestList[0].latest.day,progressDay);
   const original=rows[progressId].find(row=>row.id===progressFinal.id)!;
@@ -333,6 +358,11 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
   assert.equal((await api(progressPath+'?day='+progressDay)).status,409);
   assert.equal((await (await api(dashboardPath)).json()).totals.partial,1);
   rows[progressId].pop();
+  const priorVersion=original.properties['평가 기준 버전'];
+  original.properties['평가 기준 버전']={rich_text:text('v1.0-2026-11-23')};
+  const legacyDashboard=await (await api(dashboardPath)).json();
+  assert(legacyDashboard.entries[0].assessments.some((item:{criterion:string})=>item.criterion==='v1.0-2026-11-23'));
+  original.properties['평가 기준 버전']=priorVersion;
 
   const month = await generate(false,0,'monthly','2026-11');
   assert.equal(month.status,200);
