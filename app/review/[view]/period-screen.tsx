@@ -142,12 +142,16 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
         {!draft && <p>저장된 AI 분석이 없습니다.</p>}
         {analysis && draft && <details className="period-disclosure" open><summary>저장된 AI 분석</summary>
           <Claims label="AI 요약" claims={[draft.summary]} row={analysis}/>
-          <Claims label="관찰 사실" claims={draft.observations} row={analysis}/>
-          <Claims label="긍정적 변화" claims={draft.strengths} row={analysis}/>
-          <Claims label="AI 해석" claims={draft.interpretations} row={analysis}/>
-          <Claims label="개선 필요사항" claims={draft.improvements} row={analysis}/>
-          {!analysis.imported && <Claims label="추가 목표 제안" claims={draft.proposedGoals} row={analysis}/>}
-          {draft.limitations.map(item=><p key={item}>{item}</p>)}
+          {(draft.observations.length > 0 || draft.strengths.length > 0 || draft.interpretations.length > 0 ||
+            draft.improvements.length > 0 || (!analysis.imported && draft.proposedGoals.length > 0) || draft.limitations.length > 0) &&
+          <details className="period-disclosure report-summary-items"><summary>추가 요약</summary>
+            <Claims label="관찰 사실" claims={draft.observations} row={analysis}/>
+            <Claims label="긍정적 변화" claims={draft.strengths} row={analysis}/>
+            <Claims label="AI 해석" claims={draft.interpretations} row={analysis}/>
+            <Claims label="개선 필요사항" claims={draft.improvements} row={analysis}/>
+            {!analysis.imported && <Claims label="추가 목표 제안" claims={draft.proposedGoals} row={analysis}/>}
+            {draft.limitations.map(item=><p key={item}>{item}</p>)}
+          </details>}
           {analysis.imported?.body && analysis.imported.body.length > 0 && <ReportBody blocks={analysis.imported.body}/>}
 
         </details>}

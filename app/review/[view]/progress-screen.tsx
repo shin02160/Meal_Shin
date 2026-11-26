@@ -23,8 +23,8 @@ function Counts({summary,onSelectDay}:{summary:ProgressSummary;onSelectDay?:(day
   if (!summary.eligible) return <p>집계 대상 기간이 없습니다.</p>;
   const assessed = summary.achieved+summary.partial+summary.missed;
   return <>
-    <p>실천율 {summary.rate === null ? '평가 데이터 없음' : summary.rate+'%'} · 평가 {assessed}일</p>
-    <p>달성 {summary.achieved} · 부분달성 {summary.partial} · 미달성 {summary.missed} · 판단불가 {summary.unknown}</p>
+    <p>달성률 {summary.rate === null ? '평가 데이터 없음' : summary.rate+'%'} · 평가 {assessed}일</p>
+    <p>저장된 평가 기준 · 달성 {summary.achieved} · 부분달성 {summary.partial} · 미달성 {summary.missed} · 판단불가 {summary.unknown}</p>
     <p>사용자 확인 {summary.confirmed} · 미확인 {summary.drafts} · 미기록 {summary.unrecorded}</p>
     {summary.lastDay && <p>최근 기록 {summary.lastDay}</p>}
     <details><summary>날짜별 실천 결과</summary><ul>
@@ -139,14 +139,20 @@ export function GoalProgressCard({goal,today,summary,summaryError,onSaved}:{
         <label htmlFor={'progress-memo-'+goal.id}>사용자 메모</label>
         <textarea id={'progress-memo-'+goal.id} value={memo} maxLength={1200} disabled={!editable}
           onChange={event=>{setMemo(event.target.value);setDirty(true);}}/>
-        <div className="report-actions">
+        <div className="goal-record-actions">
           {confirmed ? <button disabled={pending} onClick={()=>void save('restart')}>재평가 시작</button> : <>
-            <button disabled={pending} onClick={()=>void save('draft')}>AI 초안 생성</button>
             <button className="save" disabled={pending} onClick={()=>void save('save')}>기록 저장</button>
-            <button disabled={pending || dirty || !view.record} onClick={()=>void save('confirm')}>사용자 확인</button>
-            {view.record && !view.history.some(item=>item.confirmed) && <button disabled={pending} onClick={()=>void save('remove')}>기록 삭제</button>}
+            <div className="report-actions">
+              <button disabled={pending} onClick={()=>void save('draft')}>AI 초안 생성</button>
+              <button disabled={pending || dirty || !view.record} onClick={()=>void save('confirm')}>사용자 확인</button>
+            </div>
           </>}
         </div>
+        {!confirmed && view.record && !view.history.some(item=>item.confirmed) &&
+          <details className="period-disclosure goal-record-management">
+            <summary>기록 관리</summary>
+            <button className="destructive" disabled={pending} onClick={()=>void save('remove')}>기록 삭제</button>
+          </details>}
         {view.record && <>
           <label htmlFor={'progress-opinion-'+goal.id}>일별 강사 의견</label>
           <textarea id={'progress-opinion-'+goal.id} value={opinion} maxLength={1200} disabled={pending}

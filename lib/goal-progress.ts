@@ -5,7 +5,7 @@ import { isDate, shiftDate } from './date';
 import { assessmentTotals, dashboardPeriods, unrecordedDays, type DashboardRange, type GoalDashboard } from './goal-dashboard';
 import { HttpError, required } from './errors';
 import { mealsFor, notion, queryNotion, text, type Page } from './notion';
-import { kstDate, type Period } from './period';
+import { type Period } from './period';
 import { publicGoals } from './period-reviews';
 import { progressDraft } from './progress-ai';
 import { progressStates, type Progress, type ProgressState, type ProgressSummary } from './progress-contracts';
@@ -182,41 +182,25 @@ export async function saveProgress(goalId:string,body:Record<string,unknown>) {
   });
 }
 
-function localDay(value:string) {
-  if (isDate(value)) return value;
-  const parsed = Date.parse(value);
-  return Number.isFinite(parsed) ? kstDate(parsed) : '';
-}
-function eligibleOn(goal:Goal,day:string) {
-  const start = localDay(goal.proposedAt);
-  if (start && day < start) return false;
-  const changes = goal.history.filter(event=>event.opinion === undefined && !event.legacy)
-    .map(event=>({day:localDay(event.at),status:event.status})).filter(event=>event.day);
-  const change = changes.findLast(event=>event.day<=day);
-  const future = changes.find(event=>event.day>day);
-  const status = change?.status ?? (future ? '제안' : goal.status);
-  return status === '진행중' || status === '유지';
-}
 export function summarizeProgress(goal:Goal,period:Period,records:Progress[],today:string):ProgressSummary {
   const counts = {eligible:false,achieved:0,partial:0,missed:0,unknown:0,unrecorded:0,drafts:0,confirmed:0};
   const byDay = new Map(records.map(record=>[record.day,record]));
-  const confirmedByDay = new Map(records.filter(record=>record.confirmed).map(record=>[record.day,record]));
+  const managed = goal.status === '진행중' || goal.status === '유지';
   let lastDay:string|null = null;
   const days:ProgressSummary['days'] = [];
   for(let day=period.start;day<period.until && day<=today;day=shiftDate(day,1)){
-    if (!eligibleOn(goal,day)) continue;
+    if (!managed && !byDay.has(day)) continue;
     counts.eligible = true;
     const record = byDay.get(day);
-    const confirmed = confirmedByDay.get(day);
-    days.push({day,status:confirmed?.status ?? record?.status ?? null,draft:!!record && !record.confirmed});
+
+    days.push({day,status:record?.status ?? null,draft:!!record && !record.confirmed});
     if (!record) {counts.unrecorded++;continue;}
     lastDay = day;
     if (!record.confirmed) counts.drafts++;
-    if (!confirmed) continue;
-    counts.confirmed++;
-    if (confirmed.status === '달성') counts.achieved++;
-    else if (confirmed.status === '부분달성') counts.partial++;
-    else if (confirmed.status === '미달성') counts.missed++;
+    if (record.confirmed) counts.confirmed++;
+    if (record.status === '달성') counts.achieved++;
+    else if (record.status === '부분달성') counts.partial++;
+    else if (record.status === '미달성') counts.missed++;
     else counts.unknown++;
   }
   const denominator = counts.achieved+counts.partial+counts.missed;
@@ -232,7 +216,7 @@ async function loadGoalProgress(period:Pick<Period,'start'|'until'>,today:string
     ids.add(meal.id);
     mealsByDay.set(meal.date,ids);
   }
-  const grouped = new Map<string,Progress[]>();
+
   const visibleRecords = new Map<string,Progress[]>();
   let duplicates = 0;
   const considered = new Map<string,{page:Page;entry:Entry}>();
@@ -263,11 +247,6 @@ async function loadGoalProgress(period:Pick<Period,'start'|'until'>,today:string
       const visible = visibleRecords.get(goalId) ?? [];
       visible.push(record);
       visibleRecords.set(goalId,visible);
-      const records=grouped.get(goalId) ?? [];
-      const previous=entry.meta.history.findLast(item=>item.confirmed && [...item.mealIds,...(item.evidenceMealIds ?? [])].every(id=>mealIds.has(id)));
-      if (!record.confirmed && previous) records.push({...previous,historyCount:0});
-      records.push(record);
-      grouped.set(goalId,records);
     }
   }
   const extraDays = new Map<string,Promise<Set<string>>>();
@@ -285,14 +264,14 @@ async function loadGoalProgress(period:Pick<Period,'start'|'until'>,today:string
     }
     return null;
   }
-  return {goals, grouped, visibleRecords, newest};
+  return {goals, visibleRecords, newest};
 }
 
 export async function summarizeGoals(period:Period,today:string,includeLatest=false) {
-  const {goals,grouped,newest}=await loadGoalProgress(period,today,includeLatest);
+  const {goals,visibleRecords,newest}=await loadGoalProgress(period,today,includeLatest);
   return Promise.all(goals.map(async goal=>({goalId:goal.id,title:goal.title,
     latest:includeLatest ? await newest(goal.id) : undefined,
-    summary:summarizeProgress(goal,period,grouped.get(goal.id) ?? [],today)})));
+    summary:summarizeProgress(goal,period,visibleRecords.get(goal.id) ?? [],today)})));
 }
 
 export async function readGoalDashboard(range:DashboardRange,today:string):Promise<GoalDashboard> {

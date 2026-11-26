@@ -33,12 +33,16 @@ function BodyBlock({ block }: { block: ReportBodyBlock }) {
         header || (block.rowHeader && index === 0)
           ? <th scope={header ? 'col' : 'row'} key={index}>{cell}</th>
           : <td key={index}>{cell}</td>);
-      return <div className="report-table-scroll" role="region" aria-label="상세 분석 표" tabIndex={0}>
-        <table>
-          {block.columnHeader && rows[0] && <thead><tr>{rowCells(rows[0], true)}</tr></thead>}
-          <tbody>{rows.slice(block.columnHeader ? 1 : 0).map(row =>
-            <tr key={row.id}>{rowCells(row)}</tr>)}</tbody>
-        </table>
+      return <div className="report-table">
+        {rows.some(row => (row.cells?.length ?? 0) > 2) &&
+          <p className="report-table-hint">표를 좌우로 밀어 나머지 항목을 확인하세요.</p>}
+        <div className="report-table-scroll" role="region" aria-label="상세 분석 표" tabIndex={0}>
+          <table>
+            {block.columnHeader && rows[0] && <thead><tr>{rowCells(rows[0], true)}</tr></thead>}
+            <tbody>{rows.slice(block.columnHeader ? 1 : 0).map(row =>
+              <tr key={row.id}>{rowCells(row)}</tr>)}</tbody>
+          </table>
+        </div>
       </div>;
     }
     case 'quote':
