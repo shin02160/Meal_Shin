@@ -141,6 +141,10 @@ export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onS
           <h3>{draft ? '미저장 AI 초안' : 'AI 평가 근거'}</h3>
           <p className="report-copy">{draft?.evidence ?? view.record?.evidence}</p><p>기록에 명시된 근거입니다. 사진의 제공량·실제 섭취량·영양소 수치는 확인 없이 추정하지 않습니다.</p>
         </section>}
+        {view.hydration && <p>수분 평가는 일별 화면의 수분 기록을 수정하면 합계 기준으로 재계산됩니다.</p>}
+        {!!view.water?.length && <section><h3>관련 수분 기록</h3><ul>{view.water.map(row=>
+          <li key={row.id}>{new Date(row.at).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'})} · {row.kind} · {row.amount===null ? '용량 미확인' : row.amount+'mL'} · {row.accuracy}</li>
+        )}</ul><Link href={'/review?date='+day}>수분 기록 보기</Link></section>}
         {dirty && <p role="status">{view.record ? '수정 내용이 있습니다. 저장 후 확인해 주세요.' : '저장하지 않은 기록입니다.'}</p>}
         <label htmlFor={'progress-memo-'+goal.id}>사용자 메모</label>
         <textarea id={'progress-memo-'+goal.id} value={memo} maxLength={1200} disabled={!editable}
@@ -151,7 +155,7 @@ export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onS
           {confirmed ? <button disabled={pending} onClick={()=>void save('restart')}>재평가 시작</button> : <>
             <button className="save" disabled={pending} onClick={()=>void save('save')}>기록 저장</button>
             <div className="report-actions">
-              <button disabled={pending || view.record?.source === '사용자 입력' || view.record?.source === '강사 평가'} onClick={()=>void save('draft')}>AI 초안 생성</button>
+              <button disabled={pending || view.hydration || view.record?.source === '사용자 입력' || view.record?.source === '강사 평가'} onClick={()=>void save('draft')}>AI 초안 생성</button>
               <button disabled={pending || dirty || !view.record} onClick={()=>void save('confirm')}>사용자 확인</button>
             </div>
           </>}

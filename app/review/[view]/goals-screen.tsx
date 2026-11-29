@@ -9,6 +9,7 @@ import type { DashboardRange, GoalDashboard } from '../../../lib/goal-dashboard'
 import { call, errorText } from './api';
 import { GoalDashboardSummary, GoalDashboardTrends } from './goal-dashboard-summary';
 import { RecentGoalAssessment } from './recent-goal-assessment';
+import { WaterPeriodCard } from '../water-period-card';
 import { GoalProgressCard, useProgressSummary } from './progress-screen';
 
 function GoalCard({goal,today,initialDay,onSaved,progress,onProgressSaved}:{goal:Goal;today:string;initialDay?:string;onSaved:(goal:Goal)=>void;progress:ReturnType<typeof useProgressSummary>;onProgressSaved:()=>void}) {
@@ -154,6 +155,7 @@ export function GoalsScreen({today}:{today:string}) {
       <button onClick={()=>setDashboardRetry(value=>value+1)}>현황 다시 불러오기</button>
     </section>}
     {dashboard?.data && <><GoalDashboardSummary data={dashboard.data}/><GoalMealIndicators data={dashboard.data}/></>}
+    <WaterPeriodCard range={range} reference={reference} refreshKey={dashboardRetry+progressVersion}/>
     <h2>목표별 현황</h2>
     <div className="goal-list-filter"><label htmlFor="goal-filter">상태</label>
       <select id="goal-filter" value={filter} onChange={event=>setFilter(event.target.value)}>

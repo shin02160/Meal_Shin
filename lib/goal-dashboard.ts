@@ -72,7 +72,7 @@ export type GoalDashboard = {
   proposed: number;
   unrecorded: number;
   totals: Totals;
-  entries: { goalId: string; totals: Totals; latest: GoalProgressSummary['latest']; assessments:DashboardAssessment[] }[];
+  entries: { goalId: string; activeFrom?:string; totals: Totals; latest: GoalProgressSummary['latest']; assessments:DashboardAssessment[] }[];
   weeks: DashboardPoint[];
   months: DashboardPoint[];
 };

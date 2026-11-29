@@ -1,6 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { ReviewNav } from './review-nav';
+import { WaterCard } from './water-card';
 
 import { useEffect, useRef, useState } from 'react';
 import { feedbackLimit, type Meal, type Review } from '../../lib/contracts';
@@ -250,6 +251,7 @@ export function ReviewScreen({initialDate, publicAccess, nextView}: {initialDate
             {current.meals.length ? <div className="meal-list">{current.meals.map(meal => <MealCard key={meal.id} meal={meal}/>)}</div> :
               <div className="panel empty"><strong>공유된 식단이 없습니다</strong><p>해당 날짜에 공유된 식단 기록이 없습니다.</p></div>}
           </section>
+          <WaterCard key={date} date={date}/>
           <form className="panel review" onSubmit={save}>
             <h2><label htmlFor="feedback">하루 총평</label></h2>
             <textarea id="feedback" rows={5} maxLength={feedbackLimit} value={feedback} disabled={!editable || saving || loggingOut}

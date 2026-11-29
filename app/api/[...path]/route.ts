@@ -1,3 +1,4 @@
+import { waterApi } from '../../../lib/water-api';
 import { periodApi } from '../../../lib/period-api';
 import { authenticate, checkOrigin, cookie, exchange, exchangeSitePassword, isPublicRequest, publicOrigin, redis, sessionKey } from '../../../lib/auth';
 import { feedbackLimit } from '../../../lib/contracts';
@@ -86,6 +87,7 @@ async function handler(request: Request, context: {params: Promise<{path: string
     }
 
     await authenticate(request);
+    if (publicAccess && path[0] === 'water') return await waterApi(request,path,()=>readBody(request));
     if (publicAccess && (path[0] === 'reports' || path[0] === 'goals')) {
       return await periodApi(request,path,() => readBody(request));
     }
@@ -113,4 +115,4 @@ async function handler(request: Request, context: {params: Promise<{path: string
     return json({error:'요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.'}, 503);
   }
 }
-export {handler as GET, handler as POST, handler as PUT, handler as PATCH};
+export {handler as GET, handler as POST, handler as PUT, handler as PATCH, handler as DELETE};

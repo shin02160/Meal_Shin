@@ -8,6 +8,7 @@ import { periodFor, periodKey, type PeriodType } from '../../../lib/period';
 import type { Claim, ReportVersion, ReportView } from '../../../lib/report-contracts';
 import { call, errorText } from './api';
 import { ReportBody } from './report-body';
+import { WaterPeriodCard } from '../water-period-card';
 
 
 type View = ReportView & {latestVersion:number};
@@ -133,6 +134,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
           <Link href={'/review?date='+row.date}>일별 기록 보기</Link>
         </details>)}
       </section>}
+      <WaterPeriodCard type={type} periodKey={key} refreshKey={refresh}/>
       <section className="panel period-stack">
         <div className="section-heading"><h2>기간 리포트</h2>{current && <span className="pill">v{current.version} {current.state}</span>}</div>
         {active.needsReview && <p role="status" className="error">원본 기록이 변경되어 재검토가 필요합니다.</p>}

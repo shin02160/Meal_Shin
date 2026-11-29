@@ -48,7 +48,9 @@ export function GoalAssessmentMatrix({data,goals,onOpen}:{data:GoalDashboard;goa
       <div className="report-table-scroll goal-matrix" role="region" aria-label="날짜와 목표별 평가표" tabIndex={0}>
         <table><thead><tr><th scope="col">날짜</th>{goals.map(goal=><th key={goal.id} scope="col">{goal.title}</th>)}</tr></thead>
           <tbody>{dates.map(day=><tr key={day}><th scope="row">{day}</th>{goals.map(goal=>{
-            const item=data.entries.find(entry=>entry.goalId===goal.id)?.assessments.find(item=>item.day===day);
+            const entry=data.entries.find(entry=>entry.goalId===goal.id);
+            if(entry?.activeFrom && day<entry.activeFrom) return <td key={goal.id}>적용 전</td>;
+            const item=entry?.assessments.find(item=>item.day===day);
             if(status!=='전체' && item?.status!==status) return <td key={goal.id}>—</td>;
             return <td key={goal.id}><button onClick={()=>onOpen(goal.id,day)} aria-label={day+' '+goal.title+' '+(item?.status ?? '미기록')}>
               <AchievementBadge status={item?.status}/>
