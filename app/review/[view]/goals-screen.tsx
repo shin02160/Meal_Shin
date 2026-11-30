@@ -131,7 +131,7 @@ export function GoalsScreen({today}:{today:string}) {
     <a href="#goal-list" className="goal-back" onClick={event=>{
       event.preventDefault();
       setSelected(null);
-    }}>← 개선 목표 목록</a>
+    }}>개선 목표 목록으로 돌아가기</a>
     <GoalCard key={active.id} goal={active} today={today} initialDay={initialDay} progress={progress} onProgressSaved={()=>setProgressVersion(value=>value+1)}
       onSaved={row=>{setGoals(previous=>previous?.map(item=>item.id === row.id ? row : item) ?? null);setProgressVersion(value=>value+1);}}/>
   </div>;
@@ -154,9 +154,8 @@ export function GoalsScreen({today}:{today:string}) {
       <p className="error" role="alert">{dashboard.error}</p>
       <button onClick={()=>setDashboardRetry(value=>value+1)}>현황 다시 불러오기</button>
     </section>}
-    {dashboard?.data && <><GoalDashboardSummary data={dashboard.data}/><GoalMealIndicators data={dashboard.data}/></>}
-    <WaterPeriodCard range={range} reference={reference} refreshKey={dashboardRetry+progressVersion}/>
-    <h2>목표별 현황</h2>
+    <div className="goals-layout"><section className="goal-primary" aria-labelledby="goal-list-heading">
+    <h2 id="goal-list-heading">목표별 현황</h2>
     <div className="goal-list-filter"><label htmlFor="goal-filter">상태</label>
       <select id="goal-filter" value={filter} onChange={event=>setFilter(event.target.value)}>
         {['전체',...goalStates].map(state=><option key={state}>{state}</option>)}
@@ -172,13 +171,16 @@ export function GoalsScreen({today}:{today:string}) {
           <p>선택 기간 · 평가 {stats.evaluated}건 · 달성률 {stats.rate === null ? '—' : stats.rate+'%'} · 달성 {stats.achieved} · 부분달성 {stats.partial} · 미달성 {stats.missed} · 판단불가 {stats.unknown}</p>
           <RecentGoalAssessment assessment={entry.latest}/>
         </>}
-        <button className="save" onClick={()=>{setInitialDay(today);setSelected(goal.id);}} aria-label={goal.title+' 달성 기록 관리'}>달성 기록 관리</button>
+        <button className="outline-action" onClick={()=>{setInitialDay(today);setSelected(goal.id);}} aria-label={goal.title+' 달성 기록 관리'}>실천 기록 보기</button>
       </article>;
     })}
     {dashboard?.data && <>
       <GoalAssessmentMatrix data={dashboard.data} goals={visible} onOpen={(goalId,day)=>{setInitialDay(day);setSelected(goalId);}}/>
-      <GoalDashboardTrends data={dashboard.data}/>
-      <GoalFeedbackReferences data={dashboard.data}/>
+      <details className="panel period-disclosure goal-insights"><summary>현황과 추가 집계</summary><div className="period-stack">
+        <GoalDashboardSummary data={dashboard.data}/><GoalMealIndicators data={dashboard.data}/>
+        <GoalDashboardTrends data={dashboard.data}/><GoalFeedbackReferences data={dashboard.data}/>
+      </div></details>
     </>}
+    </section><aside className="period-aside"><WaterPeriodCard range={range} reference={reference} refreshKey={dashboardRetry+progressVersion}/></aside></div>
   </div>;
 }

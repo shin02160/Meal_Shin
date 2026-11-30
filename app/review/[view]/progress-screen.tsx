@@ -112,7 +112,7 @@ export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onS
     <h3>이번 주 실천 현황</h3>
     {summary ? <Counts summary={summary} onSelectDay={changeDay}/> : <p>{summaryError ?? '실천 현황을 불러오는 중입니다.'}</p>}
     {goal.evaluatedAt && <p>최근 평가일 {goal.evaluatedAt.slice(0,10)}</p>}
-    <div className="panel period-stack">
+    <div className="progress-editor period-stack">
       <h3>일별 기록</h3>
       <label htmlFor={'progress-day-'+goal.id}>평가 날짜</label>
       <input id={'progress-day-'+goal.id} type="date" value={day} disabled={pending} onChange={event=>changeDay(event.target.value)}/>
@@ -130,7 +130,7 @@ export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onS
         <select id={'progress-state-'+goal.id} value={status} disabled={!editable || !view.meals.length} onChange={event=>{
           setStatus(event.target.value as ProgressState);setDirty(true);
         }}>{progressStates.map(item=><option key={item}>{item}</option>)}</select>
-        {!view.meals.length && <p>공유 식단이 없어 달성 여부를 판단할 수 없습니다.</p>}
+        {!view.meals.length && <p>{view.hydration ? '수분 기록은 공유 식단과 별도로 집계합니다. 아래 관련 수분 기록을 확인해 주세요.' : '공유 식단이 없어 달성 여부를 판단할 수 없습니다.'}</p>}
         {view.meals.length>0 && <fieldset disabled={!editable}><legend>관련 식단</legend>
           {view.meals.map(meal=><div className="goal-meal" key={meal.id}><label><input type="checkbox" checked={mealIds.includes(meal.id)} onChange={event=>{
             setMealIds(previous=>event.target.checked ? [...previous,meal.id] : previous.filter(id=>id!==meal.id));setDirty(true);
@@ -138,7 +138,7 @@ export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onS
 
         </fieldset>}
         {(draft?.evidence || view.record?.evidence) && <section>
-          <h3>{draft ? '미저장 AI 초안' : 'AI 평가 근거'}</h3>
+          <h3>{draft ? '미저장 AI 초안' : '평가 근거'}</h3>
           <p className="report-copy">{draft?.evidence ?? view.record?.evidence}</p><p>기록에 명시된 근거입니다. 사진의 제공량·실제 섭취량·영양소 수치는 확인 없이 추정하지 않습니다.</p>
         </section>}
         {view.hydration && <p>수분 평가는 일별 화면의 수분 기록을 수정하면 합계 기준으로 재계산됩니다.</p>}

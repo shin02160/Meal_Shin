@@ -128,6 +128,7 @@ export function WaterCard({date}:{date:string}) {
       ...(editing ? {expectedRevision:editing.revision} : {}),
     }});
   }
+  useEffect(()=>{if(showForm)document.getElementById('water-at')?.focus();},[showForm,editing?.id]);
   const blocked=busy || !!pendingRetry;
   const data=active?.data;
   const summary=data?.summary;
@@ -187,7 +188,7 @@ export function WaterCard({date}:{date:string}) {
         <div className="report-actions"><button className="save" disabled={blocked}>수분 기록 저장</button>
           <button type="button" disabled={blocked} onClick={()=>setShowForm(false)}>취소</button></div>
       </form>}
-      <div className="water-records">{data!.records.map(row=><article key={row.id}>
+      <details className="period-disclosure water-log"><summary>수분 기록 {data!.records.length}건</summary><div className="water-records">{data!.records.map(row=><article key={row.id}>
         <div><strong>{new Date(row.at).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'})} · {row.kind}</strong>
           <p>{ml(row.amount)} · {row.accuracy} · {row.include && !['주류','국물'].includes(row.kind) ? '목표 포함' : '목표 제외'}</p>
           {row.memo && <p className="report-copy">{row.memo}</p>}
@@ -200,7 +201,7 @@ export function WaterCard({date}:{date:string}) {
             }
           }} aria-label={row.kind+' '+ml(row.amount)+' 삭제'}>삭제</button>
         </div>
-      </article>)}</div>
+      </article>)}</div></details>
     </>}
     {busy && <p role="status">수분 기록과 평가를 처리하는 중입니다.</p>}
     {notice && <p role="status">{notice}</p>}

@@ -111,7 +111,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
     {!active && !loadError && <div className="panel skeleton" role="status">리포트를 불러오는 중입니다.</div>}
     {loadError && <section className="panel"><p role="alert" className="error">{loadError}</p>
       <button onClick={()=>{setLoadError('');setRefresh(refresh + 1);}}>다시 불러오기</button></section>}
-    {active && <div className="period-stack">
+    {active && <div className="period-layout"><div className="period-stack period-main">
 
       <section className="panel"><h2>공유 기록 집계</h2>
         {active.stats.mealCount === 0 && <p>공유된 식단 기록이 없습니다.</p>}
@@ -134,8 +134,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
           <Link href={'/review?date='+row.date}>일별 기록 보기</Link>
         </details>)}
       </section>}
-      <WaterPeriodCard type={type} periodKey={key} refreshKey={refresh}/>
-      <section className="panel period-stack">
+      <section className="panel period-stack period-report">
         <div className="section-heading"><h2>기간 리포트</h2>{current && <span className="pill">v{current.version} {current.state}</span>}</div>
         {active.needsReview && <p role="status" className="error">원본 기록이 변경되어 재검토가 필요합니다.</p>}
         <div className="report-actions">
@@ -170,7 +169,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
             <button disabled={pending || confirming || !feedback.trim()} onClick={()=>save(false)}>{create ? '강사 의견 저장' : '초안 저장'}</button>
             {!create && <button className="save" disabled={pending || confirming || !feedback.trim()} onClick={()=>setConfirming(true)}>총평 확정</button>}
           </div>
-          {confirming && <section className="panel" aria-label="총평 확정 확인">
+          {confirming && <section className="confirmation" aria-label="총평 확정 확인">
             <p>이 총평을 확정하고 버전 이력에 보관할까요?</p>
             <button disabled={pending} onClick={()=>setConfirming(false)}>취소</button>{' '}
             <button className="save" disabled={pending} onClick={()=>save(true)}>확정하기</button>
@@ -187,6 +186,6 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
         {status && <p className="success" role="status">{status}</p>}
         {error && <p className="error" role="alert">{error}</p>}
       </section>
-    </div>}
+    </div><aside className="period-aside"><WaterPeriodCard type={type} periodKey={key} refreshKey={refresh}/></aside></div>}
   </>;
 }

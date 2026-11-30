@@ -5,6 +5,8 @@ import { todayKst } from '../../../lib/date';
 import { periodKey } from '../../../lib/period';
 import { isPublicHost } from '../../../lib/public-host';
 import { ReviewNav } from '../review-nav';
+import { ReviewHeader } from '../review-header';
+import { SignOutButton } from '../sign-out-button';
 import { PeriodScreen } from './period-screen';
 import { GoalsScreen } from './goals-screen';
 
@@ -20,9 +22,11 @@ export default async function Page({params}:{params:Promise<{view:string}>}) {
     redirect('/review?next=' + view);
   }
   const today = todayKst();
-  return <main>
-    <header><span className="brand">MEAL NOTE</span><h1>{view === 'goals' ? '개선 목표' : view === 'weekly' ? '주간 식단 리뷰' : '월간 식단 리뷰'}</h1></header>
+  return <main className="review-page">
+    <ReviewHeader><SignOutButton/></ReviewHeader>
     <ReviewNav active={view}/>
+    <div className="page-heading"><div><h1>{view === 'goals' ? '개선 목표' : view === 'weekly' ? '주간 식단 리뷰' : '월간 식단 리뷰'}</h1>
+    <p>{view === 'goals' ? '목표를 먼저 확인하고 필요한 통계를 펼쳐보세요.' : '기록 현황, 저장 분석, 강사 의견을 차례로 확인하세요.'}</p></div></div>
     {view === 'goals' ? <GoalsScreen today={today}/> : <PeriodScreen type={view} initialKey={periodKey(view,today)}/>}
   </main>;
 }

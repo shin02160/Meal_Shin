@@ -25,7 +25,7 @@ export function WaterPeriodCard({type,periodKey,range,reference,refreshKey=0}:{
     return ()=>controller.abort();
   },[key,query]);
   const current=active?.data?.current;
-  return <section className="panel period-stack" aria-label="기간별 수분 통계">
+  return <section className="panel water-period-card period-stack" aria-label="기간별 수분 통계">
     <h2>수분 섭취 통계</h2>
     {!active && <p role="status">수분 통계를 불러오는 중입니다.</p>}
     {active?.error && <><p className="error" role="alert">{active.error}</p><button onClick={()=>setRetry(value=>value+1)}>수분 통계 다시 불러오기</button></>}

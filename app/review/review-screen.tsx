@@ -2,6 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { ReviewNav } from './review-nav';
 import { WaterCard } from './water-card';
+import { ReviewHeader } from './review-header';
 
 import { useEffect, useRef, useState } from 'react';
 import { feedbackLimit, type Meal, type Review } from '../../lib/contracts';
@@ -83,6 +84,7 @@ export function ReviewScreen({initialDate, publicAccess, nextView}: {initialDate
   const [day, setDay] = useState<Day | null>(null);
   const [drafts, setDrafts] = useState<Record<string,string>>({});
   const [password,setPassword] = useState('');
+  const [showPassword,setShowPassword] = useState(false);
   const [loggingIn,setLoggingIn] = useState(false);
   const [loginError,setLoginError] = useState('');
   const [phase, setPhase] = useState<'loading'|'ready'|'denied'|'error'>('loading');
@@ -208,7 +210,7 @@ export function ReviewScreen({initialDate, publicAccess, nextView}: {initialDate
       await request('/auth/logout', send('POST'));
       setDay(null);
       setDrafts({});
-      setLoadError('다시 접속하려면 강사 전용 링크를 열어 주세요.');
+      setLoadError(publicAccess ? '다시 접속하려면 비밀번호를 입력해 주세요.' : '다시 접속하려면 강사 전용 링크를 열어 주세요.');
       setPhase('denied');
     } catch (error) {
       setSaveError(message(error));
@@ -217,24 +219,22 @@ export function ReviewScreen({initialDate, publicAccess, nextView}: {initialDate
     }
   }
 
-  return <main>
-    <header>
-      <div className="top"><span className="brand">MEAL NOTE</span>
-        {phase === 'ready' && <button className="quiet" disabled={saving || loggingOut} onClick={logout}>접속 종료</button>}
-      </div>
-      <h1>하루 식단 리뷰</h1>
-      <p>공유된 식단을 확인하고 하루 총평을 남겨주세요.</p>
-    </header>
-    {publicAccess && phase === 'ready' && <ReviewNav active="daily"/>}
-    {phase === 'denied' && publicAccess ? <form className="panel site-login" onSubmit={login}>
+  return <main className={phase === 'denied' ? 'login-page' : 'daily-page'}>
+    <ReviewHeader>{phase === 'ready' && <button className="quiet" disabled={saving || loggingOut} onClick={logout}>{loggingOut ? '종료 중…' : '접속 종료'}</button>}</ReviewHeader>
+    {publicAccess && phase !== 'denied' && <ReviewNav active="daily"/>}
+    {phase === 'denied' && publicAccess ? <div className="login-layout">
+      <section className="login-intro"><h1>오늘의 기록을<br/>함께 돌아보세요.</h1><p>식단과 수분 기록, 하루 총평을 한곳에서 확인합니다.</p><div className="login-topics"><span>식단</span><span>수분</span><span>개선 목표</span></div></section>
+      <form className="panel site-login" onSubmit={login}>
       <h2>Meal Note 접속</h2>
       <label htmlFor="site-password">접속 비밀번호</label>
-      <input id="site-password" type="password" autoComplete="current-password" maxLength={256}
-        value={password} onChange={event=>setPassword(event.target.value)} required/>
+      <div className="password-field"><input id="site-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" maxLength={256}
+        value={password} onChange={event=>setPassword(event.target.value)} disabled={loggingIn} required/>
+        <button type="button" className="password-toggle" aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 표시'} aria-pressed={showPassword} disabled={loggingIn} onClick={()=>setShowPassword(value=>!value)}>{showPassword ? '숨기기' : '표시'}</button></div>
       <button className="save" disabled={loggingIn || !password}>{loggingIn ? '확인 중…' : '접속'}</button>
       {loginError && <p role="alert" className="error">{loginError}</p>}
-    </form> : phase === 'denied' ? <section className="panel"><h2>접근할 수 없습니다</h2><p role="alert">{loadError}</p></section> :
+    </form></div> : phase === 'denied' ? <section className="panel"><h2>접근할 수 없습니다</h2><p role="alert">{loadError}</p></section> :
       <>
+        <div className="page-heading"><div><h1>하루 식단 리뷰</h1><p>날짜를 고르고 식단과 하루 총평을 확인하세요.</p></div><div className="page-tools">
         <nav className="datebar" aria-label="리뷰 날짜 선택">
           <button aria-label="이전 날짜" disabled={saving || loggingOut || !date || date === '0001-01-01'} onClick={() => navigate(shiftDate(date, -1))}>‹</button>
           <div className="datefield">
@@ -243,16 +243,18 @@ export function ReviewScreen({initialDate, publicAccess, nextView}: {initialDate
           </div>
           <button aria-label="다음 날짜" disabled={saving || loggingOut || !date || date === '9999-12-30'} onClick={() => navigate(shiftDate(date, 1))}>›</button>
         </nav>
+        {phase === 'ready' && editable && <a className="text-action" href="#daily-feedback" onClick={event=>{event.preventDefault();document.getElementById('feedback')?.focus();}}>총평 작성으로 이동</a>}
+        </div></div>
         {phase === 'loading' && <p className="panel" role="status">식단과 총평을 불러오는 중입니다.</p>}
         {phase === 'error' && <section className="panel"><h2>기록을 불러올 수 없습니다</h2><p role="alert">{loadError}</p><button onClick={reload}>다시 불러오기</button></section>}
-        {phase === 'ready' && current && <>
+        {phase === 'ready' && current && <div className="daily-layout">
           <section aria-labelledby="meals-heading">
             <div className="section-heading"><h2 id="meals-heading">공유된 식단</h2><span className="pill">{current.meals.length}건</span></div>
             {current.meals.length ? <div className="meal-list">{current.meals.map(meal => <MealCard key={meal.id} meal={meal}/>)}</div> :
               <div className="panel empty"><strong>공유된 식단이 없습니다</strong><p>해당 날짜에 공유된 식단 기록이 없습니다.</p></div>}
           </section>
-          <WaterCard key={date} date={date}/>
-          <form className="panel review" onSubmit={save}>
+          <aside className="daily-aside">
+          <form id="daily-feedback" className="panel review" onSubmit={save}>
             <h2><label htmlFor="feedback">하루 총평</label></h2>
             <textarea id="feedback" rows={5} maxLength={feedbackLimit} value={feedback} disabled={!editable || saving || loggingOut}
               placeholder="식사 구성, 개선할 점, 다음 식사에 대한 제안을 작성해 주세요."
@@ -273,7 +275,9 @@ export function ReviewScreen({initialDate, publicAccess, nextView}: {initialDate
             </div>
             {saveError && <p role="alert" className="error">{saveError}</p>}
           </form>
-        </>}
+          <WaterCard key={date} date={date}/>
+          </aside>
+        </div>}
       </>}
   </main>;
 }
