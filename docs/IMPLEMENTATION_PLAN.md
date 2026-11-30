@@ -20,3 +20,7 @@ Run typecheck, lint, unit, integration (with test data), accessibility and iPhon
 
 ## Done when
 All mandatory acceptance cases pass; no secrets/private meal data in browser or logs; shared-only query enforced server-side; review updates do not duplicate; mobile layout usable; deployment setup documented. If real Notion access is unavailable, report unverified integration and do not claim end-to-end completion.
+
+## Current integrated requirements
+
+Use [Meal Note Phase B v2.0](Meal_Note_Phase_B_Codex_Spec_v2.md) as the current integrated B-01–B-10 requirements. Earlier B-stage reports are historical evidence. The previously approved confirmed-state + valid-confirmation-date policy remains the report publication authorization rule; original meal/media permissions remain separate.
