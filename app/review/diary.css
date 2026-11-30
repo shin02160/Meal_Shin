@@ -233,3 +233,29 @@ body:has(.diary-app){background:#fff8f5}
 .diary-app .diary-nav a[aria-current],.diary-app .diary-nav a:hover,.diary-app .diary-goals-link,.diary-app .diary-goals-link:hover,.diary-app .pill{color:var(--accent-hover)}
 .diary-app .diary-water-metric .diary-inline-link,.diary-app .diary-water-metric .diary-metric-icon{color:var(--water-ink)}
 @media(max-width:359px){.diary-date-input{flex-direction:column;gap:0}.diary-date-input input{max-width:170px}}
+
+
+/* Shared date selection: one visible date, native picker over the complete label. */
+.diary-app .diary-date{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:4px;min-width:0}
+.diary-app .diary-date>button{width:44px;min-height:44px}
+.diary-app .diary-date-input{display:grid;position:relative;min-width:0;min-height:44px;align-items:center;justify-content:stretch}
+.diary-app .diary-date-input label{display:block;text-align:center;font-size:.9375rem;line-height:1.5;white-space:normal;padding:8px 2px}
+.diary-app .diary-date-input input{position:absolute;inset:0;width:100%;height:100%;max-width:none;opacity:0;cursor:pointer;margin:0;font-size:16px}
+.diary-app .diary-date-input:focus-within{outline:3px solid var(--accent);outline-offset:2px;border-radius:8px}
+.diary-app .pill{padding:7px 14px;border-radius:999px;font-size:.8125rem;font-weight:500;line-height:1.5;white-space:nowrap;width:auto}
+.diary-app .water-card>.section-heading{align-items:center;flex-wrap:wrap;gap:12px}
+.diary-app .diary-date-badge{flex-shrink:0}
+.diary-app .diary-timeline>li{grid-template-columns:74px minmax(0,1fr);gap:16px}
+.diary-app .diary-timeline>li::before{left:67px;top:14px}
+.diary-app .diary-timeline-time{position:relative;display:block;padding-top:0;padding-right:20px;font-size:1.0625rem;font-weight:600;line-height:28px;color:var(--accent);white-space:nowrap;text-align:left}
+.diary-app .diary-timeline-dot{position:absolute;right:0;top:7px;width:13px;height:13px}
+.diary-app .diary-entry-heading{flex-wrap:wrap;justify-content:flex-start;gap:4px 12px;min-height:28px}
+.diary-app .diary-timeline-photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.diary-app .diary-timeline-photos:has(>button:only-child){grid-template-columns:minmax(0,1fr)}
+.diary-app .diary-timeline-photos>.diary-photo-button{width:100%;height:auto;aspect-ratio:4/3;max-height:320px}
+@media(max-width:767px){
+ .diary-app .diary-date{width:100%}
+ .diary-app .diary-timeline>li{grid-template-columns:70px minmax(0,1fr);gap:10px}
+ .diary-app .diary-timeline>li::before{left:63px}
+ .diary-app .diary-timeline-photos{grid-template-columns:minmax(0,1fr)}
+}

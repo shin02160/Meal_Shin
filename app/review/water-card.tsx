@@ -2,6 +2,7 @@
 
 import { Disclosure } from './disclosure';
 import { HydrationTotal } from './hydration-total';
+import { DateBadge } from './date-badge';
 import { DiaryIcon } from './diary-ui';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { WaterInput, WaterRecord, WaterWriteResult } from '../../lib/water-contracts';
@@ -136,7 +137,7 @@ export function WaterCard({date}:{date:string}) {
   const data=active?.data;
   const summary=data?.summary;
   return <section className="panel water-card period-stack" aria-label="수분 섭취 기록">
-    <div className="section-heading"><div className="hydration-heading"><DiaryIcon name="water"/><h2>수분 섭취</h2></div><span className="pill">{date}</span></div>
+    <div className="section-heading"><div className="hydration-heading"><DiaryIcon name="water"/><h2>수분 섭취</h2></div><DateBadge date={date}/></div>
     {!active && <p role="status">수분 기록을 불러오는 중입니다.</p>}
     {active?.error && <><p className="error" role="alert">{active.error}</p><button onClick={()=>setVersion(value=>value+1)}>수분 기록 다시 불러오기</button></>}
     {summary && <>

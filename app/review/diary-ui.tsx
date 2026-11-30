@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { isDate, shiftDate } from '../../lib/date';
-import { diaryDate } from '../../lib/diary-display';
+import { fullDiaryDate } from '../../lib/diary-display';
 
 const paths = {
   home:'M3 10.5 12 3l9 7.5M5 9v12h5v-7h4v7h5V9',
@@ -40,9 +40,9 @@ export function DiaryDateNavigator({date,onChange,disabled=false,minDate='0001-0
   return <nav className="diary-date" aria-label="리뷰 날짜 선택">
     <button type="button" aria-label="이전 날짜" disabled={disabled||date<=minDate} onClick={()=>onChange(shiftDate(date,-1))}><DiaryIcon name="back" size={18}/></button>
     <div className="diary-date-input">
-      <label htmlFor={inputId}>{diaryDate.format(new Date(date+'T00:00:00+09:00'))}</label>
+      <label htmlFor={inputId}>{fullDiaryDate.format(new Date(date+'T00:00:00+09:00'))}</label>
       <input id={inputId} aria-label="리뷰 날짜" type="date" min={minDate} max={maxDate}
-        value={date} disabled={disabled} onChange={event=>{if(isDate(event.target.value)&&event.target.value>=minDate&&event.target.value<=maxDate)onChange(event.target.value);}}/>
+        value={date} disabled={disabled} onClick={event=>{try {event.currentTarget.showPicker?.();} catch { /* Native input remains available where showPicker is restricted. */ }}} onChange={event=>{if(isDate(event.target.value)&&event.target.value>=minDate&&event.target.value<=maxDate)onChange(event.target.value);}}/>
     </div>
     <button type="button" aria-label="다음 날짜" disabled={disabled||date>=maxDate} onClick={()=>onChange(shiftDate(date,1))}><DiaryIcon name="arrow" size={18}/></button>
   </nav>;

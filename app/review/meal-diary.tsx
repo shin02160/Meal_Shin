@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { Meal } from '../../lib/contracts';
-import { diaryClock, diaryDate } from '../../lib/diary-display';
+import { diaryClock, diaryDate, timelineTitle, timelineCategory, mainMealCategories } from '../../lib/diary-display';
 import { DiaryIcon } from './diary-ui';
 import { PhotoGallery } from './meal-photo';
 
@@ -20,9 +20,9 @@ export function MealTimeline({meals,date}:{meals:Meal[];date:string}) {
     {meals.map(meal=><li key={meal.id}>
       <div className="diary-timeline-time"><span className="diary-timeline-dot" aria-hidden="true"/><time dateTime={meal.startAt}>{diaryClock.format(new Date(meal.startAt))}</time></div>
       <article className="diary-entry">
-        <div className="diary-entry-heading"><span className="diary-category">{meal.category||'분류 없음'}</span>
-          <span className="diary-duration">{meal.endAt?diaryClock.format(new Date(meal.endAt))+' 종료 · '+(meal.displayDuration||'시간 확인 필요'):'종료 시각 미입력'}</span></div>
-        <h3><Link href={mealHref(meal,date)}>{meal.title||meal.category||'식사 기록'}<DiaryIcon name="arrow" size={18}/></Link></h3>
+        <div className="diary-entry-heading"><span className="diary-category">{timelineCategory(meal)}</span>
+          <span className="diary-duration">{meal.endAt?diaryClock.format(new Date(meal.endAt))+' 종료 · '+(meal.displayDuration||'시간 확인 필요'):mainMealCategories.some(category=>category===meal.category)?'종료 시각 미입력':''}</span></div>
+        <h3><Link href={mealHref(meal,date)}>{timelineTitle(meal)}<DiaryIcon name="arrow" size={18}/></Link></h3>
         {meal.foods&&<p className="diary-food-copy">{meal.foods}</p>}
         <PhotoGallery meal={meal}/>
         <MealNotes meal={meal}/>
@@ -42,8 +42,8 @@ export function MealDetail({meal,date,fromHome}:{meal:Meal;date:string;fromHome:
         <h1>{meal.title||meal.category||'식사 기록'}</h1>
         <dl className="diary-detail-meta">
           <div><dt>식사 시작</dt><dd><time dateTime={meal.startAt}>{diaryClock.format(new Date(meal.startAt))}</time></dd></div>
-          <div><dt>식사 종료</dt><dd>{meal.endAt?<time dateTime={meal.endAt}>{diaryDate.format(new Date(meal.endAt))+' '+diaryClock.format(new Date(meal.endAt))}</time>:'미입력'}</dd></div>
-          <div><dt>식사 시간</dt><dd>{meal.displayDuration||'완료 시간 없음'}</dd></div>
+          {(meal.endAt||mainMealCategories.some(category=>category===meal.category))&&<div><dt>식사 종료</dt><dd>{meal.endAt?<time dateTime={meal.endAt}>{diaryDate.format(new Date(meal.endAt))+' '+diaryClock.format(new Date(meal.endAt))}</time>:'미입력'}</dd></div>}
+          {(meal.displayDuration||mainMealCategories.some(category=>category===meal.category))&&<div><dt>식사 시간</dt><dd>{meal.displayDuration||'완료 시간 없음'}</dd></div>}
         </dl>
         <section className="diary-detail-section"><h2>이 식탁의 기록</h2><p>{meal.foods||'음식 내용이 입력되지 않았어요.'}</p></section>
         <section className="diary-detail-section"><h2>메모와 실제 섭취 기록</h2>
