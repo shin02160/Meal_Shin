@@ -24,3 +24,5 @@ All mandatory acceptance cases pass; no secrets/private meal data in browser or 
 ## Current integrated requirements
 
 Use [Meal Note Phase B v2.0](Meal_Note_Phase_B_Codex_Spec_v2.md) as the current integrated B-01–B-10 requirements. Earlier B-stage reports are historical evidence. The previously approved confirmed-state + valid-confirmation-date policy remains the report publication authorization rule; original meal/media permissions remain separate.
+
+The follow-up implementation of B-05/B-06 follows [evaluation synchronization and period fingerprint decisions](EVALUATION_SYNC_AND_PERIOD_FINGERPRINT.md). It never backfills existing records during reads or deployment.

@@ -102,9 +102,9 @@ export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onS
         setNotice('AI 초안을 생성했습니다. 내용을 검토한 뒤 기록을 저장해 주세요.');
         return;
       }
-      await call(route,'POST',{...input,...(draft && action === 'save' ? {draftId:draft.id} : {})});
+      const result=await call<{summarySync?:{state:string;message?:string}}>(route,'POST',{...input,...(draft && action === 'save' ? {draftId:draft.id} : {})});
       setDirty(false);setView(null);setRefresh(value=>value+1);onSaved();
-      setNotice(action === 'remove' ? '기록을 삭제했습니다.' : '실천 기록을 저장했습니다.');
+      setNotice(result.summarySync?.message ?? (action==='sync' ? result.summarySync?.state==='synced' ? '목표 요약을 동기화했습니다.' : '목표 요약이 최신 상태입니다.' : action === 'remove' ? '기록을 삭제했습니다.' : '실천 기록을 저장했습니다.'));
     } catch (reason) {setError(errorText(reason));}
     finally {setPending(false);}
   }
@@ -177,6 +177,7 @@ export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onS
         {!confirmed && (view.record?.source === '사용자 입력' || view.record?.source === '강사 평가') &&
           <p>직접 편집한 평가는 AI로 덮어쓰지 않습니다. 달성 상태와 메모를 직접 수정할 수 있습니다.</p>}
         <div className="goal-record-actions">
+          {(view.record?.confirmed || view.record?.instructorConfirmed) && !view.record.diagnostic && <button disabled={pending || dirty} onClick={()=>void save('sync')}>목표 요약 동기화</button>}
           {confirmed ? <button disabled={pending || !!view.record?.instructorConfirmed || !!view.record?.diagnostic} onClick={()=>void save('restart')}>재평가 시작</button> : <>
             <button className="save" disabled={pending} onClick={()=>void save('save')}>기록 저장</button>
             <div className="report-actions">

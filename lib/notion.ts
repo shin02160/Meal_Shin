@@ -3,7 +3,7 @@ import { HttpError, required } from './errors';
 import type { Meal, Review } from './contracts';
 
 type RichText = {plain_text: string};
-type Photo = {type: string; file?: {url: string}};
+export type Photo = {type: string; name?:string; file?: {url: string}; external?:{url:string}};
 export type Property = {
   id?: string; type?: string; title?: RichText[]; rich_text?: RichText[];
   date?: {start: string} | null; select?: {name: string} | null;

@@ -12,7 +12,7 @@ export function publishedReportView(row:ReportVersion,available:ReadonlySet<stri
   const sources=row.sources.filter(ref=>available.has(ref.kind+':'+ref.id+':'+ref.date));
   const ids=new Set(sources.map(ref=>ref.id));
   const claim=<T extends {evidence:string[]}>(item:T):T => ({...item,evidence:item.evidence.filter(id=>ids.has(id))});
-  return {...row,sources,weeklyRefs:[],draft:row.draft ? {
+  return {...row,sources,fingerprintScope:undefined,weeklyRefs:[],draft:row.draft ? {
     ...row.draft,summary:claim(row.draft.summary),observations:row.draft.observations.map(claim),
     strengths:row.draft.strengths.map(claim),interpretations:row.draft.interpretations.map(claim),
     improvements:row.draft.improvements.map(claim),goalAssessments:row.draft.goalAssessments.map(claim),

@@ -5,6 +5,7 @@ import { HttpError } from './errors';
 import { NotionError, notion, queryNotion, text, type Page } from './notion';
 import { periodFor, type Period } from './period';
 import { goalKinds, type Goal, type ReportVersion } from './report-contracts';
+import { validGoalSync } from './goal-evaluation-policy';
 
 const reports = () => process.env.NOTION_PERIOD_REVIEW_DATA_SOURCE_ID || '41a6d8c5-8de1-813a-aa10-000ba10028e9';
 const goals = () => process.env.NOTION_IMPROVEMENT_TRACKER_DATA_SOURCE_ID || '41a6d8c5-8de1-81f4-ad1a-000b48430769';
@@ -91,11 +92,11 @@ async function ownedPage(source: string,id: string) {
 }
 
 const bodyMarker = 'meal-note:v1.2:body';
-type ReportMeta = Pick<ReportVersion,'sources'|'stats'|'weeklyRefs'|'actor'>;
+type ReportMeta = Pick<ReportVersion,'sources'|'stats'|'weeklyRefs'|'actor'|'fingerprintScope'>;
 type ReportContent = {draft:ReportVersion['draft']; meta:ReportMeta};
 
-function reportContent(row: Pick<ReportVersion,'draft'|'sources'|'stats'|'weeklyRefs'|'actor'>):ReportContent {
-  return {draft:row.draft,meta:{sources:row.sources,stats:row.stats,weeklyRefs:row.weeklyRefs,actor:row.actor}};
+function reportContent(row: Pick<ReportVersion,'draft'|'sources'|'stats'|'weeklyRefs'|'actor'|'fingerprintScope'>):ReportContent {
+  return {draft:row.draft,meta:{sources:row.sources,stats:row.stats,weeklyRefs:row.weeklyRefs,actor:row.actor,...(row.fingerprintScope?{fingerprintScope:row.fingerprintScope}:{})}};
 }
 function inPageBody(content:ReportContent) {
   return JSON.stringify(content).length > 12000;
@@ -148,7 +149,7 @@ export async function decodeReport(page: Page):Promise<ReportVersion> {
     createdAt:page.properties['생성 일시']?.date?.start ?? '',confirmedAt:page.properties['확정 일시']?.date?.start,
     draft, feedback:property(page,'최종 종합 총평'),
     fingerprint:property(page,'데이터 지문'),model:property(page,'AI 모델 정보'),
-    sources:meta.sources,stats:meta.stats,weeklyRefs:meta.weeklyRefs,actor:'anonymous',
+    sources:meta.sources,stats:meta.stats,weeklyRefs:meta.weeklyRefs,actor:'anonymous',fingerprintScope:meta.fingerprintScope,
   };
 }
 
@@ -184,10 +185,10 @@ export async function writeDraft(period: Period, draft: Omit<ReportVersion,'id'|
     '데이터 지문':rich(draft.fingerprint),'AI 모델 정보':rich(draft.model),
   };
   const created = await createPage(reports(),properties,children);
-  return verifyReportWrite(created.id,properties,period,draft.draft);
+  return verifyReportWrite(created.id,properties,period,draft.draft,content);
 }
 
-export async function verifyReportWrite(id:string,properties:Record<string,unknown>,period:Period,draft:ReportVersion['draft']) {
+export async function verifyReportWrite(id:string,properties:Record<string,unknown>,period:Period,draft:ReportVersion['draft'],content?:ReportContent) {
   try {
     const page = await ownedPage(reports(),id);
     for (const [name,expected] of Object.entries(properties)) {
@@ -199,6 +200,7 @@ export async function verifyReportWrite(id:string,properties:Record<string,unkno
     }
     const row = await decodeReport(page);
     if (JSON.stringify(row.draft)!==JSON.stringify(draft)) throw race();
+    if (content && JSON.stringify(reportContent(row))!==JSON.stringify(content)) throw race();
     const matches = (await versions(period)).filter(other=>other.version===row.version);
     if (matches.length!==1 || matches[0].id!==id) throw race();
     return row;
@@ -213,7 +215,7 @@ export async function updateReport(row:ReportVersion,feedback:string,confirm:boo
     ...(confirm ? {'확정 일시':date(new Date().toISOString())} : {})};
   const {period} = await getReport(row.id);
   await notion<Page>('/pages/' + row.id,'PATCH',{properties});
-  return verifyReportWrite(row.id,properties,period,row.draft);
+  return verifyReportWrite(row.id,properties,period,row.draft,reportContent(row));
 }
 
 function decodeGoal(page: Page): Goal {
@@ -226,7 +228,7 @@ function decodeGoal(page: Page): Goal {
   if (value.trimStart().startsWith('[')) {
     try {
       const parsed = JSON.parse(value);
-      if (!Array.isArray(parsed) || parsed.some(event=>!event || typeof event.at !== 'string' || typeof event.reportId !== 'string' || typeof event.evaluation !== 'string')) throw new Error();
+      if (!Array.isArray(parsed) || parsed.some(event=>!event || typeof event.at !== 'string' || typeof event.reportId !== 'string' || typeof event.evaluation !== 'string' || (event.sync!==undefined && !validGoalSync(event.sync)))) throw new Error();
       events = parsed;
     } catch { diagnostics.push('평가 이력 형식 오류 · 원본 보존, 수정 차단'); }
   }
@@ -264,4 +266,19 @@ export async function updateGoal(goal: Goal, event: Goal['history'][number]) {
     '최근 평가':rich(JSON.stringify([...goal.history,event])),
     ...(event.opinion === undefined && event.evaluation.trim() && event.reportId ? {'최종 평가일':date(event.at)} : {}),
   }}));
+}
+
+// Only the append-only summary and its evaluation day are permitted here. No relation/status/approval writes.
+export async function appendSyncedGoalEvaluation(goal:Goal,event:Goal['history'][number]) {
+  if(!event.sync || !validGoalSync(event.sync) || goal.diagnostics?.length) throw race();
+  const history=[...goal.history,event];
+  await notion<Page>('/pages/'+goal.id,'PATCH',{properties:{
+    '최근 평가':rich(JSON.stringify(history)),'최종 평가일':date(event.sync.day),
+  }});
+  const saved=await getGoal(goal.id);
+  if(JSON.stringify(saved.history)!==JSON.stringify(history) || saved.evaluatedAt!==event.sync.day ||
+    saved.status!==goal.status || saved.approved!==goal.approved || saved.reportId!==goal.reportId) {
+    throw new HttpError(503,'목표 요약 재조회 검증 대기 상태입니다. 요약 동기화를 다시 시도해 주세요.');
+  }
+  return saved;
 }

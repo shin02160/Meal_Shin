@@ -13,9 +13,11 @@ export type Draft = {
   goalAssessments:(Claim & {goalId:string})[]; proposedGoals:ProposedGoal[]; limitations:string[];
 };
 export type ReportState = 'AI 초안' | '검토중' | '확정';
+export type FingerprintScope = {version:2;waterIds:string[];dependencyIds:string[]};
 export type ReportVersion = {
   id:string; version:number; revision:string; state:ReportState; createdAt:string; confirmedAt?:string;
   feedback:string; draft:Draft|null; sources:PeriodInput['refs']; fingerprint:string;
+  fingerprintScope?:FingerprintScope;
   imported?:{evidence:string;body?:ReportBodyBlock[]};
   model:string; actor:'anonymous'; stats:PeriodInput['stats']; weeklyRefs:string[];
 };
@@ -24,7 +26,8 @@ export type Goal = {
   status:string; approved:boolean; reportId:string; proposedAt:string; revision:string;
   evaluation:string; evaluatedAt:string; history:GoalEvent[]; diagnostics?:string[];
 };
-export type GoalEvent = {revision?:string; legacy?:true; opinion?:string; at:string; status:string; approved:boolean; evaluation:string; reportId:string; actor:'anonymous'};
+export type GoalEvaluationSync = {version:1;progressId:string;progressRevision:string;day:string;approval:'사용자 확인'|'강사 확정';source:string};
+export type GoalEvent = {revision?:string; legacy?:true; opinion?:string; at:string; status:string; approved:boolean; evaluation:string; reportId:string; actor:'anonymous';sync?:GoalEvaluationSync};
 export type ReportValidation = 'unverified'|'matched'|'changed'|'unavailable';
 export type SavedAnalysis = {publicationApproved?:true;version:number;state:ReportState;access:'visible'|'protected';validation:ReportValidation};
 export type ReportView = {context?:ReviewContext;reportExists:boolean;savedAnalysis:SavedAnalysis|null;validation:ReportValidation|null;restrictedReport?:{version:number;state:ReportState};period:Period; stats:PeriodInput['stats']; current:ReportVersion|null; final:ReportVersion|null; analysis:ReportVersion|null; needsReview:boolean; currentStale:boolean; historyId?:string; daily:PeriodInput['daily']};

@@ -84,6 +84,8 @@ export async function collectPeriod(period: Pick<Period, 'start' | 'until'>) {
     ...daily.map(({id,date,updatedAt}) => ({id,date,updatedAt,kind:'daily' as const})),
   ];
   const fingerprint = digest(JSON.stringify({meals:meals.map(({updatedAt,...meal}) => {void updatedAt; return meal;}), daily}));
-  return {meals,daily,stats,refs,fingerprint};
+  // Kept outside the legacy payload and AI input. Signed URL expiry is normalized by v2 hashing.
+  const photos = rows.filter(row=>meals.some(meal=>meal.id===row.id)).map(row=>({id:row.id,files:row.properties['식단 사진']?.files ?? []}));
+  return {meals,daily,stats,refs,fingerprint,photos};
 }
 export type PeriodInput = Awaited<ReturnType<typeof collectPeriod>>;

@@ -54,6 +54,7 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
   Object.assign(process.env,{OWNER_PASSWORD_HASH:passwordHash,
     NOTION_TOKEN:'fake',NOTION_MEAL_LOG_DATA_SOURCE_ID:mealsId,NOTION_DAILY_REVIEW_DATA_SOURCE_ID:dailyId,
     NOTION_PERIOD_REVIEW_DATA_SOURCE_ID:reportsId,NOTION_IMPROVEMENT_TRACKER_DATA_SOURCE_ID:goalsId,NOTION_GOAL_PROGRESS_DATA_SOURCE_ID:progressId,
+    NOTION_WATER_LOG_DATA_SOURCE_ID:'water-source',
     AUTH_STORE_URL:'https://redis.test',AUTH_STORE_TOKEN:'fake',OPENAI_API_KEY:'fake',
     MEAL_AI_MODEL:'test-model',APP_ORIGIN:'https://instructor.test',
   });
@@ -68,7 +69,7 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
       meal('missing-time','',null,true),
     ],
     [dailyId]:[daily('complete',day,'완료'),daily('incomplete',day,'검토중'),daily('no-meal','2026-11-17','완료')],
-    [reportsId]:[],[goalsId]:[],[progressId]:[],
+    [reportsId]:[],[goalsId]:[],[progressId]:[],'water-source':[],
   };
   const store = new Map<string,string>();
   let calls = 0;
@@ -370,7 +371,9 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
 
   const month = await generate(false,0,'monthly','2026-11');
   assert.equal(month.status,200);
-  assert.deepEqual(modelInput?.weekly.map(item=>item.id),[final.id]);
+  // Activating a new long-term criterion changes v2 inputs; an outdated final is not reused automatically.
+  assert.equal((await (await api(weekPath)).json()).needsReview,true);
+  assert.deepEqual(modelInput?.weekly.map(item=>item.id),[]);
   assert.equal((await (await api(monthPath)).json()).stats.weeks.length,3);
 
   const importedId='11111111-1111-1111-1111-000000000888';
