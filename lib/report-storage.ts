@@ -226,7 +226,7 @@ function decodeGoal(page: Page): Goal {
   if (value.trimStart().startsWith('[')) {
     try {
       const parsed = JSON.parse(value);
-      if (!Array.isArray(parsed) || parsed.some(event=>!event || typeof event.at !== 'string' || typeof event.reportId !== 'string')) throw new Error();
+      if (!Array.isArray(parsed) || parsed.some(event=>!event || typeof event.at !== 'string' || typeof event.reportId !== 'string' || typeof event.evaluation !== 'string')) throw new Error();
       events = parsed;
     } catch { diagnostics.push('평가 이력 형식 오류 · 원본 보존, 수정 차단'); }
   }
@@ -262,6 +262,6 @@ export async function updateGoal(goal: Goal, event: Goal['history'][number]) {
   return decodeGoal(await notion<Page>('/pages/' + goal.id,'PATCH',{properties:{
     '목표 상태':select(event.status),
     '최근 평가':rich(JSON.stringify([...goal.history,event])),
-    ...(event.opinion === undefined ? {'최종 평가일':date(event.at)} : {}),
+    ...(event.opinion === undefined && event.evaluation.trim() && event.reportId ? {'최종 평가일':date(event.at)} : {}),
   }}));
 }

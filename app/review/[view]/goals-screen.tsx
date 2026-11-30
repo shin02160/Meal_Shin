@@ -148,6 +148,7 @@ export function GoalsScreen({today}:{today:string}) {
       </select>
     </div>
     <div className="goal-reference-bar"><DiaryDateNavigator date={reference} minDate="1901-01-01" maxDate={today} inputId="goal-reference-date" onChange={setReference}/><button onClick={()=>{setDashboardRetry(value=>value+1);setRefresh(value=>value+1);}}>현황 새로고침</button></div>
+    {dashboard?.data?.diagnostics?.map(message=><p key={message} role="status">{message}</p>)}
     {dashboard?.data&&<p className="diary-small">현재 조회 기간 {dashboard.data.start} ~ {dashboard.data.end}</p>}
     {!dashboard && <p className="panel skeleton" role="status">개선 목표 현황을 불러오는 중입니다.</p>}
     {dashboard?.error && <section className="panel">

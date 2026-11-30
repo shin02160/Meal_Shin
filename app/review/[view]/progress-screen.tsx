@@ -177,7 +177,7 @@ export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onS
         {!confirmed && (view.record?.source === '사용자 입력' || view.record?.source === '강사 평가') &&
           <p>직접 편집한 평가는 AI로 덮어쓰지 않습니다. 달성 상태와 메모를 직접 수정할 수 있습니다.</p>}
         <div className="goal-record-actions">
-          {confirmed ? <button disabled={pending} onClick={()=>void save('restart')}>재평가 시작</button> : <>
+          {confirmed ? <button disabled={pending || !!view.record?.instructorConfirmed || !!view.record?.diagnostic} onClick={()=>void save('restart')}>재평가 시작</button> : <>
             <button className="save" disabled={pending} onClick={()=>void save('save')}>기록 저장</button>
             <div className="report-actions">
               <button disabled={pending || view.hydration || view.record?.source === '사용자 입력' || view.record?.source === '강사 평가'} onClick={()=>void save('draft')}>AI 초안 생성</button>

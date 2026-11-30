@@ -131,6 +131,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
         </div>
         <h2 id="analysis-summary-heading">이번 {type==='weekly'?'주':'달'}의 식탁을 돌아보며</h2>
         {draft?<p className="report-copy editorial-lead-copy">{draft.summary.text}</p>:<p className="diary-muted">저장된 AI 분석이 없습니다.</p>}
+        {active.restrictedReport&&<p role="status">저장된 보고서 v{active.restrictedReport.version} · {active.restrictedReport.state}. 근거의 공유 범위를 확인할 수 없어 본문을 보호했습니다. 원본 관리자에게 확인해 주세요.</p>}
         {active.needsReview&&<p role="status" className="error">원본 기록이 변경되어 재검토가 필요합니다.</p>}
       </section>
       <section className="editorial-section editorial-key-metrics" aria-labelledby="period-metrics-heading">
@@ -141,6 +142,15 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
           <div><dt>일별 총평</dt><dd>{active.stats.reviewCount}<span>건</span></dd></div>
           <div><dt>평균 소요시간</dt><dd>{active.stats.durations.average===null?'—':active.stats.durations.average}<span>{active.stats.durations.average===null?'기록 없음':'분'}</span></dd></div>
         </dl>
+        {active.stats.indicators&&<p>주요 식사 {active.stats.indicators.counts.main}건 · 간식·기타 {active.stats.indicators.counts.other}건 · 명시적 미섭취 {active.stats.indicators.counts.skipped}건 · 15분 미만 {active.stats.indicators.speed.fast}/{active.stats.indicators.speed.valid} ({active.stats.indicators.speed.rate??'판단불가'}%)</p>}
+        {active.stats.indicators?.exclusions.map(row=><p key={row.id}>속도 집계 제외 · {row.reason}</p>)}
+        {active.stats.quality&&<Disclosure title="기록 품질 확인">
+          <p>사진 속성 기록 {active.stats.quality.photos.withProperty}건 · 유효 파일 링크 {active.stats.quality.photos.withValidFile}건 (이미지 내용·다운로드 성공은 별도 확인)</p>
+          <p>강사 총평 미확인일 {active.stats.quality.missingReviewDays.join(', ')||'없음'}</p>
+          <p>강사 총평 중복일 {active.stats.quality.duplicateReviewDays.join(', ')||'없음'}</p>
+          <p>구조화 시각·수식 충돌 {active.stats.quality.timeConflicts.length}건 · 원본은 변경하지 않았습니다.</p>
+          <p>과거 누적 통계가 포함될 수 있는 식사 메모는 주간·월간 분석에서 제외합니다. 단백질·채소 표시는 식품 존재 근거이며 실제 섭취량은 미확인입니다.</p>
+        </Disclosure>}
         {active.stats.mealCount===0&&<p className="diary-muted">공유된 식단 기록이 없습니다.</p>}
       </section>
       {draft&&(draft.strengths.length>0||draft.improvements.length>0)&&<section className="editorial-section editorial-highlights" aria-labelledby="food-analysis-heading">

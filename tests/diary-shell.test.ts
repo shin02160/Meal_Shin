@@ -1,3 +1,4 @@
+/* eslint-disable react/no-children-prop -- React createElement overload requires the mandatory children prop. */
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createElement} from 'react';

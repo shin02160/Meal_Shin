@@ -61,6 +61,7 @@ export async function readPeriod(period: Period) {
   }
   if (analysis?.imported) analysis.imported.body = await readReportBody(analysis.id);
   return {period,stats:input.stats,daily:input.daily,analysis,historyId:final?.id,
+    restrictedReport:current && !showCurrent ? {version:current.version,state:current.state} : undefined,
     needsReview:!!(current && !showCurrent || final && !showFinal) || [current,final,analysis].some(row => row && !!row.fingerprint && row.fingerprint !== input.fingerprint),
     currentStale:!!current?.fingerprint && current.fingerprint !== input.fingerprint,
     current:showCurrent ? current : null,
@@ -113,7 +114,7 @@ async function visibleGoal(goal:Goal, visible:ReturnType<typeof makeVisibilityCh
   const history = (await Promise.all(goal.history.map(async event =>
     !event.reportId || await visible(event.reportId) ? event : null))).filter(event => event !== null);
   return {...goal,source:reportVisible ? goal.source : '',reportId:reportVisible ? goal.reportId : '',
-    history,evaluation:history.filter(event=>event.opinion === undefined).at(-1)?.evaluation ?? ''};
+    history,evaluation:history.filter(event=>event.opinion === undefined && event.evaluation.trim()).at(-1)?.evaluation ?? ''};
 }
 export async function publicGoals() {
   const visible = makeVisibilityCheck();
@@ -126,8 +127,9 @@ export async function generatePeriod(period: Period, regenerate: boolean, expect
     const [input, rows] = await Promise.all([collectPeriod(period),versions(period)]);
     if (!input.stats.mealCount) throw new HttpError(422,'공유된 식단 기록이 있는 기간을 선택해 주세요.');
     const latest = rows[0];
+    if (rows.length>1) throw new HttpError(409,'같은 기간의 보고서가 여러 건입니다. 기존 버전을 확인한 뒤 별도 검토해 주세요.');
     if (regenerate && expectedVersion !== (latest?.version ?? 0)) throw race();
-    if (!regenerate && latest?.fingerprint === input.fingerprint && await makeSourceCheck()(latest,period,input)) return latest;
+    if (latest?.fingerprint === input.fingerprint && await makeSourceCheck()(latest,period,input)) return latest;
     if (!regenerate && latest) throw race();
     const [goals, weekly] = await Promise.all([publicGoals(),weeklyReferences(period,input)]);
     const activeGoals = goals.filter(goal => {
@@ -145,7 +147,7 @@ export async function generatePeriod(period: Period, regenerate: boolean, expect
     if (fresh.fingerprint !== input.fingerprint || !await makeSourceCheck()({sources},period,fresh)) throw race();
     const version = (latest?.version ?? 0) + 1;
     return guard.create(scope(period) + ':' + version,() => writeDraft(period,{
-      version,state:'AI 초안',createdAt:new Date().toISOString(),feedback:result.draft.summary.text,
+      version,state:'AI 초안',createdAt:new Date().toISOString(),feedback:'',
       ...result,sources,fingerprint:input.fingerprint,stats:input.stats,weeklyRefs:weekly.map(row=>row.id),actor:'anonymous',
     }));
   });
@@ -171,6 +173,7 @@ export async function createManualPeriod(period:Period,body:Record<string,unknow
   return withReportLock(scope(period),async guard => {
     const [input,rows] = await Promise.all([collectPeriod(period),versions(period)]);
     const latest = rows[0];
+    if (rows.length>1) throw race();
     if (body.expectedVersion !== (latest?.version ?? 0)) throw race();
     if (latest && latest.state !== '확정' && latest.fingerprint === input.fingerprint &&
         await makeSourceCheck()(latest,period,input)) throw race();

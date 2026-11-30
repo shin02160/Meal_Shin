@@ -42,6 +42,7 @@ export function WaterPeriodCard({type,periodKey,range,reference,refreshKey=0}:{
       {current.eligibleDays===0 && <p>목표 적용 전이거나 아직 집계할 날짜가 없습니다.</p>}
       {!current.recordedDays && <p>용량이 확인된 수분 기록이 없습니다. 미기록일은 0mL나 실패로 계산하지 않습니다.</p>}
       <Disclosure className="period-disclosure" title={<>수분 상세 통계</>}>
+        <p>기록 존재 {current.logDays}일 · 비교 가능 여부 {current.comparable?'평일·주말 기록 있음 (잠정 비교)':'평일·주말 기록 부족'}</p>
         <p>평가 가능일 {current.evaluable}일 · 달성 {current.achieved}일 · 달성률 {pct(current.achievementRate)}</p>
         <p>확인량으로 목표에 도달한 날만 평가 가능합니다. 하루 기록 완료 정보가 없어 미달성은 자동 판정하지 않습니다.</p>
         <p>물·탄산수 {ml(current.water)} ({pct(current.waterShare)}) · 기타 비알코올 음료 {ml(current.other)} · 미확인 {current.unknown}건</p>

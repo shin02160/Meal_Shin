@@ -41,6 +41,7 @@ export function waterPeriodSummary(records:readonly WaterRecord[],start:string,u
   }
   const recorded = days.filter(day=>day.total!==null);
   const total = (key:'confirmed'|'estimated'|'water') => round(days.reduce((sum,day)=>sum+(day[key] ?? 0),0));
+  const logDays=days.filter(day=>day.recordCount>0).length;
   const achieved = days.filter(day=>day.status==='달성').length;
   const grouped = (weekend:boolean) => {
     const rows = recorded.filter(day=>[0,6].includes(new Date(day.day+'T00:00:00Z').getUTCDay())===weekend);
@@ -57,6 +58,7 @@ export function waterPeriodSummary(records:readonly WaterRecord[],start:string,u
   }
   const knownTotal=round(total('confirmed')+total('estimated'));
   return {
+    logDays,comparable:grouped(false)!==null && grouped(true)!==null,
     start,end:shiftDate(until,-1),eligibleDays:days.length,recordedDays:recorded.length,
     coverage:percent(recorded.length,days.length),average:recorded.length ? round(knownTotal/recorded.length) : null,
     confirmed:total('confirmed'),estimated:total('estimated'),water:total('water'),

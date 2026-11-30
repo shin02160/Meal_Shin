@@ -1,7 +1,7 @@
 import { mealIndicators } from './meal-indicators';
 import { imageUrl } from './notion';
 import { digest } from './auth';
-import { notionDay, timestamp } from './date';
+import { isDate, notionDay, shiftDate, timestamp } from './date';
 import { mealFields, mealSource, projectMeals, queryNotion, reviewFields, reviewSource, text } from './notion';
 import { kstDate, periodKey, type Period } from './period';
 
@@ -16,12 +16,16 @@ export async function collectPeriod(period: Pick<Period, 'start' | 'until'>) {
       ...dateFilter('식사 시작', period.start + 'T00:00:00+09:00', period.until + 'T00:00:00+09:00'),
     ]}),
     queryNotion(reviewSource(), reviewFields, {and:[
-      {property:'리뷰 상태', select:{equals:'완료'}}, ...dateFilter('리뷰 날짜', period.start, period.until),
+      {property:'리뷰 상태', select:{equals:'완료'}}, ...dateFilter('리뷰 날짜', shiftDate(period.start,-1), shiftDate(period.until,1)),
     ]}),
   ]);
   const meals = rows.flatMap(row => {
     const start = timestamp(row.properties['식사 시작']?.date?.start);
-    if (!Number.isFinite(start)) return [];
+    const rawDate=row.properties['식사 시작']?.date?.start ?? '';
+    if (!Number.isFinite(start)) {
+      if (!isDate(rawDate) || rawDate<period.start || rawDate>=period.until || row.properties['공유 여부']?.checkbox!==true) return [];
+      return [{id:row.id,date:rawDate,updatedAt:row.last_edited_time??'',title:text(row.properties['기록명']?.title),category:row.properties['식사 구분']?.select?.name??'',start:rawDate,end:null,duration:null,foods:text(row.properties['음식 내용']?.rich_text),sharedNote:text(row.properties['공유 메모']?.rich_text)}];
+    }
     const date = kstDate(start);
     if (date < period.start || date >= period.until) return [];
     return projectMeals([row], date).map(meal => ({
@@ -34,7 +38,7 @@ export async function collectPeriod(period: Pick<Period, 'start' | 'until'>) {
   const daily = reviews.flatMap(row => {
     const date = notionDay(row.properties['리뷰 날짜']?.date?.start ?? '');
     const feedback = text(row.properties['강사 총평']?.rich_text).trim();
-    return days.has(date) && row.properties['리뷰 상태']?.select?.name === '완료' && feedback ?
+    return date>=period.start && date<period.until && days.has(date) && row.properties['리뷰 상태']?.select?.name === '완료' && feedback ?
       [{id:row.id, date, updatedAt:row.properties['수정 일시']?.date?.start ?? row.last_edited_time ?? '', feedback}] : [];
   }).sort((a,b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const starts: Record<string, Record<string, number>> = {};
@@ -42,7 +46,7 @@ export async function collectPeriod(period: Pick<Period, 'start' | 'until'>) {
   const durations: number[] = [];
   for (const meal of meals) {
     const category = meal.category || '미분류';
-    const hour = String(new Date(timestamp(meal.start) + 32400000).getUTCHours()).padStart(2,'0') + ':00';
+    const hour = Number.isFinite(timestamp(meal.start)) ? String(new Date(timestamp(meal.start) + 32400000).getUTCHours()).padStart(2,'0') + ':00' : '시각 미확인';
     (starts[category] ??= {})[hour] = (starts[category][hour] ?? 0) + 1;
     if (meal.duration !== null) durations.push(meal.duration);
     const week = weeks[periodKey('weekly', meal.date)] ??= {days:new Set(),meals:0};
