@@ -71,7 +71,7 @@ function MealCard({meal}: {meal: Meal}) {
       <h3>{meal.title || meal.category || '식단'}</h3>
       {meal.foods && <p>{meal.foods}</p>}
       {meal.sharedNote && <p className="shared-note">{meal.sharedNote}</p>}
-      {meal.mealNote?.trim() && <p className="shared-note"><strong>식사 메모</strong><br/>{meal.mealNote}</p>}
+      {meal.mealNote?.trim() && <details className="period-disclosure meal-note"><summary>식사 메모</summary><p className="shared-note">{meal.mealNote}</p></details>}
     </div>
     <PhotoGallery meal={meal}/>
   </article>;
