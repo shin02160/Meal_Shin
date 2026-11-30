@@ -4,13 +4,23 @@ import { digest } from './auth';
 import { isDate, notionDay, shiftDate, timestamp } from './date';
 import { mealFields, mealSource, projectMeals, queryNotion, reviewFields, reviewSource, text } from './notion';
 import { kstDate, periodKey, type Period } from './period';
+import { HttpError } from './errors';
+
+function uniquePages<T extends {id:string}>(rows:T[]) {
+  const pages=new Map<string,T>();
+  for(const row of rows){
+    if(pages.has(row.id) && JSON.stringify(pages.get(row.id))!==JSON.stringify(row)) throw new HttpError(409,'같은 원본의 서로 다른 응답이 있습니다. 다시 조회해 주세요.');
+    pages.set(row.id,row);
+  }
+  return [...pages.values()];
+}
 
 export async function collectPeriod(period: Pick<Period, 'start' | 'until'>) {
   const dateFilter = (property: string, start: string, until: string) => [
     {property, date:{on_or_after:start}}, {property, date:{before:until}},
   ];
   const analysisFields = mealFields;
-  const [rows, reviews] = await Promise.all([
+  const [mealRows, reviewRows] = await Promise.all([
     queryNotion(mealSource(), analysisFields, {and:[
       {property:'공유 여부', checkbox:{equals:true}},
       ...dateFilter('식사 시작', period.start + 'T00:00:00+09:00', period.until + 'T00:00:00+09:00'),
@@ -19,6 +29,7 @@ export async function collectPeriod(period: Pick<Period, 'start' | 'until'>) {
       {property:'리뷰 상태', select:{equals:'완료'}}, ...dateFilter('리뷰 날짜', shiftDate(period.start,-1), shiftDate(period.until,1)),
     ]}),
   ]);
+  const rows=uniquePages(mealRows),reviews=uniquePages(reviewRows);
   const meals = rows.flatMap(row => {
     const start = timestamp(row.properties['식사 시작']?.date?.start);
     const rawDate=row.properties['식사 시작']?.date?.start ?? '';

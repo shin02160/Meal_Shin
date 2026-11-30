@@ -18,6 +18,7 @@ export type ReportVersion = {
   id:string; version:number; revision:string; state:ReportState; createdAt:string; confirmedAt?:string;
   feedback:string; draft:Draft|null; sources:PeriodInput['refs']; fingerprint:string;
   fingerprintScope?:FingerprintScope;
+  storedCounts?:{mealCount?:number;recordedDays?:number;reviewCount?:number};
   imported?:{evidence:string;body?:ReportBodyBlock[]};
   model:string; actor:'anonymous'; stats:PeriodInput['stats']; weeklyRefs:string[];
 };

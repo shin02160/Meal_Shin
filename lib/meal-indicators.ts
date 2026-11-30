@@ -2,6 +2,7 @@ import { shiftDate, timestamp } from './date';
 
 type IndicatorMeal = {id:string;date:string;category:string;start:string;end:string|null;title:string;foods:string};
 export const indicatorVersion = 'meal-indicators-1';
+export const sugarCriterionVersion = 'sugar-keywords-1.1';
 const mainCategories = ['아침','점심','저녁'];
 const percentage = (count:number,total:number) => total ? Math.round(count/total*1000)/10 : null;
 
@@ -11,6 +12,8 @@ export function sugarEvidence(foods:string) {
   let uncertain = 0;
   for (const part of parts) {
     const remaining = part
+      // Honor an explicit negative before the positive "시럽 추가" keyword test.
+      .replace(/시럽\s*(?:추가\s*)?(?:없음|없는|미첨가)/g,'')
       .replace(/(?:일반\s*)?(?:사과|귤|바나나|딸기|포도|과일)/g,'')
       .replace(/(?:기본\s*)?(?:아이스\s*)?아메리카노/g,'')
       .replace(/(?:시럽\s*(?:없음|없는|미첨가)|무시럽)\s*(?:카페\s*)?라떼/g,'')
@@ -23,7 +26,8 @@ export function sugarEvidence(foods:string) {
 }
 
 export function mealIndicators(meals:readonly IndicatorMeal[],range:{start:string;until:string}) {
-  const selected = meals.filter(meal=>meal.date>=range.start && meal.date<range.until);
+  // A page repeated across pagination is one record, never a second meal/dessert.
+  const selected = [...new Map(meals.filter(meal=>meal.date>=range.start && meal.date<range.until).map(meal=>[meal.id,meal])).values()];
   const main = selected.filter(meal=>mainCategories.includes(meal.category) && !/미섭취|결식/.test(meal.category+' '+meal.title));
   const courses = main.filter(meal=>/코스|오마카세/.test(meal.title+' '+meal.foods));
   const valid = main.filter(meal=>!courses.includes(meal) &&Number.isFinite(timestamp(meal.start)) && Number.isFinite(timestamp(meal.end)) &&
@@ -32,11 +36,14 @@ export function mealIndicators(meals:readonly IndicatorMeal[],range:{start:strin
   const days = [];
   for(let day=range.start;day<range.until;day=shiftDate(day,1)) {
     const records=selected.filter(meal=>meal.date===day);
-    const evidence=records.map(meal=>sugarEvidence(meal.foods || meal.title));
+    const trace=records.map(meal=>({id:meal.id,category:meal.category,text:meal.foods || meal.title,...sugarEvidence(meal.foods || meal.title)}));
+    const evidence=trace;
     days.push({
       day,records:records.length,
       sugar:evidence.reduce((sum,item)=>sum+item.confirmed,0),
       uncertain:evidence.reduce((sum,item)=>sum+item.uncertain,0),
+      trace,
+      status:!records.length?'미등록' as const:evidence.some(item=>item.uncertain>0)?'불명확' as const:evidence.reduce((sum,item)=>sum+item.confirmed,0)>1?'기록상 초과' as const:'후보' as const,
       missingMain:mainCategories.filter(category=>!records.some(meal=>meal.category===category)),
     });
   }
