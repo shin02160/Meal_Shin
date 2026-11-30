@@ -11,6 +11,6 @@ export function ReportValidationNotice({validation,needsReview,details=false}:{v
   return <>
     {details&&validation==='unverified'&&<p role="status">데이터 검증 미수행 · 지문이 없거나 비교할 수 없는 형식의 분석입니다. 원본 변경 여부를 판단하지 않았습니다.</p>}
     {details&&validation==='unavailable'&&<p role="status">데이터 검증 보류 · 근거의 공유 범위를 확인한 뒤 비교할 수 있습니다.</p>}
-    {needsReview&&<p role="status" className="error">저장된 데이터 지문과 현재 원본이 달라 재검토가 필요합니다.</p>}
+    {needsReview&&<p role="status" className="error">저장된 데이터 지문과 현재 원본 또는 집계 기준이 달라 재검토가 필요합니다.</p>}
   </>;
 }

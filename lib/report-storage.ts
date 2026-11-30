@@ -55,6 +55,7 @@ const reportFields = {
   '최종 종합 총평':'rich_text','분석 근거':'rich_text','확정 일시':'date','생성 일시':'date','데이터 지문':'rich_text',
   'AI 모델 정보':'rich_text','기간 시작일':'date','기간 종료일':'date',
   '긍정적 변화':'rich_text','개선 필요사항':'rich_text',
+  '식단 건수':'number','기록 일수':'number','강사 총평 건수':'number',
 };
 const goalFields = {
   '개선 목표':'title','목표 ID':'rich_text','목표 유형':'select','목표 상태':'select','실천 기준':'rich_text',
@@ -107,6 +108,8 @@ function metadata(content:ReportContent) {
 }
 
 export async function decodeReport(page: Page):Promise<ReportVersion> {
+  const count=(name:string)=>{const n=page.properties[name]?.number;return typeof n==='number' && Number.isFinite(n) && n>=0?n:undefined;};
+  const storedCounts={mealCount:count('식단 건수'),recordedDays:count('기록 일수'),reviewCount:count('강사 총평 건수')};
   const stored = property(page,'AI 분석 초안');
   const evidence = property(page,'분석 근거');
   if (stored !== bodyMarker && !/^[\s]*[{[]/.test(stored) &&
@@ -127,7 +130,7 @@ export async function decodeReport(page: Page):Promise<ReportVersion> {
         goalAssessments:[],proposedGoals:[],limitations:[],
       } : null,
       sources:[],fingerprint:property(page,'데이터 지문'),model:property(page,'AI 모델 정보'),stats,weeklyRefs:[],actor:'anonymous',
-      imported:{evidence},
+      imported:{evidence},storedCounts,
     };
   }
   const envelope = parse<ReportMeta & {revision?:string}>(evidence);
@@ -149,7 +152,7 @@ export async function decodeReport(page: Page):Promise<ReportVersion> {
     createdAt:page.properties['생성 일시']?.date?.start ?? '',confirmedAt:page.properties['확정 일시']?.date?.start,
     draft, feedback:property(page,'최종 종합 총평'),
     fingerprint:property(page,'데이터 지문'),model:property(page,'AI 모델 정보'),
-    sources:meta.sources,stats:meta.stats,weeklyRefs:meta.weeklyRefs,actor:'anonymous',fingerprintScope:meta.fingerprintScope,
+    sources:meta.sources,stats:meta.stats,weeklyRefs:meta.weeklyRefs,actor:'anonymous',fingerprintScope:meta.fingerprintScope,storedCounts,
   };
 }
 

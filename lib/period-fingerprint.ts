@@ -1,7 +1,7 @@
 import { digest } from './auth';
 import type { PeriodInput } from './analysis-input';
 import { isDate,timestamp } from './date';
-import { indicatorVersion } from './meal-indicators';
+import { indicatorVersion,sugarCriterionVersion } from './meal-indicators';
 import type { Photo } from './notion';
 import type { Period } from './period';
 import type { FingerprintScope,Goal,ReportVersion } from './report-contracts';
@@ -11,7 +11,7 @@ import type { WaterRecord } from './water-contracts';
 import { readWaterRange } from './water-store';
 
 // Bump the algorithm when this projection or its evaluation rules change.
-const rules={version:indicatorVersion,timezone:'Asia/Seoul',fastMinutesExclusive:15,waterTargets,waterPresets};
+const rules={version:indicatorVersion,sugarCriterionVersion,timezone:'Asia/Seoul',fastMinutesExclusive:15,waterTargets,waterPresets};
 const at=(value:string|null)=>value && !isDate(value) && Number.isFinite(timestamp(value)) ? new Date(timestamp(value)).toISOString() : value;
 function canonical(value:unknown):unknown {
   if(typeof value==='string') return value.normalize('NFC').replace(/\r\n?/g,'\n');

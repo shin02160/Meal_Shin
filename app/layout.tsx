@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import './styles.css';
 import './review/diary.css';
 import './review/phase2.css';
+import './review/[view]/analysis-v3.css';
 
 export const viewport:Viewport = {width:'device-width',initialScale:1,viewportFit:'cover'};
 

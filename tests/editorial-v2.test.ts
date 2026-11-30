@@ -23,7 +23,7 @@ const draft={summary:{text:'요약',evidence:['sample-1']},observations:[],stren
 const row:ReportVersion={id:'sample',version:1,revision:'r',state:'확정',confirmedAt:'2026-11-30',createdAt:'',feedback:'',draft,sources:[],fingerprint:'',model:'sample',actor:'anonymous',stats,weeklyRefs:[],imported:{evidence:'샘플',body:[{id:'h',type:'heading_2',text:'주간 결론',children:[]},{id:'p',type:'paragraph',text:'자연스러운 결론입니다. 다음 실천을 살펴봅니다.',children:[]},{id:'h2',type:'heading_2',text:'긍정적 변화',children:[]},{id:'p2',type:'paragraph',text:'기존 긍정 원문',children:[]}]}};
 const view:ReportView={period,stats,reportExists:true,savedAnalysis:{version:1,state:'확정',access:'visible',validation:'unverified',publicationApproved:true},validation:'unverified',analysis:row,current:row,final:row,needsReview:false,currentStale:false,daily:[]};
 test('QA-31: separate metric cards use validated main-meal denominator and provisional sugar',()=>{
- const html=renderToStaticMarkup(createElement(ReviewMetrics,{view}));assert.match(html,/주요 식사/);assert.match(html,/20/);assert.match(html,/6\/20회/);assert.match(html,/30/);assert.match(html,/단맛 간식·음료/);assert.match(html,/잠정/);assert.match(html,/수분 기록/);
+ const html=renderToStaticMarkup(createElement(ReviewMetrics,{view}));assert.match(html,/주요 식사/);assert.match(html,/20/);assert.match(html,/6\/20회/);assert.match(html,/30/);assert.match(html,/단맛 간식·음료/);assert.match(html,/검증 중/);assert.match(html,/수분 기록/);
  assert.match(renderToStaticMarkup(createElement(GoalReading,{view})),/미달/);
 });
 test('QA-32/33: detailed claims render titles, source, pattern, action and check without adding new claims',()=>{
