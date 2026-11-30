@@ -3,19 +3,19 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { feedbackLimit } from '../../../lib/contracts';
-import { isDate, shiftDate } from '../../../lib/date';
+import { shiftDate } from '../../../lib/date';
 import { periodFor, periodKey, type PeriodType } from '../../../lib/period';
 import type { ReportVersion, ReportView } from '../../../lib/report-contracts';
-import { call, errorText } from './api';
+import { call, errorText,ReviewError } from './api';
 import { ReportAvailability,ReportValidationNotice } from './analysis-status';
 import { ReportBody } from './report-body';
 import { editorialSections } from '../../../lib/report-editorial';
-import { ReviewMetrics,GoalReading,MonthlyReading } from './review-metrics';
-import { ReviewClaims,StoredSection } from './review-content';
+import { ReviewMetrics,GoalReading,MonthlyReading,SpeedComparison,MealSpeedEvidence } from './review-metrics';
+import { ReviewClaims,StoredSection,StoredAnalysisItems,CoachAnalysis } from './review-content';
+import { AnalysisNavigator } from './analysis-navigator';
 import { ReportMarkdown } from './report-markdown';
 import { Disclosure } from '../disclosure';
 import { FeedbackMessage } from '../feedback-message';
-import { DiaryIcon } from '../diary-ui';
 
 
 type View = ReportView & {latestVersion:number};
@@ -35,7 +35,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
   const [history,setHistory] = useState<History[]|null>(null);
   const [confirming,setConfirming] = useState(false);
   const period = periodFor(type,key);
-  const active = view?.period.key === key ? view : null;
+  const active = view?.period.key === key && view?.period.type===type ? view : null;
   const current = active?.current;
   const final = active?.final;
   const analysis = active?.analysis;
@@ -50,6 +50,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
     const controller = new AbortController();
     call<View>('reports?type=' + type + '&key=' + key,'GET',undefined,controller.signal).then(data => {
       if (controller.signal.aborted) return;
+      if(data.period?.key!==key || data.period?.type!==type)throw new ReviewError(502,'조회 기간과 응답 기간이 다릅니다. 다시 불러와 주세요.');
       setView(data);
       setFeedback(data.current?.feedback ?? '');
       setDirty(false);
@@ -96,7 +97,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
     },confirm ? '총평을 확정했습니다.' : '검토 내용을 저장했습니다.');
   }
 
-  return <>
+  return <div className="analysis-v3">
     <header className="editorial-heading">
       <div><p className="editorial-eyebrow">{type==='weekly'?'WEEKLY REFLECTION':'MONTHLY REFLECTION'}</p>
         <h1>{type==='weekly'?'주간 식단 리뷰':'월간 식단 리뷰'}</h1>
@@ -106,15 +107,8 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
         <Link href={'/review/monthly?key='+periodKey('monthly',period.start)} aria-current={type==='monthly'?'page':undefined}>월간</Link>
       </nav>
     </header>
-    <nav className="diary-date editorial-period" aria-label="분석 기간 선택">
-      <button aria-label="이전 기간" disabled={pending||confirming} onClick={()=>change(periodKey(type,shiftDate(period.start,-1)))}><DiaryIcon name="back" size={18}/></button>
-      <div className="editorial-period-field"><label htmlFor="period-selector">조회 기간</label>
-        <input id="period-selector" type="date" value={period.start} disabled={pending||confirming}
-          onChange={event=>{if(isDate(event.target.value))change(periodKey(type,event.target.value));}}/>
-        <span>{period.start} ~ {period.end}</span>
-      </div>
-      <button aria-label="다음 기간" disabled={pending||confirming} onClick={()=>change(periodKey(type,period.until))}><DiaryIcon name="arrow" size={18}/></button>
-    </nav>
+    <AnalysisNavigator period={period} disabled={pending||confirming} change={change}
+      previous={()=>change(periodKey(type,shiftDate(period.start,-1)))} next={()=>change(periodKey(type,period.until))}/>
     {!active&&!loadError&&<div className="panel skeleton" role="status">리포트를 불러오는 중입니다.</div>}
     {loadError&&<section className="panel"><p role="alert" className="error">{loadError}</p>
       <button onClick={()=>{setLoadError('');setRefresh(refresh+1);}}>다시 불러오기</button></section>}
@@ -139,25 +133,30 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
         {sections.goals.length>0&&<Disclosure title="저장 보고서의 기간별 목표·평가"><p className="diary-small">작성 당시 기준의 원문입니다. 현재 공유 원본 재집계와 범위·작성 시점이 다를 수 있습니다.</p><StoredSection blocks={sections.goals}/></Disclosure>}
       </section>
       <section id="review-strengths" className="editorial-section"><p className="editorial-section-number">03 · KEEP</p><h2>긍정적 변화</h2>
-        {sections.strengths.length>0?<StoredSection blocks={sections.strengths}/>:analysis&&draft?.strengths.length?<ReviewClaims label="유지할 변화" claims={draft.strengths} row={analysis}/>:<p className="diary-muted">저장된 긍정 사례가 없습니다.</p>}
+        <SpeedComparison view={active}/>
+        {sections.strengths.length>0?<StoredAnalysisItems blocks={sections.strengths} kind="positive"/>:analysis&&draft?.strengths.length?<ReviewClaims label="유지할 변화" claims={draft.strengths} row={analysis}/>:<p className="diary-muted">저장된 긍정 사례가 없습니다.</p>}
       </section>
       <section id="review-improvements" className="editorial-section"><p className="editorial-section-number">04 · REFINE</p><h2>개선 필요사항</h2>
-        {sections.improvements.length>0?<StoredSection blocks={sections.improvements}/>:analysis&&draft?.improvements.length?<ReviewClaims label="살펴볼 점" claims={draft.improvements} row={analysis}/>:<p className="diary-muted">저장된 개선 분석이 없습니다.</p>}
+        <MealSpeedEvidence view={active}/>
+        {sections.improvements.length>0?<StoredAnalysisItems blocks={sections.improvements} kind="improvement"/>:analysis&&draft?.improvements.length?<ReviewClaims label="살펴볼 점" claims={draft.improvements} row={analysis}/>:<p className="diary-muted">저장된 개선 분석이 없습니다.</p>}
       </section>
       {analysis&&!editorial.organized&&analysis.imported?.body?.length?<section className="editorial-section"><h2>저장된 상세 분석</h2><ReportBody blocks={analysis.imported.body}/></section>:null}
       <MonthlyReading view={active}/>
       <section className="editorial-section editorial-feedback" aria-label="기간 강사 의견">
         <p className="editorial-section-number">05 · FEEDBACK</p><h2>강사 의견</h2>
-        {sections.feedback.length>0&&<><h3>저장 분석에 정리된 강사 의견 (요약)</h3><StoredSection blocks={sections.feedback}/></>}
+        {sections.feedback.length>0&&<CoachAnalysis blocks={sections.feedback}/>}
+        <p className="analysis-coach-coverage">공유 조회에서 확인된 강사 의견 {new Set(active.daily.map(row=>row.date)).size}일 · 원문 기준</p>
+        {!!active.stats.quality?.missingReviewDays.length&&<p className="diary-small">미확인 날짜: {active.stats.quality.missingReviewDays.join(', ')}</p>}
         <Disclosure title="일별 강사 피드백 원문">{active.daily.length?active.daily.map(row=><Disclosure key={row.id} title={<time dateTime={row.date}>{row.date}</time>}>
           <FeedbackMessage text={row.feedback} date={row.date} writtenAt={row.updatedAt} writtenAtLabel="작성·수정일"><Link href={'/review?date='+row.date}>일별 기록 보기</Link></FeedbackMessage>
         </Disclosure>):<p>이 기간에 공개 가능한 일별 강사 의견이 없습니다.</p>}</Disclosure>
         {current?.feedback&&!current.draft&&!current.imported&&<FeedbackMessage text={current.feedback} writtenAt={current.createdAt} period={period.start+' ~ '+period.end}/>}
         {!final&&(!current?.feedback||current.draft||current.imported)&&<p className="diary-muted">별도로 저장된 강사 의견이 없습니다.</p>}
-        {current && !edit && !manual && <button disabled={pending || confirming} onClick={()=>{
+        <div className="analysis-coach-actions">{current && !edit && !manual && <button disabled={pending || confirming} onClick={()=>{
           setFeedback(final?.feedback ?? '');
           setManual(true);
         }}>새 강사 의견 작성</button>}
+        {sourceId && <button disabled={pending || confirming} onClick={()=>void action(async()=>setHistory(await call<History[]>('reports/'+sourceId+'/history')),'확정 이력을 불러왔습니다.')}>확정 이력 보기</button>}</div>
         {(edit || create) && <>
           {edit&&current?.draft&&<p className="feedback-source">AI 초안 기반 검토 내용</p>}
           <label htmlFor="period-feedback">강사 의견</label>
@@ -174,7 +173,6 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
           </section>}
         </>}
         {final?.feedback && <section><h3>확정 총평 · v{final.version}</h3><p className="report-copy">{final.feedback}</p></section>}
-        {sourceId && <button disabled={pending || confirming} onClick={()=>void action(async()=>setHistory(await call<History[]>('reports/'+sourceId+'/history')),'확정 이력을 불러왔습니다.')}>확정 이력 보기</button>}
         {history && <section><h3>확정 이력</h3>{!history.length && <p>확정 이력이 없습니다.</p>}
           {history.map(row=><Disclosure key={row.id} title={<>v{row.version} · {row.confirmedAt?.slice(0,10)}</>}>
             {'hidden' in row ? <p>원본 공유 범위가 변경되어 내용을 표시할 수 없습니다.</p> : <p className="report-copy">{row.feedback}</p>}
@@ -185,7 +183,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
         {error && <p className="error" role="alert">{error}</p>}
       </section>
       <section id="review-next" className="editorial-section"><p className="editorial-section-number">06 · NEXT STEPS</p><h2>다음 기간 실천 제안</h2>
-        {sections.suggestions.length>0?<StoredSection blocks={sections.suggestions.slice(0,3)}/>:analysis&&draft?.proposedGoals.length?<ReviewClaims label="실천 제안" claims={draft.proposedGoals.slice(0,3)} row={analysis}/>:<p className="diary-muted">저장된 실천 제안이 없습니다.</p>}
+        {sections.suggestions.length>0?<StoredAnalysisItems blocks={sections.suggestions} kind="action"/>:analysis&&draft?.proposedGoals.length?<ReviewClaims label="실천 제안" claims={draft.proposedGoals.slice(0,3)} row={analysis}/>:<p className="diary-muted">저장된 실천 제안이 없습니다.</p>}
       </section>
       <section className="editorial-section editorial-supporting" aria-label="분석 상세 정보">
         <Disclosure title="분석 상세 정보" className="review-technical">
@@ -199,13 +197,12 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
           {analysis&&sections.strengths.length>0&&draft?.strengths.length?<ReviewClaims label="속성의 긍정 요약" claims={draft.strengths} row={analysis}/>:null}
           {analysis&&sections.improvements.length>0&&draft?.improvements.length?<ReviewClaims label="속성의 개선 요약" claims={draft.improvements} row={analysis}/>:null}
           {editorial.organized&&sections.other.length>0&&<StoredSection blocks={sections.other}/>}
-          {sections.suggestions.length>3&&<StoredSection blocks={sections.suggestions.slice(3)}/>}
           {draft?.limitations.map(item=><p key={item}>{item}</p>)}
           {active.stats.quality&&<><p>사진 속성 {active.stats.quality.photos.withProperty}건 · 유효 파일 링크 {active.stats.quality.photos.withValidFile}건 (다운로드 성공 별도 확인)</p><p>강사 의견 미확인 {active.stats.quality.missingReviewDays.join(', ')||'없음'} · 중복 {active.stats.quality.duplicateReviewDays.join(', ')||'없음'}</p><p>구조화 시각 충돌 {active.stats.quality.timeConflicts.length}건</p></>}
           {active.stats.indicators?.exclusions.map(row=><p key={row.id}>속도 집계 제외 · {row.reason}</p>)}
           <ul>{active.stats.limitations.map(item=><li key={item}>{item}</li>)}</ul>
         </Disclosure>
       </section>
-    </div><aside className="editorial-aside review-index"><nav aria-label="분석 목차"><p className="diary-eyebrow">IN THIS REVIEW</p><a href="#review-metrics">핵심 지표</a><a href="#review-goals">목표 기준</a><a href="#review-strengths">긍정적 변화</a><a href="#review-improvements">개선 필요사항</a><a href="#review-next">다음 실천</a></nav></aside></div>}
-  </>;
+    </div></div>}
+  </div>;
 }

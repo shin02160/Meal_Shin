@@ -1,4 +1,5 @@
 import { shiftDate, timestamp } from './date';
+import { HttpError } from './errors';
 
 type IndicatorMeal = {id:string;date:string;category:string;start:string;end:string|null;title:string;foods:string};
 export const indicatorVersion = 'meal-indicators-1';
@@ -27,7 +28,14 @@ export function sugarEvidence(foods:string) {
 
 export function mealIndicators(meals:readonly IndicatorMeal[],range:{start:string;until:string}) {
   // A page repeated across pagination is one record, never a second meal/dessert.
-  const selected = [...new Map(meals.filter(meal=>meal.date>=range.start && meal.date<range.until).map(meal=>[meal.id,meal])).values()];
+  const pages=new Map<string,IndicatorMeal>();
+  const signature=(meal:IndicatorMeal)=>JSON.stringify([meal.date,meal.category,meal.title,meal.foods,meal.start,meal.end]);
+  for(const meal of meals.filter(meal=>meal.date>=range.start && meal.date<range.until)){
+    const previous=pages.get(meal.id);
+    if(previous && signature(previous)!==signature(meal))throw new HttpError(409,'같은 원본의 집계 내용이 다릅니다. 다시 조회해 주세요.');
+    pages.set(meal.id,meal);
+  }
+  const selected=[...pages.values()];
   const main = selected.filter(meal=>mainCategories.includes(meal.category) && !/미섭취|결식/.test(meal.category+' '+meal.title));
   const courses = main.filter(meal=>/코스|오마카세/.test(meal.title+' '+meal.foods));
   const valid = main.filter(meal=>!courses.includes(meal) &&Number.isFinite(timestamp(meal.start)) && Number.isFinite(timestamp(meal.end)) &&
@@ -57,6 +65,7 @@ export function mealIndicators(meals:readonly IndicatorMeal[],range:{start:strin
       overDays:days.filter(day=>day.sugar>1).length,uncertainDays:days.filter(day=>day.uncertain>0).length,
       unrecordedDays:days.filter(day=>!day.records).length,unverifiedDays:days.length,targetDays:5,provisional:true},
     speedByCategory:mainCategories.map(category=>{const rows=valid.filter(meal=>meal.category===category);return {category,valid:rows.length,fast:rows.filter(meal=>timestamp(meal.end)-timestamp(meal.start)<15*60000).length};}),
+    fastMeals:fast.map(meal=>({id:meal.id,date:meal.date,category:meal.category,minutes:(timestamp(meal.end)-timestamp(meal.start))/60000})),
     composition:{
       main:main.length,
       protein:main.filter(meal=>/계란|달걀|두유|두부|닭|소고기|돼지|생선|연어|참치|오리|콩|새우/.test(meal.foods)).length,
