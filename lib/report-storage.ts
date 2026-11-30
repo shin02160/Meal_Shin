@@ -4,7 +4,7 @@ import { collectPeriod } from './analysis-input';
 import { HttpError } from './errors';
 import { NotionError, notion, queryNotion, text, type Page } from './notion';
 import { periodFor, type Period } from './period';
-import type { Goal, ReportVersion } from './report-contracts';
+import { goalKinds, type Goal, type ReportVersion } from './report-contracts';
 
 const reports = () => process.env.NOTION_PERIOD_REVIEW_DATA_SOURCE_ID || '41a6d8c5-8de1-813a-aa10-000ba10028e9';
 const goals = () => process.env.NOTION_IMPROVEMENT_TRACKER_DATA_SOURCE_ID || '41a6d8c5-8de1-81f4-ad1a-000b48430769';
@@ -171,7 +171,7 @@ export async function writeDraft(period: Period, draft: Omit<ReportVersion,'id'|
   const content = reportContent(draft);
   const useBody = inPageBody(content);
   const children = useBody ? segments(JSON.stringify(content)).map(part=>({type:'paragraph',paragraph:{rich_text:[part]}})) : undefined;
-  return decodeReport(await createPage(reports(),{
+  const properties = {
     '리뷰명':title(period.key + ' ' + label(period) + ' v' + draft.version),
     '분석 단위':select(label(period)),'기간 키':rich(period.key),'기간 시작일':date(period.start),'기간 종료일':date(period.end),
     '분석 상태':select(draft.state),'분석 버전':number(draft.version),'생성 일시':date(draft.createdAt),
@@ -182,19 +182,54 @@ export async function writeDraft(period: Period, draft: Omit<ReportVersion,'id'|
     '다음 기간 목표':rich((draft.draft?.proposedGoals ?? []).map(item=>item.title + ' · ' + item.text).join('\n')),
     '분석 근거':rich(JSON.stringify(metadata(content))),
     '데이터 지문':rich(draft.fingerprint),'AI 모델 정보':rich(draft.model),
-  },children));
+  };
+  const created = await createPage(reports(),properties,children);
+  return verifyReportWrite(created.id,properties,period,draft.draft);
+}
+
+export async function verifyReportWrite(id:string,properties:Record<string,unknown>,period:Period,draft:ReportVersion['draft']) {
+  try {
+    const page = await ownedPage(reports(),id);
+    for (const [name,expected] of Object.entries(properties)) {
+      const actual = page.properties[name];
+      const value = expected as {rich_text?:{text:{content:string}}[];title?:{text:{content:string}}[];date?:{start:string};select?:{name:string};number?:number};
+      if (value.rich_text && text(actual?.rich_text)!==value.rich_text.map(part=>part.text.content).join('') ||
+          value.date && actual?.date?.start!==value.date.start || value.number!==undefined && actual?.number!==value.number ||
+          value.select && actual?.select?.name!==value.select.name) throw race();
+    }
+    const row = await decodeReport(page);
+    if (JSON.stringify(row.draft)!==JSON.stringify(draft)) throw race();
+    const matches = (await versions(period)).filter(other=>other.version===row.version);
+    if (matches.length!==1 || matches[0].id!==id) throw race();
+    return row;
+  } catch {
+    throw new HttpError(502,'저장 후 재조회 검증 대기 상태입니다. 중복 저장하지 말고 해당 기간을 새로고침하여 기간·버전·본문을 확인해 주세요.');
+  }
 }
 
 export async function updateReport(row:ReportVersion,feedback:string,confirm:boolean) {
   const properties = {'최종 종합 총평':rich(feedback),'분석 상태':select(confirm ? '확정' : '검토중'),
     '분석 근거':rich(JSON.stringify(metadata(reportContent(row)))),
     ...(confirm ? {'확정 일시':date(new Date().toISOString())} : {})};
-  return decodeReport(await notion<Page>('/pages/' + row.id,'PATCH',{properties}));
+  const {period} = await getReport(row.id);
+  await notion<Page>('/pages/' + row.id,'PATCH',{properties});
+  return verifyReportWrite(row.id,properties,period,row.draft);
 }
 
 function decodeGoal(page: Page): Goal {
   const value = property(page,'최근 평가');
-  const events = value.startsWith('[') ? parse<Goal['history']>(value) : [];
+  let events:Goal['history'] = [];
+  const diagnostics:string[] = [];
+  if (!property(page,'목표 ID').trim()) diagnostics.push('목표 ID 누락 · 페이지 관계 ID로 조회합니다.');
+  const kind = page.properties['목표 유형']?.select?.name;
+  if (kind && !goalKinds.includes(kind as never)) diagnostics.push('미지원 목표 유형: '+kind);
+  if (value.trimStart().startsWith('[')) {
+    try {
+      const parsed = JSON.parse(value);
+      if (!Array.isArray(parsed) || parsed.some(event=>!event || typeof event.at !== 'string' || typeof event.reportId !== 'string')) throw new Error();
+      events = parsed;
+    } catch { diagnostics.push('평가 이력 형식 오류 · 원본 보존, 수정 차단'); }
+  }
   if (!events.length && value.trim() && !value.startsWith('[')) {
     events.push({legacy:true,at:page.properties['최종 평가일']?.date?.start ?? '',status:page.properties['목표 상태']?.select?.name ?? '제안',
       approved:page.properties['강사 확정 여부']?.checkbox === true,evaluation:value,reportId:'',actor:'anonymous'});
@@ -205,12 +240,14 @@ function decodeGoal(page: Page): Goal {
     source:property(page,'최초 근거'),status:page.properties['목표 상태']?.select?.name ?? '제안',
     approved:page.properties['강사 확정 여부']?.checkbox === true,reportId:page.properties['관련 리포트']?.relation?.[0]?.id ?? '',
     proposedAt:page.properties['최초 제안일']?.date?.start ?? '',revision:last?.revision ?? page.last_edited_time ?? '',
-    evaluation:last?.evaluation ?? value,evaluatedAt:page.properties['최종 평가일']?.date?.start ?? '',history:events,
+    diagnostics,evaluation:last?.evaluation ?? value,evaluatedAt:page.properties['최종 평가일']?.date?.start ?? '',history:events,
   };
 }
 export async function listGoals(key?: string) {
   const filter = key ? {property:'목표 ID',rich_text:{equals:key}} : undefined;
-  return (await queryNotion(goals(),goalFields,filter)).map(decodeGoal);
+  const rows = (await queryNotion(goals(),goalFields,filter)).map(decodeGoal);
+  for (const row of rows) if (row.key && rows.filter(other=>other.key===row.key).length>1) row.diagnostics?.push('목표 ID 중복 · 자동 병합하지 않습니다.');
+  return rows;
 }
 export async function getGoal(id: string) { return decodeGoal(await ownedPage(goals(),id)); }
 export async function createGoal(goal: Omit<Goal,'id'|'revision'|'history'|'evaluation'|'evaluatedAt'>) {
@@ -221,6 +258,7 @@ export async function createGoal(goal: Omit<Goal,'id'|'revision'|'history'|'eval
   }));
 }
 export async function updateGoal(goal: Goal, event: Goal['history'][number]) {
+  if (goal.diagnostics?.some(message=>message.includes('이력 형식 오류'))) throw race();
   return decodeGoal(await notion<Page>('/pages/' + goal.id,'PATCH',{properties:{
     '목표 상태':select(event.status),
     '최근 평가':rich(JSON.stringify([...goal.history,event])),

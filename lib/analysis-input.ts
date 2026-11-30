@@ -1,5 +1,7 @@
+import { mealIndicators } from './meal-indicators';
+import { imageUrl } from './notion';
 import { digest } from './auth';
-import { timestamp } from './date';
+import { notionDay, timestamp } from './date';
 import { mealFields, mealSource, projectMeals, queryNotion, reviewFields, reviewSource, text } from './notion';
 import { kstDate, periodKey, type Period } from './period';
 
@@ -7,8 +9,7 @@ export async function collectPeriod(period: Pick<Period, 'start' | 'until'>) {
   const dateFilter = (property: string, start: string, until: string) => [
     {property, date:{on_or_after:start}}, {property, date:{before:until}},
   ];
-  const {['식단 사진']: _photos, ...analysisFields} = mealFields;
-  void _photos;
+  const analysisFields = mealFields;
   const [rows, reviews] = await Promise.all([
     queryNotion(mealSource(), analysisFields, {and:[
       {property:'공유 여부', checkbox:{equals:true}},
@@ -31,7 +32,7 @@ export async function collectPeriod(period: Pick<Period, 'start' | 'until'>) {
   }).sort((a,b) => a.date.localeCompare(b.date) || timestamp(a.start)-timestamp(b.start) || a.id.localeCompare(b.id));
   const days = new Set(meals.map(meal => meal.date));
   const daily = reviews.flatMap(row => {
-    const date = row.properties['리뷰 날짜']?.date?.start ?? '';
+    const date = notionDay(row.properties['리뷰 날짜']?.date?.start ?? '');
     const feedback = text(row.properties['강사 총평']?.rich_text).trim();
     return days.has(date) && row.properties['리뷰 상태']?.select?.name === '완료' && feedback ?
       [{id:row.id, date, updatedAt:row.properties['수정 일시']?.date?.start ?? row.last_edited_time ?? '', feedback}] : [];
@@ -48,7 +49,21 @@ export async function collectPeriod(period: Pick<Period, 'start' | 'until'>) {
     week.days.add(meal.date);
     week.meals++;
   }
+  const indicators = mealIndicators(meals,period);
+  const duplicates = daily.filter((row,index)=>daily.findIndex(other=>other.date===row.date)!==index).map(row=>row.date);
+  const quality = {
+    duplicateReviewDays:[...new Set(duplicates)],
+    missingReviewDays:[...days].filter(day=>!daily.some(row=>row.date===day)),
+    photos:{withProperty:rows.filter(row=>(row.properties['식단 사진']?.files?.length ?? 0)>0).length,
+      withValidFile:rows.filter(row=>row.properties['식단 사진']?.files?.some(photo=>imageUrl(photo))).length},
+    timeConflicts:rows.filter(row=>{
+      const formula=row.properties['식사 소요시간']?.formula;
+      const start=timestamp(row.properties['식사 시작']?.date?.start),end=timestamp(row.properties['식사 종료']?.date?.start);
+      return formula?.number!=null && Number.isFinite(end-start) && Math.abs(formula.number-(end-start)/60000)>1;
+    }).map(row=>row.id),
+  };
   const stats = {
+    indicators,quality,
     recordedDays:days.size, mealCount:meals.length, reviewCount:daily.length, starts,
     durations:{count:durations.length,min:durations.length ? Math.min(...durations) : null,
       max:durations.length ? Math.max(...durations) : null,

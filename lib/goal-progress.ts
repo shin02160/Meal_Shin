@@ -18,7 +18,7 @@ import { race, uuid, withReportLock } from './report-storage';
 
 const source = () => required('NOTION_GOAL_PROGRESS_DATA_SOURCE_ID');
 export const progressFields = {
-  '평가 날짜':'date','개선 목표':'relation','관련 식단':'relation','관련 수분 기록':'relation','달성 상태':'select','AI 평가 근거':'rich_text',
+  '강사 확정':'checkbox','평가 날짜':'date','개선 목표':'relation','관련 식단':'relation','관련 수분 기록':'relation','달성 상태':'select','AI 평가 근거':'rich_text',
   '사용자 확인':'checkbox','사용자 메모':'rich_text','강사 의견':'rich_text','평가 출처':'select','평가 기준 버전':'rich_text',
 };
 type Snapshot = Omit<Progress,'historyCount'> & {evidenceMealIds?:string[]};
@@ -35,7 +35,20 @@ const rich = (value:string) => {
 function decode(page:Page):Entry {
   const p = page.properties;
   const value = text(p['평가 기준 버전']?.rich_text);
-  const meta:Meta = value.startsWith('{') ? JSON.parse(value) : legacyMeta(page);
+  let meta = legacyMeta(page);
+  let diagnostic:string|undefined;
+  if (/^[\s]*[{[]/.test(value)) {
+    try {
+      const parsed = JSON.parse(value);
+      if (!parsed || typeof parsed.criterion !== 'string' || typeof parsed.revision !== 'string' ||
+          typeof parsed.deleted !== 'boolean' || !Array.isArray(parsed.history) ||
+          parsed.history.some((row:Snapshot)=>!row || !Array.isArray(row.mealIds) || typeof row.day !== 'string')) throw new Error();
+      meta = parsed;
+    } catch { diagnostic = '평가 이력 형식을 읽을 수 없습니다. 원문을 보존했으며 수정은 차단됩니다.'; }
+  }
+  if ((p['개선 목표']?.relation?.length ?? 0) !== 1 || p['개선 목표']?.has_more) {
+    diagnostic = '목표 관계가 누락되었거나 여러 개입니다. 원본 확인이 필요합니다.';
+  }
   if (p['관련 식단']?.has_more || p['관련 수분 기록']?.has_more) throw new HttpError(409,'관련 식단 개수가 확인 가능한 한도를 초과했습니다.');
   const status = p['달성 상태']?.select?.name as ProgressState;
   const source = p['평가 출처']?.select?.name;
@@ -44,7 +57,7 @@ function decode(page:Page):Entry {
     criterion:meta.criterion,criterionSnapshot:meta.criterionSnapshot,revision:meta.revision,status:progressStates.includes(status) ? status : '판단불가',
     waterIds:p['관련 수분 기록']?.relation?.map(row=>row.id) ?? [],mealIds:p['관련 식단']?.relation?.map(row=>row.id) ?? [],evidence:text(p['AI 평가 근거']?.rich_text),
     memo:text(p['사용자 메모']?.rich_text),opinion:text(p['강사 의견']?.rich_text),
-    confirmed:p['사용자 확인']?.checkbox === true,
+    confirmed:p['사용자 확인']?.checkbox === true,instructorConfirmed:p['강사 확정']?.checkbox === true,diagnostic,
     source:source === 'AI 초안' || source === '강사 평가' ? source : '사용자 입력',historyCount:meta.history.length,
   }};
 }
@@ -106,7 +119,7 @@ async function previewProgress(goalId:string,day:string,body:Record<string,unkno
   if (current?.source === '사용자 입력' || current?.source === '강사 평가') {
     throw new HttpError(409,'직접 편집한 평가는 AI 생성으로 덮어쓸 수 없습니다. 기존 기록을 직접 수정해 주세요.');
   }
-  if (current?.confirmed || (body.expectedRevision ?? '') !== (current?.revision ?? '')) throw race();
+  if (current?.diagnostic || current?.instructorConfirmed || current?.confirmed || (body.expectedRevision ?? '') !== (current?.revision ?? '')) throw race();
   const candidates = meals.slice(0,20);
   const result = candidates.length && goal.criteria.trim() ?
     await progressDraft(goal.criteria,candidates.map(({startAt,endAt,category,foods})=>({startAt,endAt,category,foods:foods.slice(0,700)}))) :
@@ -132,6 +145,7 @@ export async function saveProgress(goalId:string,body:Record<string,unknown>) {
   return withReportLock('progress:'+goalId+':'+day,async guard=>{
     const [entry,meals] = await Promise.all([one(goalId,day),mealsFor(day)]);
     const existing = entry?.record;
+    if (existing?.diagnostic || existing?.instructorConfirmed) throw new HttpError(409,'이력 확인이 필요하거나 강사 확정된 평가입니다. 원본을 보존했습니다.');
     const active = !!entry && !entry.meta.deleted;
     const shared = new Set(meals.map(meal=>meal.id));
     const water = entry?.record.waterIds?.length ? await readWaterDay(day) : [];
@@ -157,6 +171,7 @@ export async function saveProgress(goalId:string,body:Record<string,unknown>) {
         throw new HttpError(400,'선택한 날짜의 공유 식단만 연결할 수 있습니다.');
       }
       if (body.draftId !== undefined) {
+        if (active && (base.source !== 'AI 초안' || base.confirmed)) throw race();
         if (typeof body.draftId !== 'string' || !uuid.test(body.draftId)) throw race();
         const stored = await redis<Preview|string|null>('GET',previewKey(body.draftId));
         const preview:Preview|null = typeof stored === 'string' ? JSON.parse(stored) : stored;
@@ -372,7 +387,7 @@ export async function syncHydrationProgress(day:string) {
   if(goal.status!=='진행중' && goal.status!=='유지') return '수분 목표가 진행중·유지 상태가 아니어서 평가를 보존했습니다.';
   return withReportLock('progress:'+hydrationGoalId+':'+day,async guard=>{
     const entry=await one(hydrationGoalId,day);
-    if(entry && !entry.meta.deleted && (entry.record.confirmed || entry.record.source==='사용자 입력' || entry.record.source==='강사 평가')) {
+    if(entry && !entry.meta.deleted && (entry.record.diagnostic || entry.record.instructorConfirmed || entry.record.confirmed || entry.record.source==='사용자 입력' || entry.record.source==='강사 평가')) {
       return '사용자가 확인하거나 직접 수정한 수분 평가는 보존했습니다. 기존 평가를 재검토해 주세요.';
     }
     const signature=hydrationSignature(day,water);

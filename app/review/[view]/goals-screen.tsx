@@ -171,6 +171,7 @@ export function GoalsScreen({today}:{today:string}) {
         <span className={'goal-type-icon'+(goal.id===hydrationGoalId?' is-water':'')}><DiaryIcon name={icon}/></span>
         <div className="goal-row-content">
           <div className="section-heading"><h2>{goal.title}</h2><span className="pill">{goal.status}</span></div>
+          {goal.diagnostics?.map(message=><p key={message} role="status">{message}</p>)}
           <p className="goal-row-criteria">{goal.criteria||'등록된 실천 기준이 없습니다.'}</p>
           {stats&&<p className="goal-row-totals">공개 평가 · 달성 {stats.achieved} · 부분달성 {stats.partial} · 미달성 {stats.missed} · 판단불가 {stats.unknown}</p>}
           {entry&&(privateDay&&!entry.latest?<p className="diary-small">공개 가능한 최근 평가가 없습니다.</p>:<RecentGoalAssessment assessment={entry.latest}/>)}

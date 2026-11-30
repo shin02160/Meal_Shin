@@ -109,7 +109,7 @@ export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onS
     finally {setPending(false);}
   }
 
-  const confirmed=view?.record?.confirmed;
+  const confirmed=view?.record?.confirmed || view?.record?.instructorConfirmed || !!view?.record?.diagnostic;
   const editable=view && !view.hidden && !confirmed && !pending;
   return <section className="period-stack goal-progress">
     <h3>이번 주 실천 현황</h3>
@@ -122,7 +122,9 @@ export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onS
       <section className="goal-evaluation-result"><h3>평가 결과</h3>
         {view?.hidden?<p className="goal-privacy-state">근거 비공개 · 관련 식단의공유가 해제되어 기록 내용을 표시할 수 없습니다.</p>:
           view&&<><AchievementBadge status={draft?.status??view.record?.status}/>{draft&&<p>미저장 AI 초안</p>}
-            {confirmed&&<p className="pill">사용자 확인 완료</p>}
+            {view.record?.confirmed&&<p className="pill">사용자 확인 완료</p>}
+            {view.record?.instructorConfirmed&&<p className="pill">강사 확정</p>}
+            {view.record?.diagnostic&&<p role="alert">{view.record.diagnostic}</p>}
             {view.record&&<p className="diary-small">평가 출처 {view.record.source} · 기준 {view.record.criterion??'기준 미기록'}</p>}</>}
       </section>
       <section className="goal-criterion-block"><h3>실천 및 평가 기준</h3>

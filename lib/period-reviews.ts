@@ -61,8 +61,8 @@ export async function readPeriod(period: Period) {
   }
   if (analysis?.imported) analysis.imported.body = await readReportBody(analysis.id);
   return {period,stats:input.stats,daily:input.daily,analysis,historyId:final?.id,
-    needsReview:!!(current && !showCurrent || final && !showFinal) || [current,final,analysis].some(row => row && !row.imported && row.fingerprint !== input.fingerprint),
-    currentStale:!!current && current.fingerprint !== input.fingerprint,
+    needsReview:!!(current && !showCurrent || final && !showFinal) || [current,final,analysis].some(row => row && !!row.fingerprint && row.fingerprint !== input.fingerprint),
+    currentStale:!!current?.fingerprint && current.fingerprint !== input.fingerprint,
     current:showCurrent ? current : null,
     final:showFinal ? final : null,
     latestVersion:current?.version ?? 0,

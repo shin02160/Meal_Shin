@@ -11,7 +11,7 @@ export type Property = {
   formula?: {type: string; string?: string | null; number?: number | null};
 };
 export type Page = {id: string; last_edited_time?: string; properties: Record<string, Property>};
-type Query = {results: Page[]; next_cursor: string | null};
+type Query = {results: Page[]; next_cursor: string | null; has_more?:boolean};
 export const mealFields = {
   '기록명':'title', '식사 시작':'date', '식사 종료':'date', '식사 소요시간':'formula',
   '식사 구분':'select', '식단 사진':'files', '음식 내용':'rich_text', '공유 메모':'rich_text', '공유 여부':'checkbox',
@@ -51,10 +51,14 @@ export async function queryNotion(source: string, fields: Record<string,string>,
   for (const field of Object.keys(fields)) params.append('filter_properties', field);
   const pages: Page[] = [];
   let cursor: string | null = null;
+  const seen = new Set<string>();
   do {
     const result: Query = await notion('/data_sources/' + encodeURIComponent(source) + '/query?' + params, 'POST', {
       filter, start_cursor: cursor ?? undefined, page_size: Math.min(100, limit),
     });
+    if (!Array.isArray(result.results) || result.results.some(page=>!page.id || !page.properties) ||
+        (result.has_more === true && !result.next_cursor) || (result.next_cursor && seen.has(result.next_cursor))) throw new NotionError();
+    if (result.next_cursor) seen.add(result.next_cursor);
     pages.push(...result.results);
     cursor = result.next_cursor;
   } while (cursor && pages.length < limit);

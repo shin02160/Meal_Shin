@@ -20,7 +20,7 @@ export type ReportVersion = {
 export type Goal = {
   id:string; key:string; title:string; kind:string; criteria:string; source:string;
   status:string; approved:boolean; reportId:string; proposedAt:string; revision:string;
-  evaluation:string; evaluatedAt:string; history:GoalEvent[];
+  evaluation:string; evaluatedAt:string; history:GoalEvent[]; diagnostics?:string[];
 };
 export type GoalEvent = {revision?:string; legacy?:true; opinion?:string; at:string; status:string; approved:boolean; evaluation:string; reportId:string; actor:'anonymous'};
 export type ReportView = {period:Period; stats:PeriodInput['stats']; current:ReportVersion|null; final:ReportVersion|null; analysis:ReportVersion|null; needsReview:boolean; currentStale:boolean; historyId?:string; daily:PeriodInput['daily']};

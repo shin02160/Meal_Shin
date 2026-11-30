@@ -1,7 +1,6 @@
 import { shiftDate, timestamp } from './date';
-import type { PeriodInput } from './analysis-input';
 
-type IndicatorMeal = Pick<PeriodInput['meals'][number], 'id'|'date'|'category'|'start'|'end'|'title'|'foods'>;
+type IndicatorMeal = {id:string;date:string;category:string;start:string;end:string|null;title:string;foods:string};
 export const indicatorVersion = 'meal-indicators-1';
 const mainCategories = ['아침','점심','저녁'];
 const percentage = (count:number,total:number) => total ? Math.round(count/total*1000)/10 : null;
@@ -25,8 +24,9 @@ export function sugarEvidence(foods:string) {
 
 export function mealIndicators(meals:readonly IndicatorMeal[],range:{start:string;until:string}) {
   const selected = meals.filter(meal=>meal.date>=range.start && meal.date<range.until);
-  const main = selected.filter(meal=>mainCategories.includes(meal.category));
-  const valid = main.filter(meal=>Number.isFinite(timestamp(meal.start)) && Number.isFinite(timestamp(meal.end)) &&
+  const main = selected.filter(meal=>mainCategories.includes(meal.category) && !/미섭취|결식/.test(meal.category+' '+meal.title));
+  const courses = main.filter(meal=>/코스|오마카세/.test(meal.title+' '+meal.foods));
+  const valid = main.filter(meal=>!courses.includes(meal) &&Number.isFinite(timestamp(meal.start)) && Number.isFinite(timestamp(meal.end)) &&
     timestamp(meal.end)>=timestamp(meal.start));
   const fast = valid.filter(meal=>timestamp(meal.end)-timestamp(meal.start)<15*60000);
   const days = [];
@@ -42,6 +42,8 @@ export function mealIndicators(meals:readonly IndicatorMeal[],range:{start:strin
   }
   return {
     version:indicatorVersion,
+    counts:{main:main.length,other:selected.filter(meal=>!mainCategories.includes(meal.category) && !/미섭취|결식/.test(meal.category+' '+meal.title)).length,skipped:selected.filter(meal=>/미섭취|결식/.test(meal.category+' '+meal.title)).length},
+    exclusions:main.filter(meal=>!valid.includes(meal)).map(meal=>({id:meal.id,reason:courses.includes(meal)?'코스 식사':!Number.isFinite(timestamp(meal.end))?'종료 시각 누락':'시각 오류'})),
     speed:{fast:fast.length,valid:valid.length,main:main.length,rate:percentage(fast.length,valid.length),
       recordingRate:percentage(valid.length,main.length),invalid:main.length-valid.length,target:25},
     sugar:{candidateDays:days.filter(day=>day.records>0 && day.sugar<=1 && day.uncertain===0).length,
