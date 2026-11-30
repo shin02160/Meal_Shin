@@ -49,6 +49,7 @@ export function mealIndicators(meals:readonly IndicatorMeal[],range:{start:strin
     sugar:{candidateDays:days.filter(day=>day.records>0 && day.sugar<=1 && day.uncertain===0).length,
       overDays:days.filter(day=>day.sugar>1).length,uncertainDays:days.filter(day=>day.uncertain>0).length,
       unrecordedDays:days.filter(day=>!day.records).length,unverifiedDays:days.length,targetDays:5,provisional:true},
+    speedByCategory:mainCategories.map(category=>{const rows=valid.filter(meal=>meal.category===category);return {category,valid:rows.length,fast:rows.filter(meal=>timestamp(meal.end)-timestamp(meal.start)<15*60000).length};}),
     composition:{
       main:main.length,
       protein:main.filter(meal=>/계란|달걀|두유|두부|닭|소고기|돼지|생선|연어|참치|오리|콩|새우/.test(meal.foods)).length,

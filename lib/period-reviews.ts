@@ -3,6 +3,8 @@ import { collectPeriod, type PeriodInput } from './analysis-input';
 import { feedbackLimit } from './contracts';
 import { HttpError } from './errors';
 import { importedReportScope } from './imported-report-scope';
+import { reviewContext } from './review-context';
+import { comparableReportFingerprint,reportFingerprintMatches } from './report-fingerprint';
 import { isReportPublished,publishedReportView } from './report-publication';
 import { readReportBody } from './report-body';
 import { NotionError, mealSource, queryNotion } from './notion';
@@ -71,14 +73,15 @@ export async function readPeriod(period: Period) {
   const saved = candidates[0];
   const validationFor = (row:ReportVersion|undefined):ReportValidation|null => {
     if (!row) return null;
-    if (!row.fingerprint.trim()) return 'unverified';
+    if (!comparableReportFingerprint(row.fingerprint)) return 'unverified';
     // Shared-only input cannot prove a content change for inaccessible source records.
     if (!sourceAccess.get(row.id)) return 'unavailable';
-    return row.fingerprint===input.fingerprint ? 'matched' : 'changed';
+    return reportFingerprintMatches(row.fingerprint,input.fingerprint) ? 'matched' : 'changed';
   };
   // Body access requires either verified sharing or explicit report publication approval.
   if (analysis?.imported) analysis.imported.body = await readReportBody(analysis.id);
-  return {period,stats:input.stats,daily:input.daily,analysis:analysis ? forReader(analysis) : null,historyId:final?.id,
+  const context=await reviewContext(period,input);
+  return {context,period,stats:input.stats,daily:input.daily,analysis:analysis ? forReader(analysis) : null,historyId:final?.id,
     reportExists:rows.length>0,
     savedAnalysis:saved ? {version:saved.version,state:saved.state,access:access.get(saved.id) ? 'visible' as const : 'protected' as const,validation:validationFor(saved)!,...(isReportPublished(saved)?{publicationApproved:true as const}:{})} : null,
     validation:validationFor(saved ?? current),
@@ -100,7 +103,7 @@ async function weeklyReferences(period: Period, input:PeriodInput) {
     const row = (await versions(week)).find(entry => entry.state === '확정');
     if (!row) return null;
     const original = await collectPeriod(week);
-    if (row.fingerprint !== original.fingerprint || !await visible(row,week,original)) return null;
+    if (!reportFingerprintMatches(row.fingerprint,original.fingerprint) || !await visible(row,week,original)) return null;
     return row;
   }));
   return reports.filter(row => row !== null);
@@ -150,7 +153,7 @@ export async function generatePeriod(period: Period, regenerate: boolean, expect
     const latest = rows[0];
     if (rows.length>1) throw new HttpError(409,'같은 기간의 보고서가 여러 건입니다. 기존 버전을 확인한 뒤 별도 검토해 주세요.');
     if (regenerate && expectedVersion !== (latest?.version ?? 0)) throw race();
-    if (latest?.fingerprint === input.fingerprint && await makeSourceCheck()(latest,period,input)) return latest;
+    if (latest && reportFingerprintMatches(latest.fingerprint,input.fingerprint) && await makeSourceCheck()(latest,period,input)) return latest;
     if (!regenerate && latest) throw race();
     const [goals, weekly] = await Promise.all([publicGoals(),weeklyReferences(period,input)]);
     const activeGoals = goals.filter(goal => {
@@ -199,7 +202,7 @@ export async function createManualPeriod(period:Period,body:Record<string,unknow
     const latest = rows[0];
     if (rows.length>1) throw race();
     if (body.expectedVersion !== (latest?.version ?? 0)) throw race();
-    if (latest && latest.state !== '확정' && latest.fingerprint === input.fingerprint &&
+    if (latest && latest.state !== '확정' && reportFingerprintMatches(latest.fingerprint,input.fingerprint) &&
         await makeSourceCheck()(latest,period,input)) throw race();
     const version = (latest?.version ?? 0) + 1;
     return guard.create(scope(period) + ':' + version,() => writeDraft(period,{
@@ -215,7 +218,7 @@ export async function editPeriod(id:string, body:Record<string,unknown>, confirm
   return withReportLock(scope(period),async guard => {
     const [{row}, rows, input] = await Promise.all([getReport(id),versions(period),collectPeriod(period)]);
     if (rows[0]?.id !== id || body.expectedVersion !== row.version || body.expectedRevision !== row.revision ||
-        row.state === '확정' || row.fingerprint !== input.fingerprint || !await makeSourceCheck()(row,period,input)) throw race();
+        row.state === '확정' || !reportFingerprintMatches(row.fingerprint,input.fingerprint) || !await makeSourceCheck()(row,period,input)) throw race();
     await guard.ensure();
     return updateReport(row,feedback.trim(),confirm);
   });

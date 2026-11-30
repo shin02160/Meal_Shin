@@ -49,7 +49,7 @@ function fixture(t:TestContext) {
  const api=(authenticated=true)=>GET(new Request('https://mealshin-nine.vercel.app/api/reports?type=weekly&key=2026-W48',{headers:authenticated?{cookie:'meal_note_session='+'s'.repeat(43)}:{}}),{params:Promise.resolve({path:['reports']})});
  return {report,meal,state,api};
 }
-function notices(view:ReportView){return renderToStaticMarkup(createElement('div',null,createElement(ReportAvailability,{view}),createElement(ReportValidationNotice,{validation:view.validation,needsReview:view.needsReview})));}
+function notices(view:ReportView){return renderToStaticMarkup(createElement('div',null,createElement(ReportAvailability,{view}),createElement(ReportValidationNotice,{validation:view.validation,needsReview:view.needsReview,details:true})));}
 
 test('TC-23: W48 record existence survives a source-sharing restriction',async t=>{
  const {state,api}=fixture(t);state.privateSource=true;
@@ -71,7 +71,7 @@ test('TC-25: blank final feedback permits legacy draft and body-only records',as
 });
 test('TC-26: empty/whitespace legacy fingerprint is unverified, never a change warning',async t=>{
  const {report,state}=fixture(t);
- for(const fingerprint of ['', '   ']){report.properties['데이터 지문']=rich(fingerprint);for(const privateSource of [false,true]){
+ for(const fingerprint of ['', '   ','unknown-v9:123','unsupported-hash']){report.properties['데이터 지문']=rich(fingerprint);for(const privateSource of [false,true]){
   state.privateSource=privateSource;const view=await readPeriod(period);
   assert.equal(view.validation,'unverified');assert.equal(view.needsReview,false);assert.equal(view.currentStale,false);
   assert.match(notices(view),/데이터 검증 미수행/);assert.doesNotMatch(notices(view),/재검토가 필요/);
@@ -80,6 +80,7 @@ test('TC-26: empty/whitespace legacy fingerprint is unverified, never a change w
 test('TC-27: legacy fingerprint is retained; only a verified mismatch requests review',async t=>{
  const {report,meal,state}=fixture(t);report.properties['데이터 지문']=rich((await collectPeriod(period)).fingerprint);
  let view=await readPeriod(period);assert.equal(view.validation,'matched');assert.equal(view.needsReview,false);
+ report.properties['데이터 지문']=rich((await collectPeriod(period)).fingerprint.toUpperCase());view=await readPeriod(period);assert.equal(view.validation,'matched');
  meal.properties['음식 내용']=rich('실제 변경된 샘플 음식');view=await readPeriod(period);
  assert.equal(view.validation,'changed');assert.equal(view.needsReview,true);assert.equal(view.currentStale,true);assert.match(notices(view),/재검토가 필요/);
  state.privateSource=true;view=await readPeriod(period);assert.equal(view.validation,'unavailable');assert.equal(view.needsReview,false);assert.equal(view.currentStale,false);
@@ -120,7 +121,7 @@ test('confirmed and dated legacy report publishes its body without changing sour
  const before=JSON.stringify(report);const response=await api();assert.equal(response.status,200);const view=await response.json();
  assert.equal(view.savedAnalysis.publicationApproved,true);assert.equal(view.savedAnalysis.access,'visible');
  assert.equal(view.analysis.draft.summary.text,'샘플 AI 초안');assert.equal(view.analysis.imported.body[0].text,'샘플 페이지 상세 본문');
- assert.equal(view.needsReview,false);assert.equal(view.validation,'unverified');assert.match(notices(view),/확정 승인된 보고서/);
+ assert.equal(view.needsReview,false);assert.equal(view.validation,'unverified');assert.doesNotMatch(notices(view),/확정 승인된 보고서/);
  assert.equal(JSON.stringify(report),before);assert.equal(state.privateSource,true);assert.equal(state.writes,0);
  const reads=state.bodyReads;assert.equal((await api(false)).status,401);assert.equal(state.bodyReads,reads);
  const media=await GET(new Request('https://mealshin-nine.vercel.app/api/media/2026-11-23/33333333-3333-3333-3333-333333333333/0',{headers:{cookie:'meal_note_session='+'s'.repeat(43)}}),{params:Promise.resolve({path:['media','2026-11-23','33333333-3333-3333-3333-333333333333','0']})});
@@ -144,7 +145,7 @@ test('publication of a native report and history exposes approved text but strip
  const draft={summary:claim,observations:[claim],strengths:[claim],interpretations:[claim],improvements:[claim],goalAssessments:[{...claim,goalId:'sample-goal'}],proposedGoals:[{...claim,title:'sample',kind:'기타'}],limitations:[]};
  report.properties['AI 분석 초안']=rich(JSON.stringify(draft));
  report.properties['분석 근거']=rich(JSON.stringify({sources:[{id:privateId,date:period.start,kind:'meal',updatedAt:''}],stats,weeklyRefs:['PRIVATE-REPORT-ID'],actor:'anonymous'}));
- report.properties['분석 상태']={select:{name:'확정'}};report.properties['확정 일시']={date:{start:'2026-11-30T00:00:00+09:00'}};report.properties['데이터 지문']=rich('old-fingerprint');
+ report.properties['분석 상태']={select:{name:'확정'}};report.properties['확정 일시']={date:{start:'2026-11-30T00:00:00+09:00'}};report.properties['데이터 지문']=rich('a'.repeat(64));
  const before=JSON.stringify(report);const view=await readPeriod(period);
  assert.equal(view.analysis?.draft?.summary.text,claim.text);assert.deepEqual(view.analysis?.draft?.summary.evidence,[]);
  assert.deepEqual(view.analysis?.sources,[]);assert.deepEqual(view.analysis?.weeklyRefs,[]);

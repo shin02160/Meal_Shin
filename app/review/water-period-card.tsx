@@ -9,8 +9,8 @@ import type { WaterPeriodView } from '../../lib/water-summary';
 
 const ml = (value:number|null) => value===null ? '—' : value.toLocaleString('ko-KR',{maximumFractionDigits:1})+'mL';
 const pct = (value:number|null) => value===null ? '—' : value+'%';
-export function WaterPeriodCard({type,periodKey,range,reference,refreshKey=0}:{
-  type?:PeriodType;periodKey?:string;range?:DashboardRange;reference?:string;refreshKey?:number;
+export function WaterPeriodCard({type,periodKey,range,reference,refreshKey=0,compact=false}:{
+  type?:PeriodType;periodKey?:string;range?:DashboardRange;reference?:string;refreshKey?:number;compact?:boolean;
 }) {
   const [retry,setRetry]=useState(0);
   const query=range ? 'range='+range+'&date='+reference : 'type='+type+'&key='+periodKey;
@@ -27,6 +27,17 @@ export function WaterPeriodCard({type,periodKey,range,reference,refreshKey=0}:{
     return ()=>controller.abort();
   },[key,query]);
   const current=active?.data?.current;
+  if(compact) return <section className="review-metric review-water" aria-label="수분 기록">
+    <h3>수분 기록</h3>
+    {!active&&<p role="status">수분 기록을 불러오는 중입니다.</p>}
+    {active?.error&&<><p role="alert">{active.error}</p><button onClick={()=>setRetry(value=>value+1)}>다시 불러오기</button></>}
+    {current&&<><p className="review-value">{current.recordedDays?ml(current.confirmed+current.estimated):'—'}</p>
+      <p>확인 {ml(current.confirmed)} · 추정 {ml(current.estimated)}</p>
+      <p>용량 기록 {current.recordedDays}/{current.eligibleDays}일 · 목표 1,000mL/일 (11/29부터)</p>
+      <p>{current.eligibleDays===0?'목표 적용 전':current.recordedDays?'적격 음료 기록 합계 · 하루 전체 섭취량은 미확인':'미기록은 0mL나 실패를 뜻하지 않습니다.'}</p>
+      <Disclosure title="일별 수분 근거"><ul>{current.days.map(day=><li key={day.day}>{day.day} · 확인 {ml(day.confirmed)} · 추정 {ml(day.estimated)} · {day.total===null?'용량 미확인':day.status}</li>)}</ul></Disclosure>
+    </>}
+  </section>;
   return <section className="panel water-period-card period-stack" aria-label="기간별 수분 통계">
     <div className="hydration-heading"><DiaryIcon name="water"/><h2>수분 섭취 통계</h2></div>
     {!active && <p role="status">수분 통계를 불러오는 중입니다.</p>}

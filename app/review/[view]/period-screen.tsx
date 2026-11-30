@@ -5,11 +5,14 @@ import { useEffect, useState } from 'react';
 import { feedbackLimit } from '../../../lib/contracts';
 import { isDate, shiftDate } from '../../../lib/date';
 import { periodFor, periodKey, type PeriodType } from '../../../lib/period';
-import type { Claim, ReportVersion, ReportView } from '../../../lib/report-contracts';
+import type { ReportVersion, ReportView } from '../../../lib/report-contracts';
 import { call, errorText } from './api';
 import { ReportAvailability,ReportValidationNotice } from './analysis-status';
 import { ReportBody } from './report-body';
-import { WaterPeriodCard } from '../water-period-card';
+import { editorialSections } from '../../../lib/report-editorial';
+import { ReviewMetrics,GoalReading,MonthlyReading } from './review-metrics';
+import { ReviewClaims,StoredSection } from './review-content';
+import { ReportMarkdown } from './report-markdown';
 import { Disclosure } from '../disclosure';
 import { FeedbackMessage } from '../feedback-message';
 import { DiaryIcon } from '../diary-ui';
@@ -17,18 +20,6 @@ import { DiaryIcon } from '../diary-ui';
 
 type View = ReportView & {latestVersion:number};
 type History = {id:string;version:number;confirmedAt?:string;hidden:true} | ReportVersion;
-
-function Claims({label,claims,row}:{label:string;claims:Claim[];row:ReportVersion}) {
-  if (!claims.length) return null;
-  return <section><h3>{label}</h3><ul>{claims.map((claim,index) => <li key={index}>
-    <p className="report-copy">{claim.text}</p>
-    <span className="evidence">{claim.evidence.map(id => {
-      const ref = row.sources.find(source=>source.id === id);
-      return ref ? <Link key={id} href={'/review?date=' + ref.date}>{ref.date} {ref.kind === 'meal' ? '식단' : '일별 총평'}</Link> :
-        <a key={id} href={'https://www.notion.so/' + id.replaceAll('-','')}>확정 주간 리뷰</a>;
-    })}</span>
-  </li>)}</ul></section>;
-}
 
 export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:string}) {
   const [key,setKey] = useState(initialKey);
@@ -49,6 +40,8 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
   const final = active?.final;
   const analysis = active?.analysis;
   const draft = analysis?.draft;
+  const editorial=editorialSections(analysis??null);
+  const sections=editorial.sections;
   const edit = current && !current.imported && current.state !== '확정' && !active?.currentStale;
   const create = active && !active.restrictedReport && !edit && (!current || manual);
   const sourceId = current?.id ?? active?.historyId;
@@ -131,58 +124,34 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
           {analysis?.createdAt&&<time dateTime={analysis.createdAt}>{new Date(analysis.createdAt).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})} 저장</time>}
         </div>
         <h2 id="analysis-summary-heading">이번 {type==='weekly'?'주':'달'}의 식탁을 돌아보며</h2>
-        {draft&&<p className="report-copy editorial-lead-copy">{draft.summary.text}</p>}
+        {editorial.summary&&<div className="editorial-lead-copy"><ReportMarkdown text={editorial.summary}/></div>}
         <ReportAvailability view={active}/>
         <ReportValidationNotice validation={active.validation} needsReview={active.needsReview}/>
       </section>
-      <section className="editorial-section editorial-key-metrics" aria-labelledby="period-metrics-heading">
-        <p className="editorial-section-number">01 · RECORDS</p><h2 id="period-metrics-heading">기록으로 보는 이번 기간</h2>
-        <dl className="editorial-metrics">
-          <div><dt>기록일</dt><dd>{active.stats.recordedDays}<span>일</span></dd></div>
-          <div><dt>식단</dt><dd>{active.stats.mealCount}<span>건</span></dd></div>
-          <div><dt>일별 총평</dt><dd>{active.stats.reviewCount}<span>건</span></dd></div>
-          <div><dt>평균 소요시간</dt><dd>{active.stats.durations.average===null?'—':active.stats.durations.average}<span>{active.stats.durations.average===null?'기록 없음':'분'}</span></dd></div>
-        </dl>
-        {active.stats.indicators&&<p>주요 식사 {active.stats.indicators.counts.main}건 · 간식·기타 {active.stats.indicators.counts.other}건 · 명시적 미섭취 {active.stats.indicators.counts.skipped}건 · 15분 미만 {active.stats.indicators.speed.fast}/{active.stats.indicators.speed.valid} ({active.stats.indicators.speed.rate??'판단불가'}%)</p>}
-        {active.stats.indicators?.exclusions.map(row=><p key={row.id}>속도 집계 제외 · {row.reason}</p>)}
-        {active.stats.quality&&<Disclosure title="기록 품질 확인">
-          <p>사진 속성 기록 {active.stats.quality.photos.withProperty}건 · 유효 파일 링크 {active.stats.quality.photos.withValidFile}건 (이미지 내용·다운로드 성공은 별도 확인)</p>
-          <p>강사 총평 미확인일 {active.stats.quality.missingReviewDays.join(', ')||'없음'}</p>
-          <p>강사 총평 중복일 {active.stats.quality.duplicateReviewDays.join(', ')||'없음'}</p>
-          <p>구조화 시각·수식 충돌 {active.stats.quality.timeConflicts.length}건 · 원본은 변경하지 않았습니다.</p>
-          <p>과거 누적 통계가 포함될 수 있는 식사 메모는 주간·월간 분석에서 제외합니다. 단백질·채소 표시는 식품 존재 근거이며 실제 섭취량은 미확인입니다.</p>
-        </Disclosure>}
-        {active.stats.mealCount===0&&<p className="diary-muted">공유된 식단 기록이 없습니다.</p>}
+      <section id="review-metrics" className="editorial-section editorial-key-metrics" aria-labelledby="period-metrics-heading">
+        <p className="editorial-section-number">01 · RECORDS</p><h2 id="period-metrics-heading">이번 기간의 핵심 지표</h2>
+        <ReviewMetrics view={active}/>
       </section>
-      {draft&&(draft.strengths.length>0||draft.improvements.length>0)&&<section className="editorial-section editorial-highlights" aria-labelledby="food-analysis-heading">
-        <p className="editorial-section-number">02 · REFLECTION</p><h2 id="food-analysis-heading">식단 분석</h2>
-        <div className="editorial-claims"><Claims label="긍정적 변화" claims={draft.strengths} row={analysis!}/>
-          <Claims label="개선 필요사항" claims={draft.improvements} row={analysis!}/></div>
-      </section>}
-      <section className="editorial-section period-report" aria-label="저장된 분석 원문">
-        <div className="section-heading"><h2>기간 리포트</h2>{current&&<span className="pill">v{current.version} {current.state}</span>}</div>
-        <div className="report-actions"><button disabled={pending||confirming} onClick={()=>{if(!dirty||window.confirm('저장하지 않은 수정 내용을 버리시겠어요?')){setView(null);setRefresh(refresh+1);setHistory(null);}}}>새로고침</button></div>
-        {analysis && <Disclosure className="period-disclosure" defaultOpen title={<>저장된 AI 분석</>}>
-          {draft&&<><Claims label="AI 요약" claims={[draft.summary]} row={analysis}/>
-          {(draft.observations.length > 0 || draft.strengths.length > 0 || draft.interpretations.length > 0 ||
-            draft.improvements.length > 0 || (!analysis.imported && draft.proposedGoals.length > 0) || draft.limitations.length > 0) &&
-          <Disclosure className="period-disclosure report-summary-items" title={<>추가 요약</>}>
-            <Claims label="관찰 사실" claims={draft.observations} row={analysis}/>
-            <Claims label="긍정적 변화" claims={draft.strengths} row={analysis}/>
-            <Claims label="AI 해석" claims={draft.interpretations} row={analysis}/>
-            <Claims label="개선 필요사항" claims={draft.improvements} row={analysis}/>
-            {!analysis.imported && <Claims label="추가 목표 제안" claims={draft.proposedGoals} row={analysis}/>}
-            {draft.limitations.map(item=><p key={item}>{item}</p>)}
-          </Disclosure>}
-          </>}
-          {analysis.imported?.body && analysis.imported.body.length > 0 && <ReportBody blocks={analysis.imported.body}/>}
-
-        </Disclosure>}
-
-
+      <section id="review-goals" className="editorial-section"><p className="editorial-section-number">02 · PROGRESS</p><h2>목표 기준으로 돌아보기</h2>
+        <p className="diary-small">현재 기록에서 계산한 식습관 지표입니다. 장기 목표 평가는 개선 목표 메뉴에서 확인할 수 있습니다.</p>
+        <GoalReading view={active}/>
+        {analysis&&draft?.goalAssessments.length?<ReviewClaims label="저장된 목표 평가" claims={draft.goalAssessments} row={analysis}/>:null}
+        {sections.goals.length>0&&<Disclosure title="저장 보고서의 기간별 목표·평가"><p className="diary-small">작성 당시 기준의 원문입니다. 현재 공유 원본 재집계와 범위·작성 시점이 다를 수 있습니다.</p><StoredSection blocks={sections.goals}/></Disclosure>}
       </section>
+      <section id="review-strengths" className="editorial-section"><p className="editorial-section-number">03 · KEEP</p><h2>긍정적 변화</h2>
+        {sections.strengths.length>0?<StoredSection blocks={sections.strengths}/>:analysis&&draft?.strengths.length?<ReviewClaims label="유지할 변화" claims={draft.strengths} row={analysis}/>:<p className="diary-muted">저장된 긍정 사례가 없습니다.</p>}
+      </section>
+      <section id="review-improvements" className="editorial-section"><p className="editorial-section-number">04 · REFINE</p><h2>개선 필요사항</h2>
+        {sections.improvements.length>0?<StoredSection blocks={sections.improvements}/>:analysis&&draft?.improvements.length?<ReviewClaims label="살펴볼 점" claims={draft.improvements} row={analysis}/>:<p className="diary-muted">저장된 개선 분석이 없습니다.</p>}
+      </section>
+      {analysis&&!editorial.organized&&analysis.imported?.body?.length?<section className="editorial-section"><h2>저장된 상세 분석</h2><ReportBody blocks={analysis.imported.body}/></section>:null}
+      <MonthlyReading view={active}/>
       <section className="editorial-section editorial-feedback" aria-label="기간 강사 의견">
-        <p className="editorial-section-number">03 · FEEDBACK</p><h2>강사 의견</h2>
+        <p className="editorial-section-number">05 · FEEDBACK</p><h2>강사 의견</h2>
+        {sections.feedback.length>0&&<><h3>저장 분석에 정리된 강사 의견 (요약)</h3><StoredSection blocks={sections.feedback}/></>}
+        <Disclosure title="일별 강사 피드백 원문">{active.daily.length?active.daily.map(row=><Disclosure key={row.id} title={<time dateTime={row.date}>{row.date}</time>}>
+          <FeedbackMessage text={row.feedback} date={row.date} writtenAt={row.updatedAt} writtenAtLabel="작성·수정일"><Link href={'/review?date='+row.date}>일별 기록 보기</Link></FeedbackMessage>
+        </Disclosure>):<p>이 기간에 공개 가능한 일별 강사 의견이 없습니다.</p>}</Disclosure>
         {current?.feedback&&!current.draft&&!current.imported&&<FeedbackMessage text={current.feedback} writtenAt={current.createdAt} period={period.start+' ~ '+period.end}/>}
         {!final&&(!current?.feedback||current.draft||current.imported)&&<p className="diary-muted">별도로 저장된 강사 의견이 없습니다.</p>}
         {current && !edit && !manual && <button disabled={pending || confirming} onClick={()=>{
@@ -204,7 +173,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
             <button className="save" disabled={pending} onClick={()=>save(true)}>확정하기</button>
           </section>}
         </>}
-        {final && <section><h3>확정 총평 · v{final.version}</h3><p className="report-copy">{final.feedback}</p></section>}
+        {final?.feedback && <section><h3>확정 총평 · v{final.version}</h3><p className="report-copy">{final.feedback}</p></section>}
         {sourceId && <button disabled={pending || confirming} onClick={()=>void action(async()=>setHistory(await call<History[]>('reports/'+sourceId+'/history')),'확정 이력을 불러왔습니다.')}>확정 이력 보기</button>}
         {history && <section><h3>확정 이력</h3>{!history.length && <p>확정 이력이 없습니다.</p>}
           {history.map(row=><Disclosure key={row.id} title={<>v{row.version} · {row.confirmedAt?.slice(0,10)}</>}>
@@ -215,18 +184,28 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
         {status && <p className="success" role="status">{status}</p>}
         {error && <p className="error" role="alert">{error}</p>}
       </section>
-      <section className="editorial-section editorial-supporting" aria-label="기간별 원본 의견과 기록 상세">
-        <Disclosure title="일별 강사 의견" className="daily-feedback-disclosure">
-          {active.daily.length?active.daily.map(row=><Disclosure key={row.id} title={<time dateTime={row.date}>{row.date}</time>}>
-            <FeedbackMessage text={row.feedback} date={row.date} writtenAt={row.updatedAt} writtenAtLabel="작성·수정일"><Link href={'/review?date='+row.date}>일별 기록 보기</Link></FeedbackMessage>
-          </Disclosure>):<p>이 기간에 공개 가능한 일별 강사 의견이 없습니다.</p>}
-        </Disclosure>
-        <Disclosure title="공유 기록 집계 · 상세 현황 및 설명" className="records-disclosure">
-          {Object.entries(active.stats.starts).map(([category,hours])=><p key={category}>{category} · {Object.entries(hours).sort().map(([hour,count])=>hour+' '+count+'건').join(' / ')}</p>)}
-          {type==='monthly'&&active.stats.weeks.map(week=><p key={week.key}>{week.key} · {week.recordedDays}일 / {week.mealCount}건</p>)}
+      <section id="review-next" className="editorial-section"><p className="editorial-section-number">06 · NEXT STEPS</p><h2>다음 기간 실천 제안</h2>
+        {sections.suggestions.length>0?<StoredSection blocks={sections.suggestions.slice(0,3)}/>:analysis&&draft?.proposedGoals.length?<ReviewClaims label="실천 제안" claims={draft.proposedGoals.slice(0,3)} row={analysis}/>:<p className="diary-muted">저장된 실천 제안이 없습니다.</p>}
+      </section>
+      <section className="editorial-section editorial-supporting" aria-label="분석 상세 정보">
+        <Disclosure title="분석 상세 정보" className="review-technical">
+          <p>보고서 {active.savedAnalysis?.state??current?.state??'미등록'} · v{active.savedAnalysis?.version??active.latestVersion}</p>
+          <p>공유 기록 {active.stats.mealCount}건 · 기록일 {active.stats.recordedDays}일 · 강사 총평 {active.stats.reviewCount}건</p>
+          <ReportValidationNotice validation={active.validation} needsReview={false} details/>
+          {editorial.organized&&sections.summary.some(block=>!['paragraph','quote','callout'].includes(block.type))&&<StoredSection blocks={sections.summary.filter(block=>!['paragraph','quote','callout'].includes(block.type))}/>}
+          {draft?.summary.text&&draft.summary.text!==editorial.summary&&<><h3>속성에 저장된 요약 원문</h3><ReportMarkdown text={draft.summary.text}/></>}
+          {analysis&&draft?.observations.length?<ReviewClaims label="추가 관찰" claims={draft.observations} row={analysis}/>:null}
+          {analysis&&draft?.interpretations.length?<ReviewClaims label="저장된 해석" claims={draft.interpretations} row={analysis}/>:null}
+          {analysis&&sections.strengths.length>0&&draft?.strengths.length?<ReviewClaims label="속성의 긍정 요약" claims={draft.strengths} row={analysis}/>:null}
+          {analysis&&sections.improvements.length>0&&draft?.improvements.length?<ReviewClaims label="속성의 개선 요약" claims={draft.improvements} row={analysis}/>:null}
+          {editorial.organized&&sections.other.length>0&&<StoredSection blocks={sections.other}/>}
+          {sections.suggestions.length>3&&<StoredSection blocks={sections.suggestions.slice(3)}/>}
+          {draft?.limitations.map(item=><p key={item}>{item}</p>)}
+          {active.stats.quality&&<><p>사진 속성 {active.stats.quality.photos.withProperty}건 · 유효 파일 링크 {active.stats.quality.photos.withValidFile}건 (다운로드 성공 별도 확인)</p><p>강사 의견 미확인 {active.stats.quality.missingReviewDays.join(', ')||'없음'} · 중복 {active.stats.quality.duplicateReviewDays.join(', ')||'없음'}</p><p>구조화 시각 충돌 {active.stats.quality.timeConflicts.length}건</p></>}
+          {active.stats.indicators?.exclusions.map(row=><p key={row.id}>속도 집계 제외 · {row.reason}</p>)}
           <ul>{active.stats.limitations.map(item=><li key={item}>{item}</li>)}</ul>
         </Disclosure>
       </section>
-    </div><aside className="editorial-aside"><WaterPeriodCard type={type} periodKey={key} refreshKey={refresh}/></aside></div>}
+    </div><aside className="editorial-aside review-index"><nav aria-label="분석 목차"><p className="diary-eyebrow">IN THIS REVIEW</p><a href="#review-metrics">핵심 지표</a><a href="#review-goals">목표 기준</a><a href="#review-strengths">긍정적 변화</a><a href="#review-improvements">개선 필요사항</a><a href="#review-next">다음 실천</a></nav></aside></div>}
   </>;
 }
