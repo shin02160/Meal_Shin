@@ -326,7 +326,11 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
   assert.equal(reopenedSummary.drafts,1);
   const tea = rows[mealsId].find(item=>item.id==='tea')!;
   tea.properties['공유 여부']={checkbox:false};
-  assert.equal((await api(progressPath+'?day='+progressDay)).status,404);
+  const hiddenProgress = await api(progressPath+'?day='+progressDay);
+  assert.equal(hiddenProgress.status,200);
+  const hiddenRecord = await hiddenProgress.json();
+  assert.equal(hiddenRecord.record,null);
+  assert.equal(hiddenRecord.hidden,true);
   const privateDashboard = await (await api(dashboardPath)).json();
   assert.equal(privateDashboard.totals.partial,0);
   assert.equal(privateDashboard.entries[0]?.latest ?? null,null);
@@ -448,7 +452,12 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
   const hiddenHistory = await (await api('reports/'+final.id+'/history')).json();
   assert(hiddenHistory.every((row:{hidden:boolean})=>row.hidden));
   assert(!JSON.stringify(hiddenHistory).includes('확정 내용'));
-  assert.deepEqual(await (await api('goals')).json(),[]);
+  const protectedList:Goal[] = await (await api('goals')).json();
+  assert.equal(protectedList.length,1);
+  assert.equal(protectedList[0].id,goal.id);
+  assert.equal(protectedList[0].source,'');
+  assert.equal(protectedList[0].reportId,'');
+  assert(!JSON.stringify(protectedList).includes('실천이 확인됐습니다.'));
   const statuses = ['제안','진행중','유지','보류','종료'];
   for (const [index,status] of statuses.entries()) {
     rows[goalsId].push({
@@ -459,7 +468,7 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
       },
     });
   }
-  const standalone:Goal[] = await (await api('goals')).json();
+  const standalone:Goal[] = (await (await api('goals')).json()).filter((row:Goal)=>row.id!==goal.id);
   assert.deepEqual(standalone.map(goal=>goal.status),statuses);
   const opinionResult = await api('goals/'+standalone[0].id+'/opinion','POST',{
     opinion:'단독 목표에 남긴 의견',expectedRevision:standalone[0].revision,

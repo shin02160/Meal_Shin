@@ -29,7 +29,7 @@ test('missing assessment has a muted badge and no date', () => {
     const html = renderToStaticMarkup(createElement(RecentGoalAssessment, { assessment }));
     assert.match(html, /최근 평가 없음/);
     assert.match(html, /goal-assessment-badge--muted/);
-    assert.match(html, /aria-hidden="true">−<\/span>미기록/);
+    assert.match(html, /aria-hidden="true">−<\/span>미평가/);
     assert.doesNotMatch(html, /<time/);
   }
 });

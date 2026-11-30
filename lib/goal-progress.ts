@@ -5,7 +5,7 @@ import { mealIndicators } from './meal-indicators';
 import { hydrationGoalId, waterTargetFor, waterTargets } from './water-config';
 import { readWaterDay, readWaterRange } from './water-store';
 import { hydrationSignature, summarizeWater } from './water-summary';
-import { isDate, shiftDate } from './date';
+import { isDate, notionDay, shiftDate } from './date';
 import { assessmentTotals, dashboardPeriods, unrecordedDays, type DashboardRange, type GoalDashboard } from './goal-dashboard';
 import { HttpError, required } from './errors';
 import { mealsFor, notion, queryNotion, text, type Page } from './notion';
@@ -40,7 +40,7 @@ function decode(page:Page):Entry {
   const status = p['달성 상태']?.select?.name as ProgressState;
   const source = p['평가 출처']?.select?.name;
   return {meta,record:{
-    id:page.id,goalId:p['개선 목표']?.relation?.[0]?.id ?? '',day:p['평가 날짜']?.date?.start ?? '',
+    id:page.id,goalId:p['개선 목표']?.relation?.[0]?.id ?? '',day:notionDay(p['평가 날짜']?.date?.start ?? ''),
     criterion:meta.criterion,criterionSnapshot:meta.criterionSnapshot,revision:meta.revision,status:progressStates.includes(status) ? status : '판단불가',
     waterIds:p['관련 수분 기록']?.relation?.map(row=>row.id) ?? [],mealIds:p['관련 식단']?.relation?.map(row=>row.id) ?? [],evidence:text(p['AI 평가 근거']?.rich_text),
     memo:text(p['사용자 메모']?.rich_text),opinion:text(p['강사 의견']?.rich_text),
@@ -60,8 +60,9 @@ async function goalFor(id:string) {
 }
 async function one(goalId:string,day:string) {
   const rows = (await queryNotion(source(),progressFields,{and:[
-    {property:'평가 날짜',date:{equals:day}},{property:'개선 목표',relation:{contains:goalId}},
-  ]},2)).map(decode).filter(row=>row.record.goalId===goalId && row.record.day===day);
+    {property:'평가 날짜',date:{on_or_after:shiftDate(day,-1)}},
+    {property:'평가 날짜',date:{before:shiftDate(day,1)}},{property:'개선 목표',relation:{contains:goalId}},
+  ]})).map(decode).filter(row=>row.record.goalId===goalId && row.record.day===day);
   if (rows.length > 1) throw race();
   return rows[0];
 }
@@ -233,7 +234,7 @@ export function summarizeProgress(goal:Goal,period:Period,records:Progress[],tod
 
 async function loadGoalProgress(period:Pick<Period,'start'|'until'>,today:string,includeLatest:boolean) {
   const [goals,input,pages] = await Promise.all([publicGoals(),collectPeriod(period),queryNotion(source(),progressFields,includeLatest ? undefined : {and:[
-    {property:'평가 날짜',date:{on_or_after:period.start}},{property:'평가 날짜',date:{before:period.until}},]})]);
+    {property:'평가 날짜',date:{on_or_after:shiftDate(period.start,-1)}},{property:'평가 날짜',date:{before:shiftDate(period.until,1)}},]})]);
   const mealsByDay = new Map<string,Set<string>>();
   for (const meal of input.meals) {
     const ids=mealsByDay.get(meal.date) ?? new Set<string>();
@@ -242,6 +243,7 @@ async function loadGoalProgress(period:Pick<Period,'start'|'until'>,today:string
   }
 
   const visibleRecords = new Map<string,Progress[]>();
+  const hiddenDays = new Map<string,string[]>();
   let duplicates = 0;
   const considered = new Map<string,{page:Page;entry:Entry}>();
   for (const page of pages) {
@@ -275,6 +277,7 @@ async function loadGoalProgress(period:Pick<Period,'start'|'until'>,today:string
     if (day < period.start || day >= period.until) continue;
     const mealIds=mealsByDay.get(day) ?? new Set<string>();
     const record=safeRecord(entry,mealIds,sharedWaterByDay.get(day));
+    if (!record && !entry.meta.deleted) hiddenDays.set(goalId,[...(hiddenDays.get(goalId) ?? []),day]);
     if(record) {
       const visible = visibleRecords.get(goalId) ?? [];
       visible.push(record);
@@ -301,7 +304,7 @@ async function loadGoalProgress(period:Pick<Period,'start'|'until'>,today:string
     }
     return null;
   }
-  return {goals, input, visibleRecords, newest};
+  return {goals, input, visibleRecords, hiddenDays, newest};
 }
 
 export async function summarizeGoals(period:Period,today:string,includeLatest=false) {
@@ -313,7 +316,7 @@ export async function summarizeGoals(period:Period,today:string,includeLatest=fa
 
 export async function readGoalDashboard(range:DashboardRange,today:string,reference=today):Promise<GoalDashboard> {
   const {selection,sourceRange,weeks,months} = dashboardPeriods(range,reference,today);
-  const {goals,input,visibleRecords,newest} = await loadGoalProgress(sourceRange,today,true);
+  const {goals,input,visibleRecords,hiddenDays,newest} = await loadGoalProgress(sourceRange,today,true);
   const managed = goals.filter(goal=>goal.status==='진행중' || goal.status==='유지');
   const records = goals.flatMap(goal=>visibleRecords.get(goal.id) ?? []);
   const inRange = (rows:Progress[], dates:{start:string;until:string}) =>
@@ -351,7 +354,8 @@ export async function readGoalDashboard(range:DashboardRange,today:string,refere
     unrecorded:missingFor(selection),
     totals:assessmentTotals(inRange(records,selection)),
     entries:await Promise.all(goals.map(async goal=>({
-      goalId:goal.id,activeFrom:goal.id===hydrationGoalId ? waterTargets[0].from : undefined,totals:assessmentTotals(inRange(visibleRecords.get(goal.id) ?? [],selection)),latest:await newest(goal.id),
+      goalId:goal.id,activeFrom:goal.id===hydrationGoalId ? waterTargets[0].from : undefined,
+      hiddenDays:(hiddenDays.get(goal.id) ?? []).filter(day=>day>=selection.start && day<selection.until),totals:assessmentTotals(inRange(visibleRecords.get(goal.id) ?? [],selection)),latest:await newest(goal.id),
       assessments:inRange(visibleRecords.get(goal.id) ?? [],selection).map(({day,status,source,confirmed,criterion})=>
         ({day,status,source,confirmed,criterion:criterion ?? '기준 미기록'})),
     }))),

@@ -9,7 +9,7 @@ const assessmentBadges = {
 
 export function AchievementBadge({status}:{status:ProgressState|null|undefined}) {
   const knownStatus = status != null && Object.hasOwn(assessmentBadges, status);
-  const label = knownStatus ? status : status != null ? '알 수 없음' : '미기록';
+  const label = knownStatus ? status : status != null ? '알 수 없음' : '미평가';
   const badge = knownStatus ? assessmentBadges[status] : status != null
     ? { tone: 'neutral', icon: '?' }
     : { tone: 'muted', icon: '−' };

@@ -52,7 +52,9 @@ export function GoalAssessmentMatrix({data,goals,onOpen}:{data:GoalDashboard;goa
             if(entry?.activeFrom && day<entry.activeFrom) return <td key={goal.id}>적용 전</td>;
             const item=entry?.assessments.find(item=>item.day===day);
             if(status!=='전체' && item?.status!==status) return <td key={goal.id}>—</td>;
-            return <td key={goal.id}><button onClick={()=>onOpen(goal.id,day)} aria-label={day+' '+goal.title+' '+(item?.status ?? '미기록')}>
+            if (entry?.hiddenDays?.includes(day)) return <td key={goal.id}><button onClick={()=>onOpen(goal.id,day)}
+              aria-label={day+' '+goal.title+' 근거 비공개'}>근거 비공개</button></td>;
+            return <td key={goal.id}><button onClick={()=>onOpen(goal.id,day)} aria-label={day+' '+goal.title+' '+(item?.status ?? '미평가')}>
               <AchievementBadge status={item?.status}/>
               {item && <span className="matrix-meta">{item.source} · {item.confirmed ? '사용자 확인' : '미확인'}<br/>{item.criterion}</span>}
             </button></td>;

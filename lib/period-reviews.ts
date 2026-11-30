@@ -108,15 +108,17 @@ function makeVisibilityCheck() {
 }
 
 async function visibleGoal(goal:Goal, visible:ReturnType<typeof makeVisibilityCheck>) {
-  if (goal.reportId && !await visible(goal.reportId)) return null;
+  // Tracker goals exist independently of the publication state of their source report.
+  const reportVisible = !goal.reportId || !!await visible(goal.reportId);
   const history = (await Promise.all(goal.history.map(async event =>
     !event.reportId || await visible(event.reportId) ? event : null))).filter(event => event !== null);
-  return {...goal,history,evaluation:history.filter(event=>event.opinion === undefined).at(-1)?.evaluation ?? ''};
+  return {...goal,source:reportVisible ? goal.source : '',reportId:reportVisible ? goal.reportId : '',
+    history,evaluation:history.filter(event=>event.opinion === undefined).at(-1)?.evaluation ?? ''};
 }
 export async function publicGoals() {
   const visible = makeVisibilityCheck();
   const safe = await Promise.all((await listGoals()).map(goal=>visibleGoal(goal,visible)));
-  return safe.filter(goal=>goal !== null);
+  return [...new Map(safe.map(goal=>[goal.id,goal])).values()];
 }
 
 export async function generatePeriod(period: Period, regenerate: boolean, expectedVersion: unknown) {
@@ -225,7 +227,6 @@ export async function editGoal(id:string,body:Record<string,unknown>) {
       throw new HttpError(400,'목표 상태와 평가 내용을 확인해 주세요.');
     }
     const visible = makeVisibilityCheck();
-    if (goal.reportId && !await visible(goal.reportId)) throw new HttpError(404,'공유 근거가 남아 있는 목표를 찾을 수 없습니다.');
     if (evaluation.trim() && !reportId) throw new HttpError(400,'평가 근거로 확정 리포트를 선택해 주세요.');
     if (reportId && !await visible(reportId)) throw new HttpError(400,'공유 근거가 남아 있는 확정 리포트를 선택해 주세요.');
     if (goal.status === '종료') throw new HttpError(409,'종료된 목표입니다.');
@@ -245,7 +246,6 @@ export async function saveGoalOpinion(id:string,body:Record<string,unknown>) {
     const goal = await getGoal(id);
     if (body.expectedRevision !== goal.revision) throw race();
     const visible = makeVisibilityCheck();
-    if (goal.reportId && !await visible(goal.reportId)) throw new HttpError(404,'공유 근거가 남아 있는 목표를 찾을 수 없습니다.');
     const event:Goal['history'][number] = {
       revision:randomUUID(),at:new Date().toISOString(),actor:'anonymous',status:goal.status,
       approved:goal.approved,evaluation:'',reportId:'',opinion:opinion.trim(),

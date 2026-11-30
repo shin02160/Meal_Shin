@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { goalStates, type Goal, type ReportView } from '../../../lib/report-contracts';
 import { isDate } from '../../../lib/date';
+import { hydrationGoalId, waterTargets } from '../../../lib/water-config';
 import { GoalMealIndicators, GoalAssessmentMatrix, GoalFeedbackReferences } from './goal-evaluation-dashboard';
 import { periodKey, type PeriodType } from '../../../lib/period';
 import type { DashboardRange, GoalDashboard } from '../../../lib/goal-dashboard';
@@ -135,7 +136,8 @@ export function GoalsScreen({today}:{today:string}) {
     <GoalCard key={active.id} goal={active} today={today} initialDay={initialDay} progress={progress} onProgressSaved={()=>setProgressVersion(value=>value+1)}
       onSaved={row=>{setGoals(previous=>previous?.map(item=>item.id === row.id ? row : item) ?? null);setProgressVersion(value=>value+1);}}/>
   </div>;
-  const visible = goals.filter(goal=>filter === '전체' || goal.status === filter);
+  const visible = goals.filter(goal=>(goal.id!==hydrationGoalId || reference>=waterTargets[0].from) &&
+    (filter === '전체' || goal.status === filter));
   return <div className="period-stack" id="goal-list">
     <div className="goal-list-filter"><label htmlFor="goal-dashboard-range">집계 기간</label>
       <select id="goal-dashboard-range" value={range} onChange={event=>{
@@ -171,7 +173,7 @@ export function GoalsScreen({today}:{today:string}) {
           <p>선택 기간 · 평가 {stats.evaluated}건 · 달성률 {stats.rate === null ? '—' : stats.rate+'%'} · 달성 {stats.achieved} · 부분달성 {stats.partial} · 미달성 {stats.missed} · 판단불가 {stats.unknown}</p>
           <RecentGoalAssessment assessment={entry.latest}/>
         </>}
-        <button className="outline-action" onClick={()=>{setInitialDay(today);setSelected(goal.id);}} aria-label={goal.title+' 달성 기록 관리'}>실천 기록 보기</button>
+        <button className="outline-action" onClick={()=>{setInitialDay(reference);setSelected(goal.id);}} aria-label={goal.title+' 달성 기록 관리'}>실천 기록 보기</button>
       </article>;
     })}
     {dashboard?.data && <>
