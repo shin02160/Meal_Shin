@@ -1,2 +1,3 @@
 # Preserve intentional Markdown hard breaks in the supplied specification.
 docs/Meal_Note_Phase_B_Codex_Spec_v2.md whitespace=-blank-at-eol
+docs/Meal_Note_Analysis_Design_Codex_Spec_v3.md whitespace=-blank-at-eol
