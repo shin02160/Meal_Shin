@@ -1,12 +1,15 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { ReviewNav } from './review-nav';
+import Link from 'next/link';
+import { DiaryDateNavigator,DiaryNav } from './diary-ui';
+import { DiaryGreeting,DiaryHome } from './diary-home';
+import { MealDetail,MealTimeline } from './meal-diary';
 import { WaterCard } from './water-card';
 import { ReviewHeader } from './review-header';
 
 import { useEffect, useRef, useState } from 'react';
 import { feedbackLimit, type Meal, type Review } from '../../lib/contracts';
-import { isDate, shiftDate } from '../../lib/date';
+import { isDate } from '../../lib/date';
 
 class RequestError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -24,60 +27,9 @@ function message(error: unknown) {
   return error instanceof RequestError ? error.message : '연결 상태를 확인한 후 다시 시도해 주세요.';
 }
 const unauthorized = (error: unknown) => error instanceof RequestError && [401, 403].includes(error.status);
-const clock = new Intl.DateTimeFormat('ko-KR', {timeZone:'Asia/Seoul', hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
-const dateLabel = new Intl.DateTimeFormat('ko-KR', {timeZone:'Asia/Seoul', year:'numeric',month:'long',day:'numeric',weekday:'long'});
 type Day = {date: string; meals: Meal[]; review: Review};
 
-function PhotoGallery({meal}: {meal: Meal}) {
-  const gallery = useRef<HTMLDialogElement>(null);
-  const [index, setIndex] = useState(0);
-  const [failed, setFailed] = useState<string[]>([]);
-  const title = meal.title || meal.category || '식단';
-  function photo(src: string, position: number) {
-    return failed.includes(src) ? <span className="photo-unavailable">사진을 불러올 수 없습니다.</span> :
-      // This same-origin media route checks the browser's session on every request.
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={src} alt={title + ' 사진 ' + (position + 1)} loading="lazy" onError={() => setFailed(previous => [...previous, src])}/>;
-  }
-  if (!meal.images.length) return null;
-  return <>
-    <div className="photos">
-      {meal.images.map((src, position) => <button className="photo" type="button" key={src}
-        aria-label={title + ' 사진 ' + (position + 1) + ' 크게 보기'}
-        onClick={() => {setIndex(position); gallery.current?.showModal();}}>{photo(src, position)}</button>)}
-    </div>
-    <dialog ref={gallery} aria-label={title + ' 사진 모아보기'}>
-      <div className="gallery-controls">
-        <button onClick={() => gallery.current?.close()}>닫기</button>
-      </div>
-      <div className="gallery-image">{photo(meal.images[index], index)}</div>
-      {meal.images.length > 1 && <div className="gallery-controls">
-        <button disabled={index === 0} onClick={() => setIndex(index - 1)}>이전 사진</button>
-        <span aria-live="polite">{index + 1} / {meal.images.length}</span>
-        <button disabled={index === meal.images.length - 1} onClick={() => setIndex(index + 1)}>다음 사진</button>
-      </div>}
-    </dialog>
-  </>;
-}
-
-function MealCard({meal}: {meal: Meal}) {
-  return <article className="meal">
-    <div className="meal-details">
-      <div className="meal-meta">
-        {meal.category && <span className="pill">{meal.category}</span>}
-        <span>{clock.format(new Date(meal.startAt))}{meal.endAt && ' – ' + clock.format(new Date(meal.endAt))}</span>
-        {meal.displayDuration && <span className={meal.displayDuration === '시간 확인 필요' ? 'error' : ''}>{meal.displayDuration}</span>}
-      </div>
-      <h3>{meal.title || meal.category || '식단'}</h3>
-      {meal.foods && <p>{meal.foods}</p>}
-      {meal.sharedNote && <p className="shared-note">{meal.sharedNote}</p>}
-      {meal.mealNote?.trim() && <details className="period-disclosure meal-note"><summary>식사 메모</summary><p className="shared-note">{meal.mealNote}</p></details>}
-    </div>
-    <PhotoGallery meal={meal}/>
-  </article>;
-}
-
-export function ReviewScreen({initialDate, publicAccess, nextView}: {initialDate: string; publicAccess: boolean; nextView?: 'weekly'|'monthly'|'goals'}) {
+export function ReviewScreen({initialDate,publicAccess,nextView,initialScreen='records',initialMealId='',fromHome=false}: {initialDate:string;publicAccess:boolean;nextView?:'weekly'|'monthly'|'goals'|'home';initialScreen?:'home'|'records';initialMealId?:string;fromHome?:boolean}) {
   const router = useRouter();
   const [date, setDate] = useState(initialDate);
   const [revision, setRevision] = useState(0);
@@ -145,6 +97,8 @@ export function ReviewScreen({initialDate, publicAccess, nextView}: {initialDate
     setDay(null);
     setSaveError('');
     setSaved(false);
+    const params=new URLSearchParams(location.search);params.set('date',next);params.delete('meal');params.delete('from');
+    history.replaceState(history.state,'',location.pathname+'?'+params);
     setDate(next);
   }
   function reload() {
@@ -153,6 +107,11 @@ export function ReviewScreen({initialDate, publicAccess, nextView}: {initialDate
     setDay(null);
     setRevision(previous => previous + 1);
   }
+
+  useEffect(()=>{
+    if(phase==='ready' && ['#daily-feedback','#water-records'].includes(location.hash))
+      requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'start'}));
+  },[phase,date]);
 
   const current = day?.date === date ? day : null;
   const feedback = drafts[date] ?? current?.review.feedback ?? '';
@@ -219,9 +178,9 @@ export function ReviewScreen({initialDate, publicAccess, nextView}: {initialDate
     }
   }
 
-  return <main className={phase === 'denied' ? 'login-page' : 'daily-page'}>
-    <ReviewHeader>{phase === 'ready' && <button className="quiet" disabled={saving || loggingOut} onClick={logout}>{loggingOut ? '종료 중…' : '접속 종료'}</button>}</ReviewHeader>
-    {publicAccess && phase !== 'denied' && <ReviewNav active="daily"/>}
+  return <main className={phase === 'denied' ? 'login-page' : 'diary-app '+(initialMealId?'diary-detail-page':initialScreen==='home'?'diary-home-page':'diary-records-page')}>
+    <div className="diary-shell-header"><ReviewHeader brandHref="/review/home">{phase === 'ready' && <button className="quiet" disabled={saving || loggingOut} onClick={logout}>{loggingOut ? '종료 중…' : '접속 종료'}</button>}</ReviewHeader>
+    {publicAccess && phase !== 'denied' && <DiaryNav active={initialScreen} date={date}/>}</div>
     {phase === 'denied' && publicAccess ? <div className="login-layout">
       <section className="login-intro"><h1>오늘의 기록을<br/>함께 돌아보세요.</h1><p>식단과 수분 기록, 하루 총평을 한곳에서 확인합니다.</p><div className="login-topics"><span>식단</span><span>수분</span><span>개선 목표</span></div></section>
       <form className="panel site-login" onSubmit={login}>
@@ -234,27 +193,24 @@ export function ReviewScreen({initialDate, publicAccess, nextView}: {initialDate
       {loginError && <p role="alert" className="error">{loginError}</p>}
     </form></div> : phase === 'denied' ? <section className="panel"><h2>접근할 수 없습니다</h2><p role="alert">{loadError}</p></section> :
       <>
-        <div className="page-heading"><div><h1>하루 식단 리뷰</h1><p>날짜를 고르고 식단과 하루 총평을 확인하세요.</p></div><div className="page-tools">
-        <nav className="datebar" aria-label="리뷰 날짜 선택">
-          <button aria-label="이전 날짜" disabled={saving || loggingOut || !date || date === '0001-01-01'} onClick={() => navigate(shiftDate(date, -1))}>‹</button>
-          <div className="datefield">
-            <label htmlFor="review-date">{date ? dateLabel.format(new Date(date + 'T00:00:00+09:00')) : '리뷰 날짜'}</label>
-            <input id="review-date" aria-label="리뷰 날짜" type="date" min="0001-01-01" max="9999-12-30" value={date} disabled={saving || loggingOut} onChange={event => navigate(event.target.value)}/>
-          </div>
-          <button aria-label="다음 날짜" disabled={saving || loggingOut || !date || date === '9999-12-30'} onClick={() => navigate(shiftDate(date, 1))}>›</button>
-        </nav>
-        {phase === 'ready' && editable && <a className="text-action" href="#daily-feedback" onClick={event=>{event.preventDefault();document.getElementById('feedback')?.focus();}}>총평 작성으로 이동</a>}
-        </div></div>
+        {!initialMealId && <div className="diary-page-heading">
+          {initialScreen==='home'?<DiaryGreeting/>:<div><p className="diary-eyebrow">My little food diary</p><h1>나의 식사 일기</h1><p className="diary-muted">한 끼씩, 오늘의 식탁을 돌아보세요.</p></div>}
+          <DiaryDateNavigator date={date} disabled={saving||loggingOut} onChange={navigate}/>
+        </div>}
         {phase === 'loading' && <p className="panel" role="status">식단과 총평을 불러오는 중입니다.</p>}
         {phase === 'error' && <section className="panel"><h2>기록을 불러올 수 없습니다</h2><p role="alert">{loadError}</p><button onClick={reload}>다시 불러오기</button></section>}
-        {phase === 'ready' && current && <div className="daily-layout">
+        {phase==='ready'&&current&&initialMealId&&(current.meals.find(meal=>meal.id===initialMealId)
+          ? <MealDetail meal={current.meals.find(meal=>meal.id===initialMealId)!} date={date} fromHome={fromHome}/>
+          : <section className="diary-not-found"><h1>공유된 식사를 찾을 수 없어요.</h1><p>선택한 날짜의 공유 여부와 기록을 확인해 주세요.</p><Link href={'/review?date='+date}>일별 기록으로 돌아가기</Link></section>)}
+        {phase==='ready'&&current&&!initialMealId&&initialScreen==='home'&&<DiaryHome date={date} meals={current.meals} review={current.review}/>}
+        {phase === 'ready' && current && !initialMealId && initialScreen==='records' && <div className="diary-record-layout">
           <section aria-labelledby="meals-heading">
-            <div className="section-heading"><h2 id="meals-heading">공유된 식단</h2><span className="pill">{current.meals.length}건</span></div>
-            {current.meals.length ? <div className="meal-list">{current.meals.map(meal => <MealCard key={meal.id} meal={meal}/>)}</div> :
+            <div className="section-heading"><h2 id="meals-heading">하루의 식사</h2><span className="pill">{current.meals.length}건</span></div>
+            {current.meals.length ? <MealTimeline meals={current.meals} date={date}/> :
               <div className="panel empty"><strong>공유된 식단이 없습니다</strong><p>해당 날짜에 공유된 식단 기록이 없습니다.</p></div>}
           </section>
-          <aside className="daily-aside">
-          <form id="daily-feedback" className="panel review" onSubmit={save}>
+          <aside className="diary-record-aside">
+          <form id="daily-feedback" className="diary-feedback-form review" onSubmit={save}>
             <h2><label htmlFor="feedback">하루 총평</label></h2>
             <textarea id="feedback" rows={5} maxLength={feedbackLimit} value={feedback} disabled={!editable || saving || loggingOut}
               placeholder="식사 구성, 개선할 점, 다음 식사에 대한 제안을 작성해 주세요."
@@ -275,7 +231,7 @@ export function ReviewScreen({initialDate, publicAccess, nextView}: {initialDate
             </div>
             {saveError && <p role="alert" className="error">{saveError}</p>}
           </form>
-          <WaterCard key={date} date={date}/>
+          <div id="water-records" className="diary-water-section"><WaterCard key={date} date={date}/></div>
           </aside>
         </div>}
       </>}

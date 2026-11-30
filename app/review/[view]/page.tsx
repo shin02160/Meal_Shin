@@ -9,11 +9,13 @@ import { ReviewHeader } from '../review-header';
 import { SignOutButton } from '../sign-out-button';
 import { PeriodScreen } from './period-screen';
 import { GoalsScreen } from './goals-screen';
+import { ReviewScreen } from '../review-screen';
+import { isDate } from '../../../lib/date';
 
 export const dynamic = 'force-dynamic';
-export default async function Page({params}:{params:Promise<{view:string}>}) {
+export default async function Page({params,searchParams}:{params:Promise<{view:string}>;searchParams:Promise<{date?:string}>}) {
   const {view} = await params;
-  if (view !== 'weekly' && view !== 'monthly' && view !== 'goals') notFound();
+  if (view !== 'home' && view !== 'weekly' && view !== 'monthly' && view !== 'goals') notFound();
   const requestHeaders = await headers();
   if (!isPublicHost(requestHeaders.get('host') ?? '')) redirect('/review');
   try {
@@ -22,6 +24,10 @@ export default async function Page({params}:{params:Promise<{view:string}>}) {
     redirect('/review?next=' + view);
   }
   const today = todayKst();
+  if(view==='home') {
+    const {date}=await searchParams;
+    return <ReviewScreen initialScreen="home" initialDate={date&&isDate(date)&&date!=='9999-12-31'?date:today} publicAccess/>;
+  }
   return <main className="review-page">
     <ReviewHeader><SignOutButton/></ReviewHeader>
     <ReviewNav active={view}/>
