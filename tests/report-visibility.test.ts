@@ -6,7 +6,8 @@ import { GET } from '../app/api/[...path]/route';
 import { digest } from '../lib/auth';
 import { periodFor } from '../lib/period';
 import { collectPeriod } from '../lib/analysis-input';
-import { readPeriod } from '../lib/period-reviews';
+import { isReportPublished } from '../lib/report-publication';
+import { readPeriod,reportHistory } from '../lib/period-reviews';
 import { ReportAvailability,ReportValidationNotice } from '../app/review/[view]/analysis-status';
 import type { Page } from '../lib/notion';
 import type { ReportView } from '../lib/report-contracts';
@@ -41,6 +42,8 @@ function fixture(t:TestContext) {
    state.bodyReads++;if(state.failBody)return Response.json({}, {status:503});
    return Response.json({results:[{id:'sample-body',type:'paragraph',paragraph:rich('샘플 페이지 상세 본문')}],next_cursor:null});
   }
+  if(url.pathname==='/v1/pages/'+rid)return Response.json({...report,parent:{data_source_id:'reports'}});
+  if(url.pathname==='/v1/pages/33333333-3333-3333-3333-333333333333')return Response.json({id:'33333333-3333-3333-3333-333333333333',parent:{data_source_id:'meals'},properties:{'공유 여부':{checkbox:false},'식사 시작':{date:{start:'2026-11-23T12:00:00+09:00'}},'식사 메모':rich('PRIVATE-NOTE'),'식단 사진':{files:[{type:'file',file:{url:'https://file.notion.so/private-photo'}}]}}});
   throw new Error('Unexpected upstream');
  };
  const api=(authenticated=true)=>GET(new Request('https://mealshin-nine.vercel.app/api/reports?type=weekly&key=2026-W48',{headers:authenticated?{cookie:'meal_note_session='+'s'.repeat(43)}:{}}),{params:Promise.resolve({path:['reports']})});
@@ -103,4 +106,49 @@ test('TC-30: W47 and monthly legacy analysis preserve state/version/body without
 test('B-09: upstream failures remain explicit failures instead of missing reports',async t=>{
  const {state,api}=fixture(t);state.failSource=true;assert.equal((await api()).status,502);
  state.failSource=false;state.failBody=true;assert.equal((await api()).status,502);
+});
+
+
+test('publication requires both confirmed state and a valid confirmation date',()=>{
+ for(const state of ['AI 초안','검토중','확정'] as const) for(const confirmedAt of [undefined,'','invalid','2026-02-30','2026-02-30T00:00:00Z','2026-11-30','2026-11-30T09:00:00+09:00']) {
+  assert.equal(isReportPublished({state,confirmedAt}),state==='확정' && (confirmedAt==='2026-11-30'||confirmedAt==='2026-11-30T09:00:00+09:00'));
+ }
+});
+test('confirmed and dated legacy report publishes its body without changing source sharing or Notion data',async t=>{
+ const {report,state,api}=fixture(t);state.privateSource=true;
+ report.properties['분석 상태']={select:{name:'확정'}};report.properties['확정 일시']={date:{start:'2026-11-30'}};
+ const before=JSON.stringify(report);const response=await api();assert.equal(response.status,200);const view=await response.json();
+ assert.equal(view.savedAnalysis.publicationApproved,true);assert.equal(view.savedAnalysis.access,'visible');
+ assert.equal(view.analysis.draft.summary.text,'샘플 AI 초안');assert.equal(view.analysis.imported.body[0].text,'샘플 페이지 상세 본문');
+ assert.equal(view.needsReview,false);assert.equal(view.validation,'unverified');assert.match(notices(view),/확정 승인된 보고서/);
+ assert.equal(JSON.stringify(report),before);assert.equal(state.privateSource,true);assert.equal(state.writes,0);
+ const reads=state.bodyReads;assert.equal((await api(false)).status,401);assert.equal(state.bodyReads,reads);
+ const media=await GET(new Request('https://mealshin-nine.vercel.app/api/media/2026-11-23/33333333-3333-3333-3333-333333333333/0',{headers:{cookie:'meal_note_session='+'s'.repeat(43)}}),{params:Promise.resolve({path:['media','2026-11-23','33333333-3333-3333-3333-333333333333','0']})});
+ assert.equal(media.status,404);assert.ok(!(await media.text()).includes('private-photo'));
+});
+test('one missing publication condition retains protection; removing a condition revokes report access',async t=>{
+ const {report,state}=fixture(t);state.privateSource=true;
+ for(const [status,date] of [['AI 초안','2026-11-30'],['검토중','2026-11-30'],['확정',''],['확정','invalid']]) {
+  report.properties['분석 상태']={select:{name:status}};report.properties['확정 일시']={date:{start:date}};
+  const view=await readPeriod(period);assert.equal(view.analysis,null);assert.equal(view.savedAnalysis?.access,'protected');
+ }
+ assert.equal(state.bodyReads,0);
+ report.properties['분석 상태']={select:{name:'확정'}};report.properties['확정 일시']={date:{start:'2026-11-30'}};
+ assert.ok((await readPeriod(period)).analysis);report.properties['확정 일시']={date:null};
+ assert.equal((await readPeriod(period)).analysis,null);assert.equal(state.writes,0);
+});
+test('publication of a native report and history exposes approved text but strips private source links',async t=>{
+ const {report,state}=fixture(t);const {stats}=await collectPeriod(period);state.privateSource=true;
+ const privateId='33333333-3333-3333-3333-333333333333';
+ const claim={text:'공개 승인된 샘플 내용',evidence:[privateId]};
+ const draft={summary:claim,observations:[claim],strengths:[claim],interpretations:[claim],improvements:[claim],goalAssessments:[{...claim,goalId:'sample-goal'}],proposedGoals:[{...claim,title:'sample',kind:'기타'}],limitations:[]};
+ report.properties['AI 분석 초안']=rich(JSON.stringify(draft));
+ report.properties['분석 근거']=rich(JSON.stringify({sources:[{id:privateId,date:period.start,kind:'meal',updatedAt:''}],stats,weeklyRefs:['PRIVATE-REPORT-ID'],actor:'anonymous'}));
+ report.properties['분석 상태']={select:{name:'확정'}};report.properties['확정 일시']={date:{start:'2026-11-30T00:00:00+09:00'}};report.properties['데이터 지문']=rich('old-fingerprint');
+ const before=JSON.stringify(report);const view=await readPeriod(period);
+ assert.equal(view.analysis?.draft?.summary.text,claim.text);assert.deepEqual(view.analysis?.draft?.summary.evidence,[]);
+ assert.deepEqual(view.analysis?.sources,[]);assert.deepEqual(view.analysis?.weeklyRefs,[]);
+ assert.equal(view.validation,'unavailable');assert.equal(view.needsReview,false);assert.ok(!JSON.stringify(view).includes(privateId));
+ const history=await reportHistory(rid);assert.ok(!JSON.stringify(history).includes(privateId));assert.ok(!JSON.stringify(history).includes('PRIVATE-REPORT-ID'));
+ assert.equal(JSON.stringify(report),before);assert.equal(state.writes,0);
 });

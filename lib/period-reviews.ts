@@ -3,6 +3,7 @@ import { collectPeriod, type PeriodInput } from './analysis-input';
 import { feedbackLimit } from './contracts';
 import { HttpError } from './errors';
 import { importedReportScope } from './imported-report-scope';
+import { isReportPublished,publishedReportView } from './report-publication';
 import { readReportBody } from './report-body';
 import { NotionError, mealSource, queryNotion } from './notion';
 import { kstDate, periodFor, type Period } from './period';
@@ -48,8 +49,15 @@ export async function readPeriod(period: Period) {
   const final = rows.find(row => row.state === '확정');
   const current = rows[0];
   const visible = makeSourceCheck();
+  const sourceAccess = new Map<string,boolean>();
+  const readable = async (row:ReportVersion) => {
+    const shared=await visible(row,period,input);sourceAccess.set(row.id,shared);
+    return isReportPublished(row) || shared;
+  };
+  const available=new Set(input.refs.map(refKey));
+  const forReader=(row:ReportVersion) => isReportPublished(row) && !sourceAccess.get(row.id) ? publishedReportView(row,available) : row;
   const [showCurrent,showFinal] = await Promise.all([
-    current && visible(current,period,input), final && visible(final,period,input),
+    current && readable(current), final && readable(final),
   ]);
   const candidates = rows.filter(row=>row.draft || row.imported);
   const access = new Map<string,boolean>();
@@ -57,7 +65,7 @@ export async function readPeriod(period: Period) {
   if (final) access.set(final.id,!!showFinal);
   let analysis:ReportVersion|null = null;
   for (const row of candidates) {
-    if (!access.has(row.id)) access.set(row.id,await visible(row,period,input));
+    if (!access.has(row.id)) access.set(row.id,await readable(row));
     if (access.get(row.id)) {analysis=row;break;}
   }
   const saved = candidates[0];
@@ -65,20 +73,20 @@ export async function readPeriod(period: Period) {
     if (!row) return null;
     if (!row.fingerprint.trim()) return 'unverified';
     // Shared-only input cannot prove a content change for inaccessible source records.
-    if (!access.get(row.id)) return 'unavailable';
+    if (!sourceAccess.get(row.id)) return 'unavailable';
     return row.fingerprint===input.fingerprint ? 'matched' : 'changed';
   };
-  // Read opaque legacy page bodies only after source sharing has been verified.
+  // Body access requires either verified sharing or explicit report publication approval.
   if (analysis?.imported) analysis.imported.body = await readReportBody(analysis.id);
-  return {period,stats:input.stats,daily:input.daily,analysis,historyId:final?.id,
+  return {period,stats:input.stats,daily:input.daily,analysis:analysis ? forReader(analysis) : null,historyId:final?.id,
     reportExists:rows.length>0,
-    savedAnalysis:saved ? {version:saved.version,state:saved.state,access:access.get(saved.id) ? 'visible' as const : 'protected' as const,validation:validationFor(saved)!} : null,
+    savedAnalysis:saved ? {version:saved.version,state:saved.state,access:access.get(saved.id) ? 'visible' as const : 'protected' as const,validation:validationFor(saved)!,...(isReportPublished(saved)?{publicationApproved:true as const}:{})} : null,
     validation:validationFor(saved ?? current),
     restrictedReport:current && !showCurrent ? {version:current.version,state:current.state} : undefined,
     needsReview:[current,final,analysis].some(row=>row && validationFor(row)==='changed'),
     currentStale:validationFor(current)==='changed',
-    current:current && showCurrent ? current : null,
-    final:final && showFinal ? final : null,
+    current:current && showCurrent ? forReader(current) : null,
+    final:final && showFinal ? forReader(final) : null,
     latestVersion:current?.version ?? 0,
   };
 }
@@ -170,8 +178,11 @@ export async function reportHistory(id:string) {
   const {period} = await getReport(id);
   const [rows,input] = await Promise.all([versions(period),collectPeriod(period)]);
   const visible = makeSourceCheck();
-  return Promise.all(rows.filter(row=>row.state === '확정').map(async row =>
-    await visible(row,period,input) ? row : {id:row.id,version:row.version,confirmedAt:row.confirmedAt,hidden:true as const}));
+  const available=new Set(input.refs.map(refKey));
+  return Promise.all(rows.filter(row=>row.state === '확정').map(async row => {
+    if (await visible(row,period,input)) return row;
+    return isReportPublished(row) ? publishedReportView(row,available) : {id:row.id,version:row.version,confirmedAt:row.confirmedAt,hidden:true as const};
+  }));
 }
 
 function validFeedback(value:unknown) {

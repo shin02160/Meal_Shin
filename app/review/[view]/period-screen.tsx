@@ -199,7 +199,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
             {!create && <button className="save" disabled={pending || confirming || !feedback.trim()} onClick={()=>setConfirming(true)}>총평 확정</button>}
           </div>
           {confirming && <section className="confirmation" aria-label="총평 확정 확인">
-            <p>이 총평을 확정하고 버전 이력에 보관할까요?</p>
+            <p>확정하면 보고서 내용이 앱에 로그인한 사용자에게 공개되고 버전 이력에 보관됩니다. 비공개 원본 식단·사진·메모는 자동 공유되지 않습니다. 확정할까요?</p>
             <button disabled={pending} onClick={()=>setConfirming(false)}>취소</button>{' '}
             <button className="save" disabled={pending} onClick={()=>save(true)}>확정하기</button>
           </section>}

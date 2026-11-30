@@ -445,13 +445,14 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
   assert.equal(modelInput?.goals.length,1);
 
   first.properties['공유 여부'] = {checkbox:false};
-  const hidden = await (await api(weekPath)).json();
-  assert.equal(hidden.final,null);
-  assert.equal(hidden.current,null);
-  assert.equal(hidden.analysis,null);
-  const hiddenHistory = await (await api('reports/'+final.id+'/history')).json();
-  assert(hiddenHistory.every((row:{hidden:boolean})=>row.hidden));
-  assert(!JSON.stringify(hiddenHistory).includes('확정 내용'));
+  const published = await (await api(weekPath)).json();
+  assert.equal(published.final.feedback,'두 번째 확정');
+  assert.equal(published.current.state,'확정');
+  assert.equal(published.savedAnalysis.publicationApproved,true);
+  assert(!published.current.sources.some((ref:{id:string})=>ref.id===first.id));
+  const publishedHistory = await (await api('reports/'+final.id+'/history')).json();
+  assert.deepEqual(publishedHistory.map((row:ReportVersion)=>row.feedback),['두 번째 확정','확정 내용']);
+  assert(publishedHistory.every((row:ReportVersion)=>!row.sources.some(ref=>ref.id===first.id)));
   const protectedList:Goal[] = await (await api('goals')).json();
   assert.equal(protectedList.length,1);
   assert.equal(protectedList[0].id,goal.id);

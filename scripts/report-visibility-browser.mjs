@@ -12,6 +12,7 @@ const report={id:'sample-report',version:1,state:'AI 초안',revision:'sample',c
 const base={period:{type:'weekly',key:'2026-W48',start:'2026-11-23',end:'2026-11-29',until:'2026-11-30'},stats,current:report,analysis:report,final:null,reportExists:true,savedAnalysis:{version:1,state:'AI 초안',access:'visible',validation:'unverified'},validation:'unverified',needsReview:false,currentStale:false,latestVersion:1,daily:[]};
 const cases={
  'legacy-shared':base,
+ 'published-private':{...base,current:{...report,state:'확정',confirmedAt:'2026-11-30'},analysis:{...report,state:'확정',confirmedAt:'2026-11-30'},final:{...report,state:'확정',confirmedAt:'2026-11-30'},savedAnalysis:{...base.savedAnalysis,state:'확정',publicationApproved:true}},
  'legacy-protected':{...base,current:null,analysis:null,restrictedReport:{version:1,state:'AI 초안'},savedAnalysis:{...base.savedAnalysis,access:'protected'}},
  'changed':{...base,validation:'changed',needsReview:true,currentStale:true,savedAnalysis:{...base.savedAnalysis,validation:'changed'}},
  'missing':{...base,reportExists:false,savedAnalysis:null,validation:null,current:null,analysis:null,latestVersion:0},
@@ -31,9 +32,9 @@ for(const width of [390,1440]) for(const [scenario,view] of Object.entries(cases
  await page.locator('#analysis-summary-heading').waitFor();
  await page.getByText('샘플 수분 자료 없음',{exact:true}).waitFor();
  const body=await page.locator('body').innerText();
- const result={scenario,width,errors,overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),hasDraft:body.includes('샘플 AI 초안'),hasBody:body.includes('샘플 페이지 상세 본문'),missing:body.includes('저장된 AI 분석이 없습니다.'),protected:body.includes('본문을 보호'),unverified:body.includes('데이터 검증 미수행'),changed:body.includes('재검토가 필요'),editors:await page.locator('textarea').count()};
+ const result={scenario,width,errors,overflow:await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),hasDraft:body.includes('샘플 AI 초안'),hasBody:body.includes('샘플 페이지 상세 본문'),missing:body.includes('저장된 AI 분석이 없습니다.'),protected:body.includes('본문을 보호'),published:body.includes('확정 승인된 보고서'),unverified:body.includes('데이터 검증 미수행'),changed:body.includes('재검토가 필요'),editors:await page.locator('textarea').count()};
  const expectedMissing=scenario==='missing',expectedProtected=scenario==='legacy-protected';
- if(result.missing!==expectedMissing || result.protected!==expectedProtected || result.changed!==(scenario==='changed') || result.hasBody===(expectedMissing||expectedProtected) || result.hasDraft!==(!expectedMissing&&!expectedProtected&&scenario!=='body-only') || result.unverified!==(view.validation==='unverified') || expectedProtected&&result.editors!==0 || result.errors.length || result.overflow) throw new Error(JSON.stringify(result));
+ if(result.published!==(scenario==='published-private') || result.missing!==expectedMissing || result.protected!==expectedProtected || result.changed!==(scenario==='changed') || result.hasBody===(expectedMissing||expectedProtected) || result.hasDraft!==(!expectedMissing&&!expectedProtected&&scenario!=='body-only') || result.unverified!==(view.validation==='unverified') || expectedProtected&&result.editors!==0 || result.errors.length || result.overflow) throw new Error(JSON.stringify(result));
  await page.screenshot({path:out+'/'+scenario+'-'+width+'.png',fullPage:true});results.push(result);await page.close();
 }
 } finally {await browser.close();}
