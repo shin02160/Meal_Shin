@@ -1,7 +1,10 @@
 'use client';
 
+import { Disclosure } from '../disclosure';
 import Link from 'next/link';
-import { useEffect,useState } from 'react';
+import { AchievementBadge } from './recent-goal-assessment';
+import { FeedbackMessage } from '../feedback-message';
+import { useEffect,useState,type ReactNode } from 'react';
 import { progressStates,type GoalProgressSummary,type ProgressState,type ProgressSummary,type ProgressView,type ProgressDraft } from '../../../lib/progress-contracts';
 import type { Goal } from '../../../lib/report-contracts';
 import type { PeriodType } from '../../../lib/period';
@@ -23,20 +26,20 @@ function Counts({summary,onSelectDay}:{summary:ProgressSummary;onSelectDay?:(day
   if (!summary.eligible) return <p>집계 대상 기간이 없습니다.</p>;
   const assessed = summary.achieved+summary.partial+summary.missed;
   return <>
-    <p>달성률 {summary.rate === null ? '평가 데이터 없음' : summary.rate+'%'} · 평가 {assessed}일</p>
+    <p>저장 평가 기준 달성률 {summary.rate === null ? '평가 데이터 없음' : summary.rate+'%'} · 평가 {assessed}일</p>
     <p>저장된 평가 기준 · 달성 {summary.achieved} · 부분달성 {summary.partial} · 미달성 {summary.missed} · 판단불가 {summary.unknown}</p>
     <p>사용자 확인 {summary.confirmed} · 미확인 {summary.drafts} · 미기록 {summary.unrecorded}</p>
     {summary.lastDay && <p>최근 기록 {summary.lastDay}</p>}
-    <details><summary>날짜별 실천 결과</summary><ul>
+    <Disclosure  title={<>날짜별 실천 결과</>}><ul>
             {summary.days.map(item=>{
         const label=item.day+' · '+(item.status ?? '미기록')+(item.draft ? ' · 미확인 기록 있음' : '');
         return <li key={item.day}>{onSelectDay ? <button onClick={()=>onSelectDay(item.day)}>{label}</button> : label}</li>;
       })}
-    </ul></details>
+    </ul></Disclosure>
   </>;
 }
-export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onSaved}:{
-  goal:Goal;today:string;initialDay?:string;summary?:ProgressSummary;summaryError?:string;onSaved:()=>void;
+export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onSaved,opinionSlot}:{
+  goal:Goal;today:string;initialDay?:string;summary?:ProgressSummary;summaryError?:string;onSaved:()=>void;opinionSlot?:ReactNode;
 }) {
   const [draft,setDraft]=useState<ProgressDraft|null>(null);
   const [day,setDay]=useState(initialDay ?? today);
@@ -108,24 +111,51 @@ export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onS
 
   const confirmed=view?.record?.confirmed;
   const editable=view && !view.hidden && !confirmed && !pending;
-  return <section className="period-stack">
+  return <section className="period-stack goal-progress">
     <h3>이번 주 실천 현황</h3>
-    {summary ? <Counts summary={summary} onSelectDay={changeDay}/> : <p>{summaryError ?? '실천 현황을 불러오는 중입니다.'}</p>}
-    {goal.evaluatedAt && <p>최근 평가일 {goal.evaluatedAt.slice(0,10)}</p>}
+    {summary?<Counts summary={summary} onSelectDay={changeDay}/>:<p>{summaryError??'실천 현황을 불러오는 중입니다.'}</p>}
+    {goal.evaluatedAt&&<p>최근 평가일 {goal.evaluatedAt.slice(0,10)}</p>}
     <div className="progress-editor period-stack">
-      <h3>일별 기록</h3>
-      <label htmlFor={'progress-day-'+goal.id}>평가 날짜</label>
+      <h3>일별 기록</h3><label htmlFor={'progress-day-'+goal.id}>평가 날짜</label>
       <input id={'progress-day-'+goal.id} type="date" value={day} disabled={pending} onChange={event=>changeDay(event.target.value)}/>
-      {!view && !error && <p role="status">일별 기록을 불러오는 중입니다.</p>}
-      {view?.hidden && <p>관련 식단의 공유가 해제되어 기록 내용을 표시할 수 없습니다.</p>}
-      {view && !view.hidden && <>
-        {confirmed && <p className="pill">사용자 확인 완료</p>}
-        {view.record && <>
-          <p>평가 출처 {view.record.source} · 기준 {view.record.criterion ?? '기준 미기록'}</p>
-          {view.record.criterionSnapshot && <p className="report-copy">저장 당시 실천 기준 · {view.record.criterionSnapshot}</p>}
-          {view.record.needsReview && <p role="status" className="error">원본 식단 또는 실천 기준이 변경됐습니다. 기존 평가를 보존했습니다. 재검토해 주세요.</p>}
-          {view.record.needsReview === undefined && <p>원본 변경 비교 정보가 없는 기존 평가입니다.</p>}
-        </>}
+      {!view&&!error&&<p role="status">일별 기록을 불러오는 중입니다.</p>}
+      <section className="goal-evaluation-result"><h3>평가 결과</h3>
+        {view?.hidden?<p className="goal-privacy-state">근거 비공개 · 관련 식단의공유가 해제되어 기록 내용을 표시할 수 없습니다.</p>:
+          view&&<><AchievementBadge status={draft?.status??view.record?.status}/>{draft&&<p>미저장 AI 초안</p>}
+            {confirmed&&<p className="pill">사용자 확인 완료</p>}
+            {view.record&&<p className="diary-small">평가 출처 {view.record.source} · 기준 {view.record.criterion??'기준 미기록'}</p>}</>}
+      </section>
+      <section className="goal-criterion-block"><h3>실천 및 평가 기준</h3>
+        <p>{goal.criteria||'등록된 실천 기준이 없습니다.'}</p>
+        {view?.record?.criterionSnapshot&&<p className="report-copy">저장 당시 실천 기준 · {view.record.criterionSnapshot}</p>}
+        {view?.record?.needsReview&&<p role="status" className="error">원본 식단 또는 실천 기준이 변경됐습니다. 기존 평가를 보존했습니다. 재검토해 주세요.</p>}
+        {view?.record&&view.record.needsReview===undefined&&<p>원본 변경 비교 정보가 없는 기존 평가입니다.</p>}
+      </section>
+      {view&&!view.hidden&&<>
+        <div className="goal-evidence-block">
+          {!draft?.evidence&&!view.record?.evidence&&<section><h3>평가 근거</h3><p className="diary-muted">공개된 평가 근거가 없습니다.</p></section>}
+        {(draft?.evidence || view.record?.evidence) && <section>
+          <h3>{draft ? '미저장 AI 초안' : '평가 근거'}</h3>
+          <p className="report-copy">{draft?.evidence ?? view.record?.evidence}</p><p>기록에 명시된 근거입니다. 사진의 제공량·실제 섭취량·영양소 수치는 확인 없이 추정하지 않습니다.</p>
+        </section>}
+
+        {view.hydration && <p>수분 평가는 일별 화면의 수분 기록을 수정하면 합계 기준으로 재계산됩니다.</p>}
+        {!!view.water?.length && <section><h3>관련 수분 기록</h3><ul>{view.water.map(row=>
+          <li key={row.id}>{new Date(row.at).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'})} · {row.kind} · {row.amount===null ? '용량 미확인' : row.amount+'mL'} · {row.accuracy}</li>
+        )}</ul><Link href={'/review?date='+day}>수분 기록 보기</Link></section>}
+
+        </div>
+        <div className="goal-opinion-block">
+        {view.record && <section className="goal-settings">
+          {view.record.opinion&&<FeedbackMessage text={view.record.opinion} date={day} label="일별 강사 의견 · 저장된 원문"/>}
+          <label htmlFor={'progress-opinion-'+goal.id}>일별 강사 의견</label>
+          <textarea id={'progress-opinion-'+goal.id} value={opinion} maxLength={1200} disabled={pending}
+            onChange={event=>{setOpinion(event.target.value);setDirty(true);}}/>
+          <div><button disabled={pending || !opinion.trim()} onClick={()=>void save('opinion')}>일별 강사 의견 저장</button></div>
+        </section>}
+        {opinionSlot}
+        </div>
+        <section className="goal-manual-editor"><h3>실천 기록 직접 관리</h3>
         <label htmlFor={'progress-state-'+goal.id}>달성 상태</label>
         <select id={'progress-state-'+goal.id} value={status} disabled={!editable || !view.meals.length} onChange={event=>{
           setStatus(event.target.value as ProgressState);setDirty(true);
@@ -137,14 +167,7 @@ export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onS
           }}/> <span>{meal.category && meal.category+' · '}{new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date(meal.startAt))} · {meal.title}</span></label><Link href={'/review?date='+day}>식단 보기</Link></div>)}
 
         </fieldset>}
-        {(draft?.evidence || view.record?.evidence) && <section>
-          <h3>{draft ? '미저장 AI 초안' : '평가 근거'}</h3>
-          <p className="report-copy">{draft?.evidence ?? view.record?.evidence}</p><p>기록에 명시된 근거입니다. 사진의 제공량·실제 섭취량·영양소 수치는 확인 없이 추정하지 않습니다.</p>
-        </section>}
-        {view.hydration && <p>수분 평가는 일별 화면의 수분 기록을 수정하면 합계 기준으로 재계산됩니다.</p>}
-        {!!view.water?.length && <section><h3>관련 수분 기록</h3><ul>{view.water.map(row=>
-          <li key={row.id}>{new Date(row.at).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'})} · {row.kind} · {row.amount===null ? '용량 미확인' : row.amount+'mL'} · {row.accuracy}</li>
-        )}</ul><Link href={'/review?date='+day}>수분 기록 보기</Link></section>}
+
         {dirty && <p role="status">{view.record ? '수정 내용이 있습니다. 저장 후 확인해 주세요.' : '저장하지 않은 기록입니다.'}</p>}
         <label htmlFor={'progress-memo-'+goal.id}>사용자 메모</label>
         <textarea id={'progress-memo-'+goal.id} value={memo} maxLength={1200} disabled={!editable}
@@ -161,23 +184,20 @@ export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onS
           </>}
         </div>
         {!confirmed && view.record && !view.history.some(item=>item.confirmed) &&
-          <details className="period-disclosure goal-record-management">
-            <summary>기록 관리</summary>
+          <Disclosure className="period-disclosure goal-record-management" title={<>기록 관리</>}>
             <button className="destructive" disabled={pending} onClick={()=>void save('remove')}>기록 삭제</button>
-          </details>}
-        {view.record && <>
-          <label htmlFor={'progress-opinion-'+goal.id}>일별 강사 의견</label>
-          <textarea id={'progress-opinion-'+goal.id} value={opinion} maxLength={1200} disabled={pending}
-            onChange={event=>{setOpinion(event.target.value);setDirty(true);}}/>
-          <div><button disabled={pending || !opinion.trim()} onClick={()=>void save('opinion')}>일별 강사 의견 저장</button></div>
-        </>}
+          </Disclosure>}
+
+        </section>
       </>}
-      {!!view?.history.length && <details><summary>일별 기록 이력</summary><ol>
+      {view?.hidden&&opinionSlot}
+      {!!view?.history.length && <Disclosure  title={<>일별 기록 이력</>}><ol>
         {view.history.map(item=><li key={item.revision}>{item.status} · {item.confirmed ? '사용자 확인 완료' : item.source}
           {item.memo && <p>{item.memo}</p>}{item.evidence && <p>{item.evidence}</p>}{item.opinion && <p>{item.opinion}</p>}</li>)}
-      </ol></details>}
+      </ol></Disclosure>}
       {notice && <p role="status" className="success">{notice}</p>}
       {error && <p role="alert" className="error">{error}</p>}
+
     </div>
   </section>;
 }

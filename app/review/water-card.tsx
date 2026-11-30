@@ -1,5 +1,8 @@
 'use client';
 
+import { Disclosure } from './disclosure';
+import { HydrationTotal } from './hydration-total';
+import { DiaryIcon } from './diary-ui';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { WaterInput, WaterRecord, WaterWriteResult } from '../../lib/water-contracts';
 import { waterAccuracies, waterKinds } from '../../lib/water-contracts';
@@ -133,15 +136,14 @@ export function WaterCard({date}:{date:string}) {
   const data=active?.data;
   const summary=data?.summary;
   return <section className="panel water-card period-stack" aria-label="수분 섭취 기록">
-    <div className="section-heading"><h2>수분 섭취</h2><span className="pill">{date}</span></div>
+    <div className="section-heading"><div className="hydration-heading"><DiaryIcon name="water"/><h2>수분 섭취</h2></div><span className="pill">{date}</span></div>
     {!active && <p role="status">수분 기록을 불러오는 중입니다.</p>}
     {active?.error && <><p className="error" role="alert">{active.error}</p><button onClick={()=>setVersion(value=>value+1)}>수분 기록 다시 불러오기</button></>}
     {summary && <>
-      <p>{summary.target===null ? '목표 적용 시작 전입니다.' : '오늘 목표 '+ml(summary.target)}</p>
+      <HydrationTotal summary={summary}/>
       <dl className="report-metrics">
         <div><dt>확인량</dt><dd>{ml(summary.confirmed)}</dd></div>
         <div><dt>추정량</dt><dd>{ml(summary.estimated)}</dd></div>
-        <div><dt>목표 포함 합계</dt><dd>{ml(summary.total)}</dd></div>
         <div><dt>목표까지 남은 양</dt><dd>{ml(summary.remaining)}</dd></div>
       </dl>
       <p>물·탄산수 {ml(summary.water)} · 미확인 {summary.unknown}건 · 목표 제외 {summary.excluded}건
@@ -188,7 +190,7 @@ export function WaterCard({date}:{date:string}) {
         <div className="report-actions"><button className="save" disabled={blocked}>수분 기록 저장</button>
           <button type="button" disabled={blocked} onClick={()=>setShowForm(false)}>취소</button></div>
       </form>}
-      <details className="period-disclosure water-log"><summary>수분 기록 {data!.records.length}건</summary><div className="water-records">{data!.records.map(row=><article key={row.id}>
+      <Disclosure className="period-disclosure water-log" title={<>수분 기록 {data!.records.length}건</>}><div className="water-records">{data!.records.map(row=><article key={row.id}>
         <div><strong>{new Date(row.at).toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour:'2-digit',minute:'2-digit'})} · {row.kind}</strong>
           <p>{ml(row.amount)} · {row.accuracy} · {row.include && !['주류','국물'].includes(row.kind) ? '목표 포함' : '목표 제외'}</p>
           {row.memo && <p className="report-copy">{row.memo}</p>}
@@ -201,7 +203,7 @@ export function WaterCard({date}:{date:string}) {
             }
           }} aria-label={row.kind+' '+ml(row.amount)+' 삭제'}>삭제</button>
         </div>
-      </article>)}</div></details>
+      </article>)}</div></Disclosure>
     </>}
     {busy && <p role="status">수분 기록과 평가를 처리하는 중입니다.</p>}
     {notice && <p role="status">{notice}</p>}

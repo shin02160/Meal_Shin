@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import './styles.css';
 import './review/diary.css';
+import './review/phase2.css';
 
 export const metadata: Metadata = {
   title: '하루 식단 리뷰 | Meal Note',

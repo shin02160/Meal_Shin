@@ -1,5 +1,7 @@
 'use client';
 
+import { FeedbackMessage } from '../feedback-message';
+import { Disclosure } from '../disclosure';
 import { useState } from 'react';
 import type { GoalDashboard } from '../../../lib/goal-dashboard';
 import type { Goal } from '../../../lib/report-contracts';
@@ -21,12 +23,12 @@ export function GoalMealIndicators({data}:{data:GoalDashboard}) {
     </dl>
     <p>당류는 명시된 디저트·가당 음료 표현만 분류한 잠정치입니다. 하루 전체 기록 완료를 확인할 수 없어 최종 달성으로 판정하지 않습니다.</p>
     <p>주요 식사 중 단백질 공급원 이름 확인 {composition.protein}/{composition.main}건 · 채소 이름 확인 {composition.vegetables}/{composition.main}건. 실제 섭취량·영양소 충족 여부는 판단하지 않습니다.</p>
-    <details className="period-disclosure"><summary>날짜별 식사 기록 현황</summary>
+    <Disclosure className="period-disclosure" title={<>날짜별 식사 기록 현황</>}>
       <ul className="indicator-days">{data.indicators.days.map(day=><li key={day.day}>
         <strong>{day.day}</strong><p>등록 {day.records}건 · 당류 표현 {day.sugar}회 · 성분 미확인 {day.uncertain}건</p>
         <p>{day.missingMain.length ? '미등록 끼니 '+day.missingMain.join('·')+' · 결식 여부 미확인' : '아침·점심·저녁 기록 있음'}</p>
       </li>)}</ul>
-    </details>
+    </Disclosure>
     <p>집계 기준 {data.indicators.version} · 갱신 {new Date(data.updatedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})}</p>
   </section>;
 }
@@ -68,13 +70,13 @@ export function GoalAssessmentMatrix({data,goals,onOpen}:{data:GoalDashboard;goa
 export function GoalFeedbackReferences({data}:{data:GoalDashboard}) {
   return <section className="panel">
     <h2>피드백과 목표 제안</h2>
-    <details className="period-disclosure"><summary>기간 내 일별 피드백 {data.feedback.length}건</summary>
-      {data.feedback.map(row=><section key={row.id}><a href={'/review?date='+row.date}>{row.date}</a><p className="report-copy">{row.feedback}</p></section>)}
+    <Disclosure className="period-disclosure" title={<>기간 내 일별 피드백 {data.feedback.length}건</>}>
+      {data.feedback.map(row=><section key={row.id}><a href={'/review?date='+row.date}>{row.date}</a><FeedbackMessage text={row.feedback} date={row.date}/></section>)}
       {!data.feedback.length && <p>공개 가능한 피드백이 없습니다.</p>}
-    </details>
-    <details className="period-disclosure"><summary>기존 목표 제안 {data.suggestions.length}개</summary>
+    </Disclosure>
+    <Disclosure className="period-disclosure" title={<>기존 목표 제안 {data.suggestions.length}개</>}>
       {data.suggestions.map(goal=><section key={goal.id}><h3>{goal.title}</h3><p>{goal.criteria}</p></section>)}
       {!data.suggestions.length && <p>등록된 제안이 없습니다.</p>}
-    </details>
+    </Disclosure>
   </section>;
 }

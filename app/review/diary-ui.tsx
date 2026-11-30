@@ -22,7 +22,7 @@ export function DiaryIcon({name,size=22}:{name:keyof typeof paths;size?:number})
     strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={paths[name]}/></svg>;
 }
 
-export function DiaryNav({active,date}:{active:'home'|'records';date:string}) {
+export function DiaryNav({active,date}:{active:'home'|'records'|'goals'|'analysis';date:string}) {
   const links = [
     {key:'home',href:'/review/home?date='+date,label:'오늘',icon:'home'},
     {key:'records',href:'/review?date='+date,label:'기록',icon:'record'},
@@ -36,15 +36,15 @@ export function DiaryNav({active,date}:{active:'home'|'records';date:string}) {
   </nav>;
 }
 
-export function DiaryDateNavigator({date,onChange,disabled=false}:{date:string;onChange:(day:string)=>void;disabled?:boolean}) {
+export function DiaryDateNavigator({date,onChange,disabled=false,minDate='0001-01-01',maxDate='9999-12-30',inputId='review-date'}:{date:string;onChange:(day:string)=>void;disabled?:boolean;minDate?:string;maxDate?:string;inputId?:string}) {
   return <nav className="diary-date" aria-label="리뷰 날짜 선택">
-    <button type="button" aria-label="이전 날짜" disabled={disabled||date==='0001-01-01'} onClick={()=>onChange(shiftDate(date,-1))}><DiaryIcon name="back" size={18}/></button>
+    <button type="button" aria-label="이전 날짜" disabled={disabled||date<=minDate} onClick={()=>onChange(shiftDate(date,-1))}><DiaryIcon name="back" size={18}/></button>
     <div className="diary-date-input">
-      <label htmlFor="review-date">{diaryDate.format(new Date(date+'T00:00:00+09:00'))}</label>
-      <input id="review-date" aria-label="리뷰 날짜" type="date" min="0001-01-01" max="9999-12-30"
-        value={date} disabled={disabled} onChange={event=>{if(isDate(event.target.value))onChange(event.target.value);}}/>
+      <label htmlFor={inputId}>{diaryDate.format(new Date(date+'T00:00:00+09:00'))}</label>
+      <input id={inputId} aria-label="리뷰 날짜" type="date" min={minDate} max={maxDate}
+        value={date} disabled={disabled} onChange={event=>{if(isDate(event.target.value)&&event.target.value>=minDate&&event.target.value<=maxDate)onChange(event.target.value);}}/>
     </div>
-    <button type="button" aria-label="다음 날짜" disabled={disabled||date==='9999-12-30'} onClick={()=>onChange(shiftDate(date,1))}><DiaryIcon name="arrow" size={18}/></button>
+    <button type="button" aria-label="다음 날짜" disabled={disabled||date>=maxDate} onClick={()=>onChange(shiftDate(date,1))}><DiaryIcon name="arrow" size={18}/></button>
   </nav>;
 }
 

@@ -9,7 +9,7 @@ import { ReviewHeader } from './review-header';
 
 import { useEffect, useRef, useState } from 'react';
 import { feedbackLimit, type Meal, type Review } from '../../lib/contracts';
-import { isDate } from '../../lib/date';
+import { isDate,notionDay } from '../../lib/date';
 
 class RequestError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -212,6 +212,7 @@ export function ReviewScreen({initialDate,publicAccess,nextView,initialScreen='r
           <aside className="diary-record-aside">
           <form id="daily-feedback" className="diary-feedback-form review" onSubmit={save}>
             <h2><label htmlFor="feedback">하루 총평</label></h2>
+            <p className="feedback-source">대상일 <time dateTime={date}>{date}</time> · 일별 총평 원문{current.review.updatedAt&&notionDay(current.review.updatedAt)&&<> · 최종 저장일 <time dateTime={current.review.updatedAt}>{notionDay(current.review.updatedAt)}</time></>}</p>
             <textarea id="feedback" rows={5} maxLength={feedbackLimit} value={feedback} disabled={!editable || saving || loggingOut}
               placeholder="식사 구성, 개선할 점, 다음 식사에 대한 제안을 작성해 주세요."
               onChange={event => {

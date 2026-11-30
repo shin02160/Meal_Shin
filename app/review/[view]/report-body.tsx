@@ -1,3 +1,4 @@
+import { Disclosure } from '../disclosure';
 import { Fragment } from 'react';
 import type { ReportBodyBlock } from '../../../lib/report-body-contracts';
 
@@ -49,7 +50,7 @@ function BodyBlock({ block }: { block: ReportBodyBlock }) {
     case 'callout':
       return <blockquote><p className="report-copy">{block.text}</p>{children}</blockquote>;
     case 'toggle':
-      return <details className="period-disclosure"><summary>{block.text}</summary>{children}</details>;
+      return <Disclosure className="period-disclosure" title={<>{block.text}</>}>{children}</Disclosure>;
     case 'code':
       return <pre>{block.text}</pre>;
     case 'divider':

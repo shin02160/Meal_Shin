@@ -1,0 +1,156 @@
+/* Meal Note phase 2: shared B shell, C editorial content. No global theme overrides. */
+@font-face{font-family:MealEditorial;src:url('/fonts/NotoSerifKR-Heading-600.ttf') format('truetype');font-weight:600;font-style:normal;font-display:swap}
+.diary-app .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.diary-app .mn-disclosure{padding:0;background:transparent;border:0;border-bottom:1px solid var(--border);border-radius:0;margin:0}
+.diary-app .mn-disclosure>summary{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;min-height:48px;list-style:none;color:var(--ink);font-size:.9375rem;font-weight:600}
+.diary-app .mn-disclosure>summary::-webkit-details-marker{display:none}
+.diary-app .mn-disclosure>summary::after{content:none}
+.mn-disclosure-state{flex-shrink:0;display:grid;place-items:center;color:var(--accent)}
+.mn-disclosure-state svg{transition:transform 180ms ease}
+.mn-disclosure[open]>.mn-disclosure-state svg,.mn-disclosure[open]>summary .mn-disclosure-state svg{transform:rotate(90deg)}
+.mn-disclosure-content{padding:4px 0 20px;min-width:0}
+.mn-disclosure-content>*+*{margin-top:12px}
+.diary-app .mn-disclosure .mn-disclosure{margin-left:0}
+.diary-app .feedback-message{padding:20px 24px;border-radius:16px;background:#f8dde3;margin-block:16px;color:#392d30}
+.feedback-message-source{display:flex;gap:8px;align-items:center;color:#943951;font-size:.8125rem;font-weight:600}
+.diary-app .feedback-message-date{color:#736268;font-size:.8125rem;margin-top:6px}
+.diary-app .feedback-message-text{color:#514046;line-height:1.85;font-size:.9375rem;margin-top:12px;max-width:72ch}
+.feedback-message>a{display:inline-flex;align-items:center;min-height:44px;font-size:.875rem;color:#943951}
+.feedback-source{color:var(--muted);font-size:.8125rem}
+body:has(.editorial-app){background:#faf7f2}
+.editorial-app{
+ --bg:#faf7f2;--surface:#fffdf9;--alt:#f3ece3;--accent:#665548;--accent-hover:#514238;--soft:#ede3d6;
+ --ink:#342d27;--body:#51483f;--muted:#71665c;--border:#e4dbd0;--field:#8a796b;
+ --primary:#665548;--primary-hover:#514238;--primary-ink:#fffdf9;
+}
+.editorial-app .diary-shell-header{--accent:#b64c68;--accent-hover:#943951;--soft:#f8dde3;--ink:#392d30;--muted:#736268;--surface:#fffefc}
+.editorial-app .diary-nav{--accent:#b64c68;--accent-hover:#943951;--soft:#f8dde3;--ink:#392d30;--muted:#736268;--surface:#fffefc}
+.editorial-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;padding:40px 0 24px}
+.editorial-app .editorial-heading h1{font-family:MealEditorial,"Noto Serif KR",Georgia,serif;font-size:2.5rem;font-weight:600;letter-spacing:-.04em;line-height:1.4;margin:8px 0 10px}
+.editorial-eyebrow{font-size:.75rem;letter-spacing:.14em;color:var(--accent);font-weight:600}
+.editorial-tabs{display:flex;align-items:center;border:1px solid var(--field);border-radius:12px;padding:4px;background:var(--surface);flex-shrink:0}
+.editorial-tabs a{min-height:44px;padding:8px 20px;display:flex;align-items:center;justify-content:center;border-radius:8px;color:var(--muted);font-size:.875rem}
+.editorial-tabs a[aria-current=page]{background:var(--soft);color:var(--ink);font-weight:600}
+.editorial-period{justify-content:flex-start;margin-bottom:28px;max-width:100%;flex-wrap:wrap;gap:12px}
+.editorial-period-field{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;min-width:0}
+.editorial-period-field label{font-size:.8125rem;color:var(--muted)}
+.editorial-app .editorial-period-field input{width:164px;background:var(--surface);border-color:var(--field)}
+.editorial-period-field>span{font-size:.875rem;color:var(--muted)}
+.editorial-layout{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:48px;align-items:start}
+.editorial-main,.editorial-aside{min-width:0}
+.editorial-lead{padding:24px 0 36px;border-top:1px solid var(--field)}
+.editorial-section-label{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;font-size:.75rem;color:var(--muted);margin-bottom:14px}
+.editorial-app .editorial-lead h2{font-size:1.5rem;line-height:1.6;font-weight:600;letter-spacing:-.04em}
+.editorial-app .editorial-lead-copy{font-size:1.0625rem;line-height:1.9;margin-top:16px;max-width:72ch}
+.editorial-section{border-top:1px solid var(--border);padding:28px 0}
+.editorial-section-number{font-size:.6875rem;letter-spacing:.11em;color:#4d7555;font-weight:600;margin-bottom:8px}
+.editorial-app .editorial-section h2{font-size:1.1875rem;margin-bottom:20px}
+.editorial-metrics{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;margin:0}
+.editorial-metrics>div{padding:18px 0;border-bottom:1px solid var(--border);min-width:0}
+.editorial-metrics dt{font-size:.8125rem;color:var(--muted)}
+.editorial-metrics dd{font-size:2rem;font-weight:600;color:var(--ink);margin:4px 0 0;line-height:1.4}
+.editorial-metrics dd span{font-size:.8125rem;font-weight:400;color:var(--muted);margin-left:5px}
+.editorial-claims{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.editorial-claims h3{font-size:1rem;color:#4d7555;margin-bottom:10px}
+.editorial-claims ul{list-style:none;padding:0;margin:0}
+.editorial-claims li+li{margin-top:12px}
+.editorial-app .report-copy{max-width:76ch;line-height:1.9;white-space:pre-wrap}
+.editorial-app .period-report{display:grid;gap:14px;background:transparent;border-radius:0}
+.editorial-app .period-report .section-heading h2{margin-bottom:0}
+.editorial-app .period-report .report-actions{margin-top:0}
+.editorial-app .period-report h3{font-size:1rem;margin:12px 0}
+.editorial-app .period-report ul{padding-left:20px}
+.editorial-app .editorial-aside{padding-top:24px;border-top:1px solid var(--field)}
+.editorial-app .water-period-card{background:transparent;border:0;border-radius:0;padding:0}
+.editorial-app .water-period-card .report-metrics{gap:0 18px}
+.editorial-app .water-period-card .report-metrics>div{background:transparent;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:16px 0}
+.editorial-app .water-period-card .report-metrics dd{font-size:1.5rem}
+.editorial-app .water-period-card p{font-size:.8125rem;line-height:1.7}
+.editorial-app .editorial-feedback>h2{margin-bottom:12px}
+.editorial-feedback textarea{background:var(--surface);margin-top:8px}
+.editorial-feedback>label{display:block;margin-top:16px}
+.editorial-feedback .confirmation{margin-top:16px}
+.editorial-supporting .mn-disclosure+.mn-disclosure{margin-top:0}
+.diary-goals-page .goal-reference-bar{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-bottom:8px}
+.diary-goals-page .goal-reference-bar .diary-date{margin:0}
+.diary-goals-page .goals-layout{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:48px}
+.diary-goals-page .goal-list-card{display:grid;grid-template-columns:40px minmax(0,1fr);gap:16px;border:0;border-bottom:1px solid var(--border);border-radius:0;background:transparent;padding:24px 0;margin:0}
+.goal-type-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:var(--soft);color:var(--accent)}
+.goal-type-icon.is-water{background:var(--water);color:var(--water-ink)}
+.goal-row-content{min-width:0}
+.diary-goals-page .goal-list-card h2{font-size:1.125rem}
+.diary-goals-page .goal-list-card .section-heading{align-items:flex-start;gap:12px;margin-bottom:8px}
+.diary-goals-page .goal-list-card .pill{flex-shrink:0;background:#f0e8f4;color:#735b85}
+.diary-goals-page .goal-row-criteria{font-size:.875rem;color:var(--body);margin-bottom:10px}
+.diary-goals-page .goal-row-totals{font-size:.8125rem;color:var(--muted);margin-bottom:10px}
+.diary-goals-page .goal-list-card button{margin-top:12px;font-size:.8125rem}
+.goal-privacy-state{display:inline-flex;gap:6px;align-items:center;font-size:.8125rem;color:#665548;background:#f1eae3;padding:3px 8px;border-radius:6px;margin-top:8px}
+.diary-goals-page .goal-detail{background:transparent;padding:0;border:0;border-radius:0}
+.diary-goals-page .goal-detail>.section-heading{padding-bottom:24px;border-bottom:1px solid var(--border)}
+.diary-goals-page .goal-detail>.section-heading h2{font-size:1.5rem}
+.diary-goals-page .goal-settings{padding-block:24px;border-top:1px solid var(--border)}
+.goal-evaluation-result{padding:20px 0;border-bottom:1px solid var(--border)}
+.goal-evaluation-result .goal-assessment-badge{margin-top:12px}
+.goal-criterion-block,.goal-evidence-block,.goal-manual-editor{padding:24px 0;border-bottom:1px solid var(--border)}
+.goal-criterion-block>p,.goal-evidence-block>p{margin-top:12px;font-size:.875rem}
+.diary-goals-page .goal-manual-editor h3{font-size:1.125rem;margin-bottom:16px}
+.diary-goals-page .goal-manual-editor>label{display:block;margin-top:16px}
+.diary-goals-page .goal-manual-editor>select{margin-top:8px}
+.diary-goals-page .goal-record-actions{margin-top:16px}
+.diary-goals-page .goal-meal{border-bottom:1px solid var(--border);padding:16px 0}
+.diary-goals-page .goal-meal label{align-items:flex-start}
+.diary-goals-page .goal-meal input{margin-top:6px}
+.diary-goals-page .goal-insights,.diary-goals-page .goal-matrix-panel{padding-top:24px;margin-top:24px;background:transparent;border-radius:0}
+.diary-goals-page .goal-primary>.panel{background:transparent}
+.diary-goals-page .water-period-card{background:#edf5f8;padding:24px;border:0;border-radius:16px}
+.hydration-heading{display:flex;gap:10px;align-items:center}
+.hydration-heading>svg{color:var(--water-ink)}
+.hydration-total{padding:20px;background:#dceef4;border-radius:16px;min-width:0}
+.hydration-total-label{font-size:.8125rem;color:#2e6a7b}
+.diary-app .hydration-total-value{font-size:2rem;font-weight:600;color:#342d27;line-height:1.4;margin-top:6px}
+.hydration-total-value>span{font-size:.875rem;font-weight:400;margin-left:5px;color:#514046}
+.hydration-total progress{width:100%;height:7px;display:block;accent-color:#2e6a7b;margin-top:14px;border:0}
+.hydration-total progress::-webkit-progress-bar{background:#b7d5de;border-radius:7px}
+.hydration-total progress::-webkit-progress-value{background:#2e6a7b;border-radius:7px}
+.hydration-total progress::-moz-progress-bar{background:#2e6a7b}
+.diary-app .water-card .hydration-total p{font-size:.8125rem}
+.diary-app .water-card .hydration-total .hydration-total-value{font-size:2rem}
+.diary-app .water-card .report-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.diary-app .water-card .report-metrics>div{padding:12px 0;background:transparent;border-radius:0;border-bottom:1px solid var(--border)}
+.diary-app .water-card .report-metrics dd,.diary-app .water-card .report-metrics>div:nth-child(3) dd{font-size:1.125rem;overflow-wrap:anywhere}
+.diary-app .water-records .water-row{border-bottom:1px solid var(--border)}
+.diary-app .water-period-card .report-metrics dd{font-size:1.5rem;overflow-wrap:anywhere}
+@media(max-width:1023px){.editorial-layout,.diary-goals-page .goals-layout{gap:28px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.editorial-claims{grid-template-columns:1fr;gap:24px}.editorial-heading{align-items:flex-start}}
+@media(max-width:767px){
+ .editorial-heading{padding-top:28px;flex-direction:column;align-items:stretch;gap:20px}
+ .editorial-app .editorial-heading h1{font-size:1.75rem}
+ .editorial-tabs{align-self:flex-start}
+ .editorial-period{justify-content:space-between;flex-wrap:nowrap;gap:4px;padding:8px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);border-radius:0}
+ .editorial-period-field{flex:1;justify-content:center;gap:6px}
+ .editorial-period-field>span{width:100%;text-align:center;font-size:.75rem}
+ .editorial-period-field label{font-size:.75rem}
+ .editorial-app .editorial-period-field input{max-width:148px}
+ .editorial-layout,.diary-goals-page .goals-layout{grid-template-columns:minmax(0,1fr);gap:28px}
+ .editorial-lead{padding:20px 0 28px}
+ .editorial-app .editorial-lead h2{font-size:1.25rem}
+ .editorial-app .editorial-lead-copy{font-size:1rem}
+ .editorial-section{padding:24px 0}
+ .editorial-metrics{gap:0 20px}
+ .editorial-metrics dd{font-size:1.75rem}
+ .editorial-app .editorial-aside{padding-top:24px}
+ .diary-goals-page .goal-reference-bar{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+ .diary-goals-page .goal-reference-bar>.diary-date{width:100%}
+ .diary-goals-page .goal-list-card{grid-template-columns:34px minmax(0,1fr);gap:12px;padding-block:20px}
+ .goal-type-icon{width:34px;height:34px}
+ .diary-goals-page .goal-list-card h2{font-size:1rem}
+ .diary-goals-page .goal-detail>.section-heading h2{font-size:1.25rem}
+ .diary-goals-page .goal-row-criteria{font-size:.8125rem}
+ .diary-goals-page .water-period-card{padding:20px}
+ .diary-app .feedback-message{padding:18px 16px}
+ .diary-app .water-card .report-metrics{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){.diary-app .mn-disclosure-state svg{transition:none}}
+
+.editorial-metrics dd{overflow-wrap:anywhere}
+.diary-app .goal-privacy-state{display:flex;width:fit-content;margin-bottom:4px}
+@media(max-width:767px){.editorial-app .editorial-period{background:var(--alt)}}

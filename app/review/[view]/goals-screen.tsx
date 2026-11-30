@@ -1,8 +1,10 @@
 'use client';
 
+import { Disclosure } from '../disclosure';
 import { useEffect, useState } from 'react';
 import { goalStates, type Goal, type ReportView } from '../../../lib/report-contracts';
-import { isDate } from '../../../lib/date';
+import { DiaryDateNavigator,DiaryIcon } from '../diary-ui';
+import { FeedbackMessage } from '../feedback-message';
 import { hydrationGoalId, waterTargets } from '../../../lib/water-config';
 import { GoalMealIndicators, GoalAssessmentMatrix, GoalFeedbackReferences } from './goal-evaluation-dashboard';
 import { periodKey, type PeriodType } from '../../../lib/period';
@@ -51,14 +53,21 @@ function GoalCard({goal,today,initialDay,onSaved,progress,onProgressSaved}:{goal
     finally {setPending(false);}
   }
 
-  const latestOpinion = goal.history.findLast(event=>event.opinion)?.opinion;
+  const latestOpinionEvent=goal.history.findLast(event=>event.opinion);
+  const latestOpinion=latestOpinionEvent?.opinion;
+  const opinionContent = (<section className="goal-settings"><h3>목표 강사 의견</h3>
+    <form onSubmit={event=>{event.preventDefault();void saveOpinion();}}>
+      <label htmlFor={'opinion-'+goal.id}>강사 의견</label>
+      {latestOpinion&&<FeedbackMessage text={latestOpinion} writtenAt={latestOpinionEvent?.at} label="목표 강사 의견 · 저장된 원문"/>}
+      <textarea id={'opinion-'+goal.id} value={opinion} maxLength={1200} disabled={pending} onChange={e=>setOpinion(e.target.value)}/>
+      <button className="save" disabled={pending || !opinion.trim()}>강사 의견 저장</button>
+    </form>
+    </section>);
   return <article className="panel goal-detail">
     <div className="section-heading"><h2>{goal.title}</h2><span className="pill">{goal.status}</span></div>
 
-    <GoalProgressCard goal={goal} today={today} initialDay={initialDay} summary={progress.items?.find(item=>item.goalId===goal.id)?.summary} summaryError={progress.error} onSaved={onProgressSaved}/>
-    <details className="goal-settings">
-    <summary>목표 관리</summary>
-    <p>{goal.kind} · {goal.criteria}</p>
+    <GoalProgressCard goal={goal} today={today} initialDay={initialDay} summary={progress.items?.find(item=>item.goalId===goal.id)?.summary} summaryError={progress.error} onSaved={onProgressSaved} opinionSlot={opinionContent}/>
+    <Disclosure className="goal-settings" title={<>목표 관리</>}>
     {goal.source && <p className="report-copy">최초 근거 · {goal.source}</p>}
     {goal.evaluation && <p className="report-copy">{goal.evaluation}</p>}
     {goal.status !== '종료' && <form onSubmit={event=>{event.preventDefault();void save();}}>
@@ -74,22 +83,14 @@ function GoalCard({goal,today,initialDay,onSaved,progress,onProgressSaved}:{goal
       </div>}
       <button className="save" disabled={pending}>목표 업데이트</button>
     </form>}
-    </details>
-    <section className="goal-settings"><h3>목표 강사 의견</h3>
-    <form onSubmit={event=>{event.preventDefault();void saveOpinion();}}>
-      <label htmlFor={'opinion-'+goal.id}>강사 의견</label>
-      {latestOpinion && <p className="report-copy">{latestOpinion}</p>}
-      <textarea id={'opinion-'+goal.id} value={opinion} maxLength={1200} disabled={pending} onChange={e=>setOpinion(e.target.value)}/>
-      <button className="save" disabled={pending || !opinion.trim()}>강사 의견 저장</button>
-    </form>
-    </section>
-    {goal.history.length > 0 && <details><summary>변경 이력</summary>
+    </Disclosure>
+    {goal.history.length > 0 && <Disclosure  title={<>변경 이력</>}>
       <ul>{goal.history.map((event,index)=><li key={index}>{event.at.slice(0,10)} · {event.status}
         {event.evaluation && <p className="report-copy">{event.evaluation}</p>}
         {event.opinion && <p className="report-copy">강사 의견 · {event.opinion}</p>}
         {event.reportId && <a href={'https://www.notion.so/'+event.reportId.replaceAll('-','')}>근거 리포트</a>}
       </li>)}</ul>
-    </details>}
+    </Disclosure>}
     {notice && <p role="status" className="success">{notice}</p>}
     {error && <p role="alert" className="error">{error}</p>}
   </article>;
@@ -146,11 +147,8 @@ export function GoalsScreen({today}:{today:string}) {
         <option value="week">주간</option><option value="month">월간</option><option value="quarter">3개월</option>
       </select>
     </div>
-    <div className="goal-list-filter"><label htmlFor="goal-reference-date">기준 날짜</label>
-      <input id="goal-reference-date" type="date" min="1901-01-01" max={today} value={reference}
-        onChange={event=>{if(isDate(event.target.value) && event.target.value<=today) setReference(event.target.value);}}/>
-      <button onClick={()=>{setDashboardRetry(value=>value+1);setRefresh(value=>value+1);}}>현황 새로고침</button>
-    </div>
+    <div className="goal-reference-bar"><DiaryDateNavigator date={reference} minDate="1901-01-01" maxDate={today} inputId="goal-reference-date" onChange={setReference}/><button onClick={()=>{setDashboardRetry(value=>value+1);setRefresh(value=>value+1);}}>현황 새로고침</button></div>
+    {dashboard?.data&&<p className="diary-small">현재 조회 기간 {dashboard.data.start} ~ {dashboard.data.end}</p>}
     {!dashboard && <p className="panel skeleton" role="status">개선 목표 현황을 불러오는 중입니다.</p>}
     {dashboard?.error && <section className="panel">
       <p className="error" role="alert">{dashboard.error}</p>
@@ -167,21 +165,26 @@ export function GoalsScreen({today}:{today:string}) {
     {visible.map(goal=>{
       const entry=dashboard?.data?.entries.find(item=>item.goalId===goal.id);
       const stats=entry?.totals;
-      return <article key={goal.id} className="panel goal-list-card">
-        <div className="section-heading"><h2>{goal.title}</h2><span className="pill">{goal.status}</span></div>
-        {entry && stats && <>
-          <p>선택 기간 · 평가 {stats.evaluated}건 · 달성률 {stats.rate === null ? '—' : stats.rate+'%'} · 달성 {stats.achieved} · 부분달성 {stats.partial} · 미달성 {stats.missed} · 판단불가 {stats.unknown}</p>
-          <RecentGoalAssessment assessment={entry.latest}/>
-        </>}
-        <button className="outline-action" onClick={()=>{setInitialDay(reference);setSelected(goal.id);}} aria-label={goal.title+' 달성 기록 관리'}>실천 기록 보기</button>
+      const privateDay=entry?.hiddenDays?.includes(reference);
+      const icon=goal.id===hydrationGoalId?'water':goal.kind==='식사 시간'?'clock':goal.kind==='음식 구성'?'leaf':goal.kind==='식사 습관'?'heart':'goal';
+      return <article key={goal.id} className="goal-list-card">
+        <span className={'goal-type-icon'+(goal.id===hydrationGoalId?' is-water':'')}><DiaryIcon name={icon}/></span>
+        <div className="goal-row-content">
+          <div className="section-heading"><h2>{goal.title}</h2><span className="pill">{goal.status}</span></div>
+          <p className="goal-row-criteria">{goal.criteria||'등록된 실천 기준이 없습니다.'}</p>
+          {stats&&<p className="goal-row-totals">공개 평가 · 달성 {stats.achieved} · 부분달성 {stats.partial} · 미달성 {stats.missed} · 판단불가 {stats.unknown}</p>}
+          {entry&&(privateDay&&!entry.latest?<p className="diary-small">공개 가능한 최근 평가가 없습니다.</p>:<RecentGoalAssessment assessment={entry.latest}/>)}
+          {privateDay&&<p className="goal-privacy-state">선택 날짜 · 근거 비공개</p>}
+          <button className="outline-action" onClick={()=>{setInitialDay(reference);setSelected(goal.id);}} aria-label={goal.title+' 달성 기록 관리'}>실천 기록 보기</button>
+        </div>
       </article>;
     })}
     {dashboard?.data && <>
       <GoalAssessmentMatrix data={dashboard.data} goals={visible} onOpen={(goalId,day)=>{setInitialDay(day);setSelected(goalId);}}/>
-      <details className="panel period-disclosure goal-insights"><summary>현황과 추가 집계</summary><div className="period-stack">
+      <Disclosure className="panel period-disclosure goal-insights" title={<>현황과 추가 집계</>}><div className="period-stack">
         <GoalDashboardSummary data={dashboard.data}/><GoalMealIndicators data={dashboard.data}/>
         <GoalDashboardTrends data={dashboard.data}/><GoalFeedbackReferences data={dashboard.data}/>
-      </div></details>
+      </div></Disclosure>
     </>}
     </section><aside className="period-aside"><WaterPeriodCard range={range} reference={reference} refreshKey={dashboardRetry+progressVersion}/></aside></div>
   </div>;

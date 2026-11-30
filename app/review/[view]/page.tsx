@@ -2,9 +2,9 @@ import { authenticate, publicOrigin } from '../../../lib/auth';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { todayKst } from '../../../lib/date';
-import { periodKey } from '../../../lib/period';
+import { periodFor,periodKey } from '../../../lib/period';
 import { isPublicHost } from '../../../lib/public-host';
-import { ReviewNav } from '../review-nav';
+import { DiaryNav } from '../diary-ui';
 import { ReviewHeader } from '../review-header';
 import { SignOutButton } from '../sign-out-button';
 import { PeriodScreen } from './period-screen';
@@ -13,7 +13,7 @@ import { ReviewScreen } from '../review-screen';
 import { isDate } from '../../../lib/date';
 
 export const dynamic = 'force-dynamic';
-export default async function Page({params,searchParams}:{params:Promise<{view:string}>;searchParams:Promise<{date?:string}>}) {
+export default async function Page({params,searchParams}:{params:Promise<{view:string}>;searchParams:Promise<{date?:string;key?:string}>}) {
   const {view} = await params;
   if (view !== 'home' && view !== 'weekly' && view !== 'monthly' && view !== 'goals') notFound();
   const requestHeaders = await headers();
@@ -28,11 +28,13 @@ export default async function Page({params,searchParams}:{params:Promise<{view:s
     const {date}=await searchParams;
     return <ReviewScreen initialScreen="home" initialDate={date&&isDate(date)&&date!=='9999-12-31'?date:today} publicAccess/>;
   }
-  return <main className="review-page">
-    <ReviewHeader><SignOutButton/></ReviewHeader>
-    <ReviewNav active={view}/>
-    <div className="page-heading"><div><h1>{view === 'goals' ? '개선 목표' : view === 'weekly' ? '주간 식단 리뷰' : '월간 식단 리뷰'}</h1>
-    <p>{view === 'goals' ? '목표를 먼저 확인하고 필요한 통계를 펼쳐보세요.' : '기록 현황, 저장 분석, 강사 의견을 차례로 확인하세요.'}</p></div></div>
-    {view === 'goals' ? <GoalsScreen today={today}/> : <PeriodScreen type={view} initialKey={periodKey(view,today)}/>}
+  const query=await searchParams;
+  let initialKey=view==='goals'?'':periodKey(view,today);
+  if(view!=='goals'&&query.key){try{initialKey=periodFor(view,query.key).key;}catch{ /* Preserve the existing current-period fallback. */ }}
+  return <main className={view==='goals'?'diary-app diary-goals-page':'diary-app editorial-app'}>
+    <div className="diary-shell-header"><ReviewHeader brandHref="/review/home"><SignOutButton/></ReviewHeader>
+    <DiaryNav active={view==='goals'?'goals':'analysis'} date={today}/></div>
+    {view==='goals'&&<div className="diary-page-heading"><div><p className="diary-eyebrow">Little steps, every day</p><h1>개선 목표</h1><p className="diary-muted">실천의 결과와 근거를 한곳에서 돌아보세요.</p></div></div>}
+    {view === 'goals' ? <GoalsScreen today={today}/> : <PeriodScreen type={view} initialKey={initialKey}/>}
   </main>;
 }
