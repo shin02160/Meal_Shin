@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation';
 import { todayKst } from '../../../lib/date';
 import { periodFor,periodKey } from '../../../lib/period';
 import { isPublicHost } from '../../../lib/public-host';
+import { DiaryShell } from '../diary-shell';
 import { DiaryNav } from '../diary-ui';
 import { ReviewHeader } from '../review-header';
 import { SignOutButton } from '../sign-out-button';
@@ -31,10 +32,10 @@ export default async function Page({params,searchParams}:{params:Promise<{view:s
   const query=await searchParams;
   let initialKey=view==='goals'?'':periodKey(view,today);
   if(view!=='goals'&&query.key){try{initialKey=periodFor(view,query.key).key;}catch{ /* Preserve the existing current-period fallback. */ }}
-  return <main className={view==='goals'?'diary-app diary-goals-page':'diary-app editorial-app'}>
-    <div className="diary-shell-header"><ReviewHeader brandHref="/review/home"><SignOutButton/></ReviewHeader>
-    <DiaryNav active={view==='goals'?'goals':'analysis'} date={today}/></div>
+  return <DiaryShell className={view==='goals'?'diary-app diary-goals-page':'diary-app editorial-app'}
+    header={<ReviewHeader brandHref="/review/home"><SignOutButton/></ReviewHeader>}
+    navigation={<DiaryNav active={view==='goals'?'goals':'analysis'} date={today}/>}>
     {view==='goals'&&<div className="diary-page-heading"><div><p className="diary-eyebrow">Little steps, every day</p><h1>개선 목표</h1><p className="diary-muted">실천의 결과와 근거를 한곳에서 돌아보세요.</p></div></div>}
     {view === 'goals' ? <GoalsScreen today={today}/> : <PeriodScreen type={view} initialKey={initialKey}/>}
-  </main>;
+  </DiaryShell>;
 }

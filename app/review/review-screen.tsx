@@ -1,4 +1,5 @@
 'use client';
+import { DiaryShell } from './diary-shell';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { DiaryDateNavigator,DiaryNav } from './diary-ui';
@@ -178,9 +179,9 @@ export function ReviewScreen({initialDate,publicAccess,nextView,initialScreen='r
     }
   }
 
-  return <main className={phase === 'denied' ? 'login-page' : 'diary-app '+(initialMealId?'diary-detail-page':initialScreen==='home'?'diary-home-page':'diary-records-page')}>
-    <div className="diary-shell-header"><ReviewHeader brandHref="/review/home">{phase === 'ready' && <button className="quiet" disabled={saving || loggingOut} onClick={logout}>{loggingOut ? '종료 중…' : '접속 종료'}</button>}</ReviewHeader>
-    {publicAccess && phase !== 'denied' && <DiaryNav active={initialScreen} date={date}/>}</div>
+  return <DiaryShell className={phase === 'denied' ? 'login-page' : 'diary-app '+(initialMealId?'diary-detail-page':initialScreen==='home'?'diary-home-page':'diary-records-page')}
+    header={<ReviewHeader brandHref="/review/home">{phase === 'ready' && <button className="quiet" disabled={saving || loggingOut} onClick={logout}>{loggingOut ? '종료 중…' : '접속 종료'}</button>}</ReviewHeader>}
+    navigation={publicAccess && phase !== 'denied' && <DiaryNav active={initialScreen} date={date}/>}>
     {phase === 'denied' && publicAccess ? <div className="login-layout">
       <section className="login-intro"><h1>오늘의 기록을<br/>함께 돌아보세요.</h1><p>식단과 수분 기록, 하루 총평을 한곳에서 확인합니다.</p><div className="login-topics"><span>식단</span><span>수분</span><span>개선 목표</span></div></section>
       <form className="panel site-login" onSubmit={login}>
@@ -236,5 +237,5 @@ export function ReviewScreen({initialDate,publicAccess,nextView,initialScreen='r
           </aside>
         </div>}
       </>}
-  </main>;
+  </DiaryShell>;
 }
