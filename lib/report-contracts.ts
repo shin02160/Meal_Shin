@@ -23,4 +23,6 @@ export type Goal = {
   evaluation:string; evaluatedAt:string; history:GoalEvent[]; diagnostics?:string[];
 };
 export type GoalEvent = {revision?:string; legacy?:true; opinion?:string; at:string; status:string; approved:boolean; evaluation:string; reportId:string; actor:'anonymous'};
-export type ReportView = {restrictedReport?:{version:number;state:ReportState};period:Period; stats:PeriodInput['stats']; current:ReportVersion|null; final:ReportVersion|null; analysis:ReportVersion|null; needsReview:boolean; currentStale:boolean; historyId?:string; daily:PeriodInput['daily']};
+export type ReportValidation = 'unverified'|'matched'|'changed'|'unavailable';
+export type SavedAnalysis = {version:number;state:ReportState;access:'visible'|'protected';validation:ReportValidation};
+export type ReportView = {reportExists:boolean;savedAnalysis:SavedAnalysis|null;validation:ReportValidation|null;restrictedReport?:{version:number;state:ReportState};period:Period; stats:PeriodInput['stats']; current:ReportVersion|null; final:ReportVersion|null; analysis:ReportVersion|null; needsReview:boolean; currentStale:boolean; historyId?:string; daily:PeriodInput['daily']};

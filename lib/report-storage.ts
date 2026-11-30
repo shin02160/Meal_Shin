@@ -108,7 +108,7 @@ function metadata(content:ReportContent) {
 export async function decodeReport(page: Page):Promise<ReportVersion> {
   const stored = property(page,'AI 분석 초안');
   const evidence = property(page,'분석 근거');
-  if (stored.trim() && stored !== bodyMarker && !/^[\s]*[{[]/.test(stored) &&
+  if (stored !== bodyMarker && !/^[\s]*[{[]/.test(stored) &&
       !/^[\s]*[{[]/.test(evidence)) {
     const period = periodFor(page.properties['분석 단위']?.select?.name === '주간' ? 'weekly' : 'monthly',property(page,'기간 키'));
     const {stats} = await collectPeriod(period);
@@ -118,14 +118,14 @@ export async function decodeReport(page: Page):Promise<ReportVersion> {
     return {
       id:page.id,version,state:state as ReportVersion['state'],revision:page.last_edited_time ?? '',
       createdAt:page.properties['생성 일시']?.date?.start ?? '',confirmedAt:page.properties['확정 일시']?.date?.start,
-      feedback:property(page,'최종 종합 총평'),draft:{
+      feedback:property(page,'최종 종합 총평'),draft:stored.trim() ? {
         summary:{text:stored,evidence:[]},observations:[],
         strengths:property(page,'긍정적 변화') ? [{text:property(page,'긍정적 변화'),evidence:[]}] : [],
         interpretations:[],
         improvements:property(page,'개선 필요사항') ? [{text:property(page,'개선 필요사항'),evidence:[]}] : [],
         goalAssessments:[],proposedGoals:[],limitations:[],
-      },
-      sources:[],fingerprint:'',model:property(page,'AI 모델 정보'),stats,weeklyRefs:[],actor:'anonymous',
+      } : null,
+      sources:[],fingerprint:property(page,'데이터 지문'),model:property(page,'AI 모델 정보'),stats,weeklyRefs:[],actor:'anonymous',
       imported:{evidence},
     };
   }

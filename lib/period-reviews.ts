@@ -7,7 +7,7 @@ import { readReportBody } from './report-body';
 import { NotionError, mealSource, queryNotion } from './notion';
 import { kstDate, periodFor, type Period } from './period';
 import { generateDraft } from './report-ai';
-import { goalStates, type Goal, type ReportVersion } from './report-contracts';
+import { goalStates, type Goal, type ReportVersion, type ReportValidation } from './report-contracts';
 import { createGoal, getGoal, getReport, listGoals, race, updateGoal, updateReport, versions, withReportLock, writeDraft } from './report-storage';
 
 function scope(period: Period) { return period.type + ':' + period.key; }
@@ -51,21 +51,34 @@ export async function readPeriod(period: Period) {
   const [showCurrent,showFinal] = await Promise.all([
     current && visible(current,period,input), final && visible(final,period,input),
   ]);
+  const candidates = rows.filter(row=>row.draft || row.imported);
+  const access = new Map<string,boolean>();
+  if (current) access.set(current.id,!!showCurrent);
+  if (final) access.set(final.id,!!showFinal);
   let analysis:ReportVersion|null = null;
-  for (const row of rows) {
-    if (!row.draft) continue;
-    if (row === current ? showCurrent : row === final ? showFinal : await visible(row,period,input)) {
-      analysis = row;
-      break;
-    }
+  for (const row of candidates) {
+    if (!access.has(row.id)) access.set(row.id,await visible(row,period,input));
+    if (access.get(row.id)) {analysis=row;break;}
   }
+  const saved = candidates[0];
+  const validationFor = (row:ReportVersion|undefined):ReportValidation|null => {
+    if (!row) return null;
+    if (!row.fingerprint.trim()) return 'unverified';
+    // Shared-only input cannot prove a content change for inaccessible source records.
+    if (!access.get(row.id)) return 'unavailable';
+    return row.fingerprint===input.fingerprint ? 'matched' : 'changed';
+  };
+  // Read opaque legacy page bodies only after source sharing has been verified.
   if (analysis?.imported) analysis.imported.body = await readReportBody(analysis.id);
   return {period,stats:input.stats,daily:input.daily,analysis,historyId:final?.id,
+    reportExists:rows.length>0,
+    savedAnalysis:saved ? {version:saved.version,state:saved.state,access:access.get(saved.id) ? 'visible' as const : 'protected' as const,validation:validationFor(saved)!} : null,
+    validation:validationFor(saved ?? current),
     restrictedReport:current && !showCurrent ? {version:current.version,state:current.state} : undefined,
-    needsReview:!!(current && !showCurrent || final && !showFinal) || [current,final,analysis].some(row => row && !!row.fingerprint && row.fingerprint !== input.fingerprint),
-    currentStale:!!current?.fingerprint && current.fingerprint !== input.fingerprint,
-    current:showCurrent ? current : null,
-    final:showFinal ? final : null,
+    needsReview:[current,final,analysis].some(row=>row && validationFor(row)==='changed'),
+    currentStale:validationFor(current)==='changed',
+    current:current && showCurrent ? current : null,
+    final:final && showFinal ? final : null,
     latestVersion:current?.version ?? 0,
   };
 }

@@ -10,7 +10,7 @@ const goals=Array.from({length:6},(_,i)=>({id:'sample-'+i,key:'SAMPLE-'+i,title:
 const stats={mealCount:27,recordedDays:7,reviewCount:6,starts:{},durations:{count:20,min:14,max:30,average:20},weeks:[],limitations:['샘플 데이터입니다.']};
 const draft={summary:{text:'샘플 주간 분석 본문',evidence:[]},observations:[],strengths:[],interpretations:[],improvements:[],goalAssessments:[],proposedGoals:[],limitations:[]};
 const report={id:'sample-report',version:1,state:'AI 초안',revision:'sample',createdAt:'',feedback:'',draft,stats,sources:[],fingerprint:'',model:'sample',actor:'anonymous',weeklyRefs:[]};
-const view={period:{type:'weekly',key:'2026-W48',start:'2026-11-23',end:'2026-11-29',until:'2026-11-30'},stats,current:report,analysis:report,final:null,needsReview:false,currentStale:false,latestVersion:1,daily:[]};
+const view={period:{type:'weekly',key:'2026-W48',start:'2026-11-23',end:'2026-11-29',until:'2026-11-30'},stats,current:report,analysis:report,final:null,reportExists:true,savedAnalysis:{version:1,state:'AI 초안',access:'visible',validation:'unverified'},validation:'unverified',needsReview:false,currentStale:false,latestVersion:1,daily:[]};
 const css=(await Promise.all(['app/styles.css','app/review/diary.css','app/review/phase2.css'].map(p=>readFile(p,'utf8')))).join('\n');
 const browser=await chromium.launch({headless:true,executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
 const results=[];

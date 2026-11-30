@@ -7,6 +7,7 @@ import { isDate, shiftDate } from '../../../lib/date';
 import { periodFor, periodKey, type PeriodType } from '../../../lib/period';
 import type { Claim, ReportVersion, ReportView } from '../../../lib/report-contracts';
 import { call, errorText } from './api';
+import { ReportAvailability,ReportValidationNotice } from './analysis-status';
 import { ReportBody } from './report-body';
 import { WaterPeriodCard } from '../water-period-card';
 import { Disclosure } from '../disclosure';
@@ -49,7 +50,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
   const analysis = active?.analysis;
   const draft = analysis?.draft;
   const edit = current && !current.imported && current.state !== '확정' && !active?.currentStale;
-  const create = active && !edit && (!current || manual);
+  const create = active && !active.restrictedReport && !edit && (!current || manual);
   const sourceId = current?.id ?? active?.historyId;
 
   useEffect(() => {
@@ -89,8 +90,8 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
         const row = await call<ReportVersion>('reports','POST',{
           type,key,feedback,expectedVersion:active.latestVersion,
         });
-        setView({...active,current:row,latestVersion:row.version,currentStale:false});
-        setFeedback(row.feedback); setDirty(false); setManual(false);
+        setView({...active,reportExists:true,validation:'matched',current:row,latestVersion:row.version,currentStale:false});
+        setFeedback(row.feedback); setDirty(false); setManual(false);setRefresh(value=>value+1);
         return;
       }
       if (!current) return;
@@ -98,7 +99,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
         feedback,expectedVersion:current.version,expectedRevision:current.revision,
       });
       setView({...active,current:row,final:confirm ? row : active.final,needsReview:confirm ? false : active.needsReview});
-      setFeedback(row.feedback); setDirty(false); setManual(false); setConfirming(false); setHistory(null);
+      setFeedback(row.feedback); setDirty(false); setManual(false); setConfirming(false); setHistory(null);setRefresh(value=>value+1);
     },confirm ? '총평을 확정했습니다.' : '검토 내용을 저장했습니다.');
   }
 
@@ -130,9 +131,9 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
           {analysis?.createdAt&&<time dateTime={analysis.createdAt}>{new Date(analysis.createdAt).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'})} 저장</time>}
         </div>
         <h2 id="analysis-summary-heading">이번 {type==='weekly'?'주':'달'}의 식탁을 돌아보며</h2>
-        {draft?<p className="report-copy editorial-lead-copy">{draft.summary.text}</p>:<p className="diary-muted">저장된 AI 분석이 없습니다.</p>}
-        {active.restrictedReport&&<p role="status">저장된 보고서 v{active.restrictedReport.version} · {active.restrictedReport.state}. 근거의 공유 범위를 확인할 수 없어 본문을 보호했습니다. 원본 관리자에게 확인해 주세요.</p>}
-        {active.needsReview&&<p role="status" className="error">원본 기록이 변경되어 재검토가 필요합니다.</p>}
+        {draft&&<p className="report-copy editorial-lead-copy">{draft.summary.text}</p>}
+        <ReportAvailability view={active}/>
+        <ReportValidationNotice validation={active.validation} needsReview={active.needsReview}/>
       </section>
       <section className="editorial-section editorial-key-metrics" aria-labelledby="period-metrics-heading">
         <p className="editorial-section-number">01 · RECORDS</p><h2 id="period-metrics-heading">기록으로 보는 이번 기간</h2>
@@ -161,9 +162,8 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
       <section className="editorial-section period-report" aria-label="저장된 분석 원문">
         <div className="section-heading"><h2>기간 리포트</h2>{current&&<span className="pill">v{current.version} {current.state}</span>}</div>
         <div className="report-actions"><button disabled={pending||confirming} onClick={()=>{if(!dirty||window.confirm('저장하지 않은 수정 내용을 버리시겠어요?')){setView(null);setRefresh(refresh+1);setHistory(null);}}}>새로고침</button></div>
-        {!draft&&<p>저장된 AI 분석이 없습니다.</p>}
-        {analysis && draft && <Disclosure className="period-disclosure" defaultOpen title={<>저장된 AI 분석</>}>
-          <Claims label="AI 요약" claims={[draft.summary]} row={analysis}/>
+        {analysis && <Disclosure className="period-disclosure" defaultOpen title={<>저장된 AI 분석</>}>
+          {draft&&<><Claims label="AI 요약" claims={[draft.summary]} row={analysis}/>
           {(draft.observations.length > 0 || draft.strengths.length > 0 || draft.interpretations.length > 0 ||
             draft.improvements.length > 0 || (!analysis.imported && draft.proposedGoals.length > 0) || draft.limitations.length > 0) &&
           <Disclosure className="period-disclosure report-summary-items" title={<>추가 요약</>}>
@@ -174,6 +174,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
             {!analysis.imported && <Claims label="추가 목표 제안" claims={draft.proposedGoals} row={analysis}/>}
             {draft.limitations.map(item=><p key={item}>{item}</p>)}
           </Disclosure>}
+          </>}
           {analysis.imported?.body && analysis.imported.body.length > 0 && <ReportBody blocks={analysis.imported.body}/>}
 
         </Disclosure>}

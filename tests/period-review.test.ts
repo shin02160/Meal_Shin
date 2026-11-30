@@ -479,7 +479,9 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
   assert.equal(updatedStandalone.history.at(-1)?.opinion,'단독 목표에 남긴 의견');
   const later = await (await api('reports?type=weekly&key=2026-W48')).json();
   assert.equal(later.current,null);
-  assert.equal(later.needsReview,true);
+  assert.equal(later.needsReview,false);
+  assert.equal(later.validation,'unavailable');
+  assert.equal(later.savedAnalysis.access,'protected');
   assert.equal((await api('reports/generate','POST',{type:'weekly',key},origin,'https://foreign.test')).status,403);
 
   const beforeManual = calls;
