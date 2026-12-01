@@ -7,7 +7,7 @@ type Photo = {type: string; file?: {url: string}};
 export type Property = {
   id?: string; type?: string; title?: RichText[]; rich_text?: RichText[];
   date?: {start: string} | null; select?: {name: string} | null;
-  checkbox?: boolean; files?: Photo[]; number?: number | null; relation?: {id:string}[]; has_more?:boolean;
+  checkbox?: boolean; files?: Photo[]; number?: number | null; relation?: {id:string}[]; has_more?:boolean; multi_select?:{name:string}[];
   formula?: {type: string; string?: string | null; number?: number | null};
 };
 export type Page = {id: string; last_edited_time?: string; properties: Record<string, Property>};
@@ -32,12 +32,23 @@ export class NotionError extends HttpError {
 export async function notion<T>(path: string, method = 'GET', data?: unknown): Promise<T> {
   const token = required('NOTION_TOKEN');
   try {
-    const response = await fetch('https://api.notion.com/v1' + path, {
+    let response:Response;
+    const readOnly=method==='GET'||(method==='POST'&&path.startsWith('/data_sources/')&&path.includes('/query'));
+    for(let attempt=0;;attempt++) {
+    response = await fetch('https://api.notion.com/v1' + path, {
       method,
       headers: {Authorization: 'Bearer ' + token, 'Notion-Version': '2026-03-11', 'Content-Type': 'application/json'},
       body: data === undefined ? undefined : JSON.stringify(data),
       cache: 'no-store', signal: AbortSignal.timeout(7000), redirect: 'error',
     });
+    if(response.status!==429||!readOnly||attempt>=2) break;
+    const retry=response.headers.get('retry-after');
+    const seconds=retry===null?1:Number(retry);
+    const delay=Number.isFinite(seconds)?Math.max(0,seconds*1000):Math.max(0,Date.parse(retry!)-Date.now());
+    if(!Number.isFinite(delay)||delay>10000) throw new NotionError(429);
+    await response.body?.cancel();
+    await new Promise(resolve=>setTimeout(resolve,delay));
+    }
     if (!response.ok) throw new NotionError(response.status);
     return await response.json();
   } catch (error) {
