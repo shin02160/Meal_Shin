@@ -1,3 +1,4 @@
+import {wellnessApi} from '../../../lib/wellness-api';
 import { nutritionApi } from '../../../lib/nutrition-api';
 import { waterApi } from '../../../lib/water-api';
 import { periodApi } from '../../../lib/period-api';
@@ -88,6 +89,7 @@ async function handler(request: Request, context: {params: Promise<{path: string
     }
 
     await authenticate(request);
+    if(publicAccess&&path[0]==='wellness') return await wellnessApi(request,path,()=>readBody(request));
     if (publicAccess && path[0] === 'nutrition') return await nutritionApi(request,path);
     if (publicAccess && path[0] === 'water') return await waterApi(request,path,()=>readBody(request));
     if (publicAccess && (path[0] === 'reports' || path[0] === 'goals')) {

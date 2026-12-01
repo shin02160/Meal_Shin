@@ -7,7 +7,7 @@ import { eatingRhythm, mealNutrition, nutritionSubtotal } from './nutrition';
 export const foodSource=()=>required('NOTION_FOOD_LIBRARY_DATA_SOURCE_ID');
 export const intakeSource=()=>required('NOTION_FOOD_INTAKE_DATA_SOURCE_ID');
 const numbers=Object.fromEntries(nutrientNames.map(name=>[name,'number']));
-export const foodFields={...numbers,'식품명':'title','브랜드':'rich_text','별칭':'rich_text','기준량':'number','기준 단위':'select','기준 설명':'rich_text','정보 출처':'rich_text','정보 정확도':'select','확인일':'date','메모':'rich_text','영양성분표':'files'};
+export const foodFields={...numbers,'식품명':'title','브랜드':'rich_text','별칭':'rich_text','기준량':'number','기준 단위':'select','기준 설명':'rich_text','정보 출처':'rich_text','정보 정확도':'select','확인일':'date','메모':'rich_text','영양성분표':'files','카페인(mg)':'number','카페인 출처':'rich_text','자주 먹는 메뉴':'checkbox'};
 export const intakeFields={...Object.fromEntries(nutrientNames.slice(0,6).map(name=>[name,'number'])),'섭취 항목':'title','관련 식단':'relation','관련 식품':'relation','섭취량':'number','섭취 단위':'select','섭취 정확도':'select','영양 정확도':'select','식품군':'multi_select','산정 근거':'rich_text','원본 키':'rich_text'};
 export async function validateFoodSchema(source:string,fields:Record<string,string>) {
   const schema=await notion<{properties:Record<string,{type:string;relation?:{data_source_id?:string}}>}>('/data_sources/'+encodeURIComponent(source));
@@ -24,7 +24,7 @@ export const numberValue=(page:Page,name:string)=>{
 export const readNutrition=(page:Page)=>Object.fromEntries(nutrientNames.map(name=>[name,numberValue(page,name)])) as Nutrients;
 export function projectFood(page:Page):Food {
   const p=page.properties;
-  return {id:page.id,name:text(p['식품명']?.title),brand:text(p['브랜드']?.rich_text),aliases:text(p['별칭']?.rich_text),basis:numberValue(page,'기준량'),unit:p['기준 단위']?.select?.name??'',description:text(p['기준 설명']?.rich_text),accuracy:p['정보 정확도']?.select?.name??'미확인',source:text(p['정보 출처']?.rich_text),checked:p['확인일']?.date?.start??null,note:text(p['메모']?.rich_text),nutrition:readNutrition(page)};
+  return {favorite:p['자주 먹는 메뉴']?.checkbox===true,caffeine:numberValue(page,'카페인(mg)'),caffeineSource:text(p['카페인 출처']?.rich_text),id:page.id,name:text(p['식품명']?.title),brand:text(p['브랜드']?.rich_text),aliases:text(p['별칭']?.rich_text),basis:numberValue(page,'기준량'),unit:p['기준 단위']?.select?.name??'',description:text(p['기준 설명']?.rich_text),accuracy:p['정보 정확도']?.select?.name??'미확인',source:text(p['정보 출처']?.rich_text),checked:p['확인일']?.date?.start??null,note:text(p['메모']?.rich_text),nutrition:readNutrition(page)};
 }
 export const canonicalId=(id:string)=>id.replaceAll('-','').toLowerCase();
 export function projectIntakes(pages:Page[],allowedIds:string[]):Intake[] {

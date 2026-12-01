@@ -6,7 +6,7 @@ type RichText = {plain_text: string};
 export type Photo = {type: string; name?:string; file?: {url: string}; external?:{url:string}};
 export type Property = {
   id?: string; type?: string; title?: RichText[]; rich_text?: RichText[];
-  date?: {start: string} | null; select?: {name: string} | null;
+  date?: {start: string;end?:string|null} | null; select?: {name: string} | null;
   checkbox?: boolean; files?: Photo[]; number?: number | null; relation?: {id:string}[]; has_more?:boolean; multi_select?:{name:string}[];
   formula?: {type: string; string?: string | null; number?: number | null};
 };
