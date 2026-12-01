@@ -128,7 +128,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
         <p className="editorial-section-number">01 · RECORDS</p><h2 id="period-metrics-heading">이번 기간의 핵심 지표</h2>
         <ReviewMetrics view={active}/>
       </section>
-      <NutritionPanel key={type+key} query={"type="+type+"&key="+key}/><Phase2Panel key={"health"+type+key} query={"type="+type+"&key="+key}/>
+      <NutritionPanel key={type+key} query={"type="+type+"&key="+key}/><Phase2Panel caffeineOnly query={"type="+type+"&key="+key}/><Phase2Panel key={"health"+type+key} query={"type="+type+"&key="+key}/>
       <section id="review-goals" className="editorial-section"><p className="editorial-section-number">02 · PROGRESS</p><h2>목표 기준으로 돌아보기</h2>
         <p className="diary-small">현재 기록에서 계산한 식습관 지표입니다. 장기 목표 평가는 개선 목표 메뉴에서 확인할 수 있습니다.</p>
         <GoalReading view={active}/>

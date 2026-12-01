@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { NutritionPanel } from './nutrition-panel';
+import {SleepPanel} from './sleep-panel';
 import {Phase2Panel} from './phase2-health';
 import { DiaryShell } from './diary-shell';
 import { useRouter } from 'next/navigation';
@@ -236,7 +237,7 @@ export function ReviewScreen({initialDate,publicAccess,nextView,initialScreen='r
             </div>
             {saveError && <p role="alert" className="error">{saveError}</p>}
           </form>
-          <div id="water-records" className="diary-water-section"><WaterCard key={date} date={date}/></div><NutritionPanel query={"date="+date}/><Phase2Panel query={"date="+date} caffeineOnly/>
+          <div id="water-records" className="diary-water-section"><WaterCard key={date} date={date}/></div><NutritionPanel query={"date="+date}/><Phase2Panel query={"date="+date} caffeineOnly/><SleepPanel date={date}/>
           </aside>
         </div>}
       </>}

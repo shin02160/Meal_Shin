@@ -8,7 +8,6 @@ import {displayNumber} from './nutrition-panel';
 import {diaryClock} from '../../lib/diary-display';
 import {Disclosure} from './disclosure';
 import {formatCaffeine} from '../../lib/wellness-phase2';
-function SourceLink({id}:{id:string}){return <a className="health-source-link" href={'https://www.notion.so/'+id.replaceAll('-','')} target="_blank" rel="noreferrer">Notion 원본 보기</a>;}
 export function FeelingRecord({row}:{row:Feeling}) {
  return <article className="health-record"><h4>{row.day} · 식사 후 기록</h4>
   <dl className="health-values"><div><dt>포만감</dt><dd>{row.fullness??'기록 없음'}</dd></div><div><dt>만족도</dt><dd>{row.satisfaction===null?'기록 없음':<span aria-label={'만족도 '+row.satisfaction+'점, 5점 만점'}>{'★'.repeat(row.satisfaction)}{'☆'.repeat(5-row.satisfaction)} · {row.satisfaction}/5</span>}</dd></div></dl>
@@ -19,7 +18,7 @@ export function FeelingRecord({row}:{row:Feeling}) {
     <p className="diary-small">활동 기록은 별도 운동 수행 건수에 중복 합산하지 않습니다.</p>
   </Disclosure>
   {row.at&&<p className="diary-small">평가 시각 {row.at} · 식사 종료 시각과 다를 수 있습니다.</p>}
-  {row.issues.map(issue=><p className="error" key={issue}>{issue}</p>)}<SourceLink id={row.id}/>
+  {row.issues.map(issue=><p className="error" key={issue}>{issue}</p>)}
  </article>;
 }
 export function Phase2Content({data,mealId,caffeineOnly=false}:{data:Phase2View;mealId?:string;caffeineOnly?:boolean}) {
@@ -39,15 +38,15 @@ export function Phase2Content({data,mealId,caffeineOnly=false}:{data:Phase2View;
    <p className="diary-small">확인/추정/미확인 카페인을 구분합니다. Water Log만 한 번 집계하며 식품 섭취 기록과 중복 합산하지 않습니다. 수분 목표와 별개이며 국물·주류·음료 외 식품은 제외합니다.</p>
    <details><summary>날짜별 카페인 소계와 시간대별 음료</summary><table className="health-table"><caption>음료 카페인 기록</caption><thead><tr><th>날짜·시각</th><th>음료</th><th>카페인</th><th>정확도</th></tr></thead><tbody>{caffeine.rows.map(row=><tr key={row.id}><td>{row.day} {Number.isFinite(Date.parse(row.at))&&row.at.includes('T')?diaryClock.format(new Date(row.at)):'시각 미확인'}</td><td>{row.kind}</td><td>{row.caffeine===null?'—':formatCaffeine(row.caffeine)+'mg'}</td><td>{row.accuracy}</td></tr>)}</tbody></table>
    {caffeine.days.map(day=><p key={day.day}>{day.day}: 확인 {day.confirmed===null?'—':formatCaffeine(day.confirmed)+'mg'} · 추정 포함 {day.total===null?'—':formatCaffeine(day.total)+'mg'} · 미확인 {day.unknown} / {day.count}음료</p>)}
-   {caffeine.rows.map(row=><p key={row.id}>{row.kind} · {row.basis||'카페인 산정 근거 없음'} {row.issues.join(' ')} <SourceLink id={row.id}/></p>)}</details>
+   {caffeine.rows.map(row=><p key={row.id}>{row.kind} · {row.basis||'카페인 산정 근거 없음'} {row.issues.join(' ')} </p>)}</details>
   </>}<p className="diary-small">조회 시각 {data.caffeine.fetchedAt}</p></section>}
  </div>;
 }
 export function Phase2Panel({query,mealId,caffeineOnly=false}:{query:string;mealId?:string;caffeineOnly?:boolean}) {
  const [enabled,setEnabled]=useState(false);
- const state=useHealth<Phase2View>('phase2?'+query,enabled);
+ const state=useHealth<Phase2View>((caffeineOnly?'caffeine?':'phase2?')+query,enabled);
  return <details className="period-disclosure health-panel" onToggle={event=>{if(event.currentTarget.open){if(enabled)state.retry();else setEnabled(true);}}}>
-  <summary>{mealId?'식사 컨디션·식후 활동':caffeineOnly?'음료 카페인':'컨디션·식후 활동·카페인'} · 본인 전용</summary>
+  <summary>{mealId?'식사 컨디션·식후 활동':caffeineOnly?'음료 카페인':'컨디션·식후 활동·카페인'}{!caffeineOnly&&' · 본인 전용'}</summary>
   {enabled&&<HealthState locked={state.locked} error={state.error} retry={state.retry}>{state.data?<Phase2Content data={state.data} mealId={mealId} caffeineOnly={caffeineOnly}/>:undefined}</HealthState>}
  </details>;
 }

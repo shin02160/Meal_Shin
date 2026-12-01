@@ -30,7 +30,7 @@ export async function readFeelings(start:string,end:string) {
 }
 export async function readCaffeine(start:string,end:string) {
  await wellnessSchema(waterSource(),caffeineFields,{'관련 식품':foodSource()});
- const pages=await queryNotion(waterSource(),caffeineFields,{and:[{property:'섭취 일시',date:{on_or_after:start}},{property:'섭취 일시',date:{before:shiftDate(end,1)}}]});
+ const pages=await queryNotion(waterSource(),caffeineFields,{and:[{property:'섭취 일시',date:{on_or_after:start+'T00:00:00+09:00'}},{property:'섭취 일시',date:{before:shiftDate(end,1)+'T00:00:00+09:00'}}]});
  // Keep private meal relations out of even a forged relation traversal.
  const meals=await sharedMealsRange(shiftDate(start,-1),end);
  return caffeineSummary(projectCaffeine(pages,new Set(meals.map(meal=>canonicalId(meal.id)))).filter(row=>row.day>=start&&row.day<=end));
