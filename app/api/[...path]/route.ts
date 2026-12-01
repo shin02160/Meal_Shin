@@ -88,7 +88,7 @@ async function handler(request: Request, context: {params: Promise<{path: string
     }
 
     await authenticate(request);
-    if (publicAccess && path[0] === 'nutrition') return await nutritionApi(request,path,()=>readBody(request));
+    if (publicAccess && path[0] === 'nutrition') return await nutritionApi(request,path);
     if (publicAccess && path[0] === 'water') return await waterApi(request,path,()=>readBody(request));
     if (publicAccess && (path[0] === 'reports' || path[0] === 'goals')) {
       return await periodApi(request,path,() => readBody(request));

@@ -3,19 +3,18 @@ import Link from 'next/link';
 import { useEffect,useState } from 'react';
 import type { LibraryView } from '../../lib/food-store';
 import { nutrientNames } from '../../lib/nutrition-contracts';
-import { displayNumber,nutritionRequest,PrivateNutrition } from './nutrition-panel';
+import { displayNumber,nutritionRequest } from './nutrition-panel';
 export function FoodLibrary({foodId}:{foodId?:string}) {
   const [data,setData]=useState<LibraryView|null>(null);
   const [error,setError]=useState('');
-  const [locked,setLocked]=useState(false);
   const [version,setVersion]=useState(0);
   const [search,setSearch]=useState('');
   const [accuracy,setAccuracy]=useState('');
   const [sort,setSort]=useState('recent');
-  useEffect(()=>{const controller=new AbortController();nutritionRequest<LibraryView>('library',controller.signal).then(value=>{if(!controller.signal.aborted){setData(value);setError('');setLocked(false);}}).catch(reason=>{if(!controller.signal.aborted){setError(reason.message);setLocked(reason.status===403);}});return()=>controller.abort();},[version]);
+  useEffect(()=>{const controller=new AbortController();nutritionRequest<LibraryView>('library',controller.signal).then(value=>{if(!controller.signal.aborted){setData(value);setError('');}}).catch(reason=>{if(!controller.signal.aborted){setError(reason.message);}});return()=>controller.abort();},[version]);
   const foods=data?.foods.filter(food=>(!foodId||food.id===foodId)&&(!accuracy||food.accuracy===accuracy)&&[food.name,food.brand,food.aliases].some(text=>text.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()))).sort((a,b)=>sort==='name'?a.name.localeCompare(b.name,'ko'):0);
   return <section className="food-library"><div className="diary-page-heading"><div><p className="diary-eyebrow">My food library</p><h1>식품 라이브러리</h1><p className="diary-muted">Notion에 등록한 식품의 기준량과 영양 정보를 확인하세요. 이름이 같아도 용량·배합이 다르면 별도 식품입니다.</p></div></div>
-    {locked?<PrivateNutrition onUnlock={()=>{setError('');setVersion(version+1);}}><p className="diary-small">개인용 분석은 기본 비공개입니다.</p></PrivateNutrition>:error?<div><p role="alert" className="error">{error}</p><button onClick={()=>{setError('');setVersion(version+1);}}>다시 불러오기</button></div>:!data?<p role="status">식품 목록을 불러오는 중입니다.</p>:<>
+    {error?<div><p role="alert" className="error">{error}</p><button onClick={()=>{setError('');setVersion(version+1);}}>다시 불러오기</button></div>:!data?<p role="status">식품 목록을 불러오는 중입니다.</p>:<>
     {foodId&&<Link href="/review/foods">← 식품 목록으로</Link>}{!foodId&&<div className="food-filters"><label>이름·브랜드·별칭 검색<input type="search" value={search} onChange={event=>setSearch(event.target.value)}/></label>
       <label>정보 정확도<select aria-label="정보 정확도" value={accuracy} onChange={event=>setAccuracy(event.target.value)}><option value="">전체</option>{['제품 표시','공식 자료','추정','미확인'].map(value=><option key={value}>{value}</option>)}</select></label>
       <label>정렬<select aria-label="정렬" value={sort} onChange={event=>setSort(event.target.value)}><option value="recent">최근 사용 순</option><option value="name">이름 순</option></select></label></div>}
@@ -30,10 +29,9 @@ export function FoodLibrary({foodId}:{foodId?:string}) {
         <p>별칭: {food.aliases||'—'}</p><dl className="nutrition-values">{nutrientNames.map(name=><div key={name}><dt>{name}</dt><dd>{displayNumber(food.nutrition[name])}</dd></div>)}</dl>
         <p>정보 출처: {food.source||'미확인'}</p><p>확인일: {food.checked??'미확인'}</p><p>{food.note}</p>
         <h3>최근 연결 식단</h3>{data.recent.filter(item=>item.foodId.replaceAll('-','')===food.id.replaceAll('-','')).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10).map((item,index)=><p key={item.mealId+index}><Link href={'/review?date='+item.date+'&meal='+item.mealId}>{item.date} 공유 식단 보기</Link></p>)}
-        <a href={'https://www.notion.so/'+food.id.replaceAll('-','')} target="_blank" rel="noreferrer">Notion에서 열기 · 수정</a>
       </section>}
     </article>)}</div>
-    <p className="diary-small">— 미확인 · 실제 0은 0으로 표시합니다. 기준량의 영양 정보이며 과거 섭취 기록의 스냅샷을 변경하지 않습니다.</p>
+    <p className="diary-small">— 미확인 · 실제 0은 0으로 표시합니다. 기준량의 영양 정보입니다. 웹에서는 조회만 가능하며 기록을 수정할 수 없습니다.</p>
     </>}
   </section>;
 }

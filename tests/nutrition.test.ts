@@ -105,20 +105,40 @@ test('섭취 upsert는 동일 키/동시 생성 중복 방지 및 식품 수정 
 });
 
 
-test('영양 API는 인증과 본인 확인 전에 Notion을 조회하지 않음',async t=>{
- const {GET}=await import('../app/api/[...path]/route');
+test('영양·식품 API는 사이트 접속자에게 추가 본인 확인 없이 조회를 허용하고 모든 쓰기를 거부',async t=>{
+ const {GET,POST,PUT,PATCH,DELETE}=await import('../app/api/[...path]/route');
  const {digest}=await import('../lib/auth');
  const old=global.fetch;t.after(()=>{global.fetch=old;});
  const verifier='a'.repeat(32)+':'+'b'.repeat(64);
- Object.assign(process.env,{OWNER_PASSWORD_HASH:verifier,NUTRITION_OWNER_PASSWORD_HASH:'c'.repeat(32)+':'+'d'.repeat(64),AUTH_STORE_URL:'https://redis.test',AUTH_STORE_TOKEN:'test'});
- let requests=0;
- global.fetch=async(url)=>{if(String(url).includes('api.notion.com')){requests++;throw new Error('private Notion request');}return Response.json({result:'site:'+digest(verifier)});};
+ Object.assign(process.env,{OWNER_PASSWORD_HASH:verifier,AUTH_STORE_URL:'https://redis.test',AUTH_STORE_TOKEN:'test',NOTION_TOKEN:'test',NOTION_FOOD_LIBRARY_DATA_SOURCE_ID:'food',NOTION_FOOD_INTAKE_DATA_SOURCE_ID:'intake',NOTION_MEAL_LOG_DATA_SOURCE_ID:'meal'});
+ delete process.env.NUTRITION_OWNER_PASSWORD_HASH;
+ let notionRequests=0,writes=0;
+ global.fetch=async(input,options)=>{
+ const url=new URL(String(input));
+ if(url.hostname==='redis.test')return Response.json({result:'site:'+digest(verifier)});
+ notionRequests++;
+ if(options?.method==='PATCH'||url.pathname==='/v1/pages')writes++;
+ if(url.pathname==='/v1/data_sources/food')return Response.json({properties:Object.fromEntries(Object.entries(foodFields).map(([name,type])=>[name,{type}]))});
+ if(url.pathname.includes('/data_sources/food/query'))return Response.json({results:[{id:'f',properties:{'식품명':{title:[{plain_text:'샘플 식품'}]}}}],next_cursor:null});
+ if(url.pathname.includes('/query'))return Response.json({results:[],next_cursor:null});
+ throw new Error('unexpected read');
+ };
  const context={params:Promise.resolve({path:['nutrition','library']})};
- const denied=await GET(new Request('https://mealshin-nine.vercel.app/api/nutrition/library'),context);
- assert.equal(denied.status,401);
- const shared=await GET(new Request('https://mealshin-nine.vercel.app/api/nutrition/library',{headers:{cookie:'meal_note_session='+'a'.repeat(43)}}),context);
- assert.equal(shared.status,403);assert.equal(requests,0);
+ const origin='https://mealshin-nine.vercel.app';
+ const headers={cookie:'meal_note_session='+'a'.repeat(43),origin};
+ const denied=await GET(new Request(origin+'/api/nutrition/library'),context);
+ assert.equal(denied.status,401);assert.equal(notionRequests,0);
+ const shared=await GET(new Request(origin+'/api/nutrition/library',{headers}),context);
+ assert.equal(shared.status,200);assert.equal((await shared.json()).foods[0].name,'샘플 식품');
  assert.equal(shared.headers.get('cache-control'),'private, no-store');
+ const summary=await GET(new Request(origin+'/api/nutrition/summary?date=2026-12-01',{headers}),{params:Promise.resolve({path:['nutrition','summary']})});
+ assert.equal(summary.status,200);assert.equal((await summary.json()).rhythm.valid,0);
+ const reads=notionRequests;
+ for(const path of ['library','summary','unlock'])for(const [method,handler] of [['POST',POST],['PUT',PUT],['PATCH',PATCH],['DELETE',DELETE]] as const){
+ const response=await handler(new Request(origin+'/api/nutrition/'+path,{method,headers}),{params:Promise.resolve({path:['nutrition',path]})});
+ assert.equal(response.status,405);assert.equal(response.headers.get('allow'),'GET');
+ }
+ assert.equal(writes,0);assert.equal(notionRequests,reads);
 });
 test('식품 DB는 섭취 DB 설정 실패와 독립적으로 목록을 유지하며 스키마 오류는 진단',async t=>{
  const {foodLibrary,validateFoodSchema}=await import('../lib/food-store');

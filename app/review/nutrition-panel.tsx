@@ -1,39 +1,27 @@
 'use client';
 import Link from 'next/link';
-import { useEffect,useState,type ReactNode } from 'react';
+import { useEffect,useState } from 'react';
 import type { NutritionView } from '../../lib/food-store';
 import { nutrientNames } from '../../lib/nutrition-contracts';
 import { estimated } from '../../lib/nutrition';
 import { DiaryIcon } from './diary-ui';
 export const displayNumber=(value:number|null|undefined)=>value==null?'—':new Intl.NumberFormat('ko-KR',{maximumFractionDigits:1}).format(value);
-export async function nutritionRequest<T>(path:string,signal?:AbortSignal,body?:object):Promise<T> {
-  const response=await fetch('/api/nutrition/'+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined,cache:'no-store',signal});
+export async function nutritionRequest<T>(path:string,signal?:AbortSignal):Promise<T> {
+  const response=await fetch('/api/nutrition/'+path,{method:'GET',cache:'no-store',signal});
   const data=await response.json();
   if(!response.ok) throw Object.assign(new Error(data.error||'기록을 불러오지 못했습니다.'),{status:response.status});
   return data;
-}
-export function PrivateNutrition({children,onUnlock}:{children:ReactNode;onUnlock:()=>void}) {
-  const [password,setPassword]=useState('');
-  const [error,setError]=useState('');
-  const [pending,setPending]=useState(false);
-  return <section className="nutrition-private"><p>🔒 본인 전용 식품·영양 정보입니다. 공용 접속 비밀번호와 다른 본인 확인 비밀번호를 사용해 주세요.</p>
-    <form onSubmit={async event=>{event.preventDefault();setPending(true);setError('');try{await nutritionRequest('unlock',undefined,{password});setPassword('');onUnlock();}catch(reason){setError(reason instanceof Error?reason.message:'본인 확인에 실패했습니다.');}finally{setPending(false);}}}>
-      <label>본인 확인 비밀번호<input type="password" autoComplete="current-password" value={password} maxLength={256} onChange={event=>setPassword(event.target.value)} required/></label>
-      <button disabled={pending||!password}>{pending?'확인 중…':'본인 확인'}</button>
-    </form>{error&&<p role="alert" className="error">{error}</p>}{children}
-  </section>;
 }
 export function NutritionPanel({query,mealId}:{query:string;mealId?:string}) {
   const [enabled,setEnabled]=useState(false);
   const [version,setVersion]=useState(0);
   const [result,setResult]=useState<{query:string;value:NutritionView}|null>(null);
   const [error,setError]=useState('');
-  const [locked,setLocked]=useState(false);
   const [pending,setPending]=useState(false);
   useEffect(()=>{
     if(!enabled) return;
     const controller=new AbortController();
-    nutritionRequest<NutritionView>('summary?'+query,controller.signal).then(value=>{if(!controller.signal.aborted){setResult({query,value});setError('');setLocked(false);setPending(false);}}).catch(reason=>{if(!controller.signal.aborted){setError(reason.message);setLocked(reason.status===403);setPending(false);}});
+    nutritionRequest<NutritionView>('summary?'+query,controller.signal).then(value=>{if(!controller.signal.aborted){setResult({query,value});setError('');setPending(false);}}).catch(reason=>{if(!controller.signal.aborted){setError(reason.message);setPending(false);}});
     return ()=>controller.abort();
   },[enabled,query,version]);
   const view=result?.query===query?result.value:null;
@@ -42,11 +30,11 @@ export function NutritionPanel({query,mealId}:{query:string;mealId?:string}) {
   const latestNight=rhythm?.intervals.filter(item=>item.label==='기록상 저녁~아침 간격'&&item.minutes!==null).at(-1);
   const minutesText=(minutes:number)=>Math.floor(minutes/60)+'시간 '+displayNumber(minutes%60)+'분';
   return <details className="period-disclosure nutrition-panel" onToggle={event=>{if(event.currentTarget.open){setError('');setEnabled(true);setPending(true);if(enabled)setVersion(value=>value+1);}}}>
-    <summary><span><DiaryIcon name="leaf" size={18}/> {mealId?'이 식사의 영양 기록':'식사 리듬 · 확인된 영양'} · 본인 전용</span></summary>
+    <summary><span><DiaryIcon name="leaf" size={18}/> {mealId?'이 식사의 영양 기록':'식사 리듬 · 확인된 영양'} · 읽기 전용</span></summary>
     <Link className="diary-related-link" href="/review/foods">식품 라이브러리 보기 <DiaryIcon name="arrow" size={18}/></Link>
-    {locked?<PrivateNutrition onUnlock={()=>{setError('');setPending(true);setVersion(version+1);}}><p className="diary-small">확인 상태는 현재 접속에서 30분간 유지됩니다.</p></PrivateNutrition>:error?<div><p role="alert" className="error">{error}</p><button onClick={()=>{setError('');setPending(true);setVersion(version+1);}}>다시 불러오기</button></div>:null}
-    {!locked&&!error&&(pending||!view)&&enabled&&<p role="status">식품·식사 리듬을 불러오는 중입니다.</p>}
-    {!locked&&!error&&!pending&&view&&<>
+    {error?<div><p role="alert" className="error">{error}</p><button onClick={()=>{setError('');setPending(true);setVersion(version+1);}}>다시 불러오기</button></div>:null}
+    {!error&&(pending||!view)&&enabled&&<p role="status">식품·식사 리듬을 불러오는 중입니다.</p>}
+    {!error&&!pending&&view&&<>
       {!mealId&&rhythm&&<section className="nutrition-section"><h3>식사 리듬</h3>
         <dl className="nutrition-metrics"><div><dt>평균 식사시간</dt><dd>{displayNumber(rhythm.average)}{rhythm.average!==null?'분':''}</dd></div>
         <div><dt>15분 미만 비율</dt><dd>{rhythm.fastRatio===null?'—':displayNumber(rhythm.fastRatio*100)+'%'} <small>({rhythm.fast}/{rhythm.valid})</small></dd></div>
@@ -68,7 +56,7 @@ export function NutritionPanel({query,mealId}:{query:string;mealId?:string}) {
           {row.items.map(item=><article key={item.id}><h4>{item.name}</h4><p>{displayNumber(item.amount)} {item.unit} · {estimated(item)?'△ 추정/미확인 포함':'✓ 확인값 · 제품 표시 기반'}</p><dl className="nutrition-values">{nutrientNames.slice(0,6).map(name=><div key={name}><dt>{name}</dt><dd>{displayNumber(item.nutrition[name])}</dd></div>)}</dl><p className="diary-small">{item.basis||'산정 근거 미입력'}</p></article>)}
         </details>)}
       </section>}
-      <p className="diary-small">식사 메모의 추정치와 별도이며 Water Log의 열량을 합산하지 않습니다. 기록 수정은 Notion에서 해주세요.</p>
+      <p className="diary-small">식사 메모의 추정치와 별도이며 Water Log의 열량을 합산하지 않습니다. 웹에서는 조회만 가능하며 기록을 수정할 수 없습니다.</p>
     </>}
   </details>;
 }

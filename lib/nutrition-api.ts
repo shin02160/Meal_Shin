@@ -1,15 +1,10 @@
 import { isDate } from './date';
 import { HttpError,json } from './errors';
 import { foodLibrary,nutritionRange } from './food-store';
-import { requireNutritionOwner,unlockNutrition } from './nutrition-access';
 import { periodFor } from './period';
-export async function nutritionApi(request:Request,path:string[],body:()=>Promise<Record<string,unknown>>) {
-  if(path.length===2&&path[1]==='unlock'&&request.method==='POST') {
-    await unlockNutrition(request,(await body()).password);
-    return json({ok:true});
-  }
-  await requireNutritionOwner(request);
-  if(request.method!=='GET'||path.length!==2) throw new HttpError(404,'요청한 페이지를 찾을 수 없습니다.');
+export async function nutritionApi(request:Request,path:string[]) {
+  if(request.method!=='GET') return json({error:'영양 기록과 식품 라이브러리는 조회만 가능합니다.'},405,{Allow:'GET'});
+  if(path.length!==2) throw new HttpError(404,'요청한 페이지를 찾을 수 없습니다.');
   if(path[1]==='library') return json(await foodLibrary());
   if(path[1]==='summary') {
     const query=new URL(request.url).searchParams;
