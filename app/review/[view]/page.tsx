@@ -1,4 +1,5 @@
 import { FoodLibrary } from '../food-library';
+import {WellnessScreen} from '../wellness-screen';
 import { authenticate, publicOrigin } from '../../../lib/auth';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
@@ -15,9 +16,9 @@ import { ReviewScreen } from '../review-screen';
 import { isDate } from '../../../lib/date';
 
 export const dynamic = 'force-dynamic';
-export default async function Page({params,searchParams}:{params:Promise<{view:string}>;searchParams:Promise<{date?:string;key?:string;food?:string}>}) {
+export default async function Page({params,searchParams}:{params:Promise<{view:string}>;searchParams:Promise<{date?:string;key?:string;food?:string;mode?:string}>}) {
   const {view} = await params;
-  if (view !== 'foods' && view !== 'home' && view !== 'weekly' && view !== 'monthly' && view !== 'goals') notFound();
+  if (view !== 'wellness' && view !== 'foods' && view !== 'home' && view !== 'weekly' && view !== 'monthly' && view !== 'goals') notFound();
   const requestHeaders = await headers();
   if (!isPublicHost(requestHeaders.get('host') ?? '')) redirect('/review');
   try {
@@ -30,6 +31,7 @@ export default async function Page({params,searchParams}:{params:Promise<{view:s
     const {date}=await searchParams;
     return <ReviewScreen initialScreen="home" initialDate={date&&isDate(date)&&date!=='9999-12-31'?date:today} publicAccess/>;
   }
+  if(view==='wellness'){const q=await searchParams;const day=q.date&&isDate(q.date)&&q.date>='1901-01-02'&&q.date<=today?q.date:today;return <DiaryShell className="diary-app editorial-app" header={<ReviewHeader brandHref="/review/home"><SignOutButton/></ReviewHeader>} navigation={<DiaryNav active="analysis" date={day}/>}><WellnessScreen initialDate={day} today={today} initialMode={q.mode==='weekly'||q.mode==='monthly'?q.mode:'day'}/></DiaryShell>;}
   if(view==='foods') {const {food}=await searchParams;return <DiaryShell className="diary-app" header={<ReviewHeader brandHref="/review/home"><SignOutButton/></ReviewHeader>} navigation={<DiaryNav active="records" date={today}/>}><FoodLibrary foodId={food}/></DiaryShell>;}
   const query=await searchParams;
   let initialKey=view==='goals'?'':view==='weekly'?completedWeek(today).key:periodKey(view,today);

@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { NutritionPanel } from './nutrition-panel';
+import {Phase2Panel} from './phase2-health';
 import { DiaryShell } from './diary-shell';
 import { useRouter } from 'next/navigation';
 
@@ -32,7 +33,7 @@ function message(error: unknown) {
 const unauthorized = (error: unknown) => error instanceof RequestError && [401, 403].includes(error.status);
 type Day = {date: string; meals: Meal[]; review: Review};
 
-export function ReviewScreen({initialDate,publicAccess,nextView,initialScreen='records',initialMealId='',fromHome=false}: {initialDate:string;publicAccess:boolean;nextView?:'weekly'|'monthly'|'goals'|'home'|'foods';initialScreen?:'home'|'records';initialMealId?:string;fromHome?:boolean}) {
+export function ReviewScreen({initialDate,publicAccess,nextView,initialScreen='records',initialMealId='',fromHome=false}: {initialDate:string;publicAccess:boolean;nextView?:'weekly'|'monthly'|'goals'|'home'|'foods'|'wellness';initialScreen?:'home'|'records';initialMealId?:string;fromHome?:boolean}) {
   const router = useRouter();
   const [date, setDate] = useState(initialDate);
   const [revision, setRevision] = useState(0);
@@ -208,7 +209,7 @@ export function ReviewScreen({initialDate,publicAccess,nextView,initialScreen='r
         {phase==='ready'&&current&&!initialMealId&&initialScreen==='home'&&<DiaryHome date={date} meals={current.meals} review={current.review}/>}
         {phase === 'ready' && current && !initialMealId && initialScreen==='records' && <div className="diary-record-layout">
           <section aria-labelledby="meals-heading">
-            <div className="section-heading"><h2 id="meals-heading">하루의 식사</h2><Link href="/review/foods">식품 라이브러리</Link><span className="pill">{current.meals.length}건</span></div>
+            <div className="section-heading"><h2 id="meals-heading">하루의 식사</h2><Link href="/review/foods">식품 라이브러리</Link><Link href={"/review/wellness?date="+date}>Wellness · 본인 전용</Link><span className="pill">{current.meals.length}건</span></div>
             {current.meals.length ? <MealTimeline meals={current.meals} date={date}/> :
               <div className="panel empty"><strong>공유된 식단이 없습니다</strong><p>해당 날짜에 공유된 식단 기록이 없습니다.</p></div>}
           </section>
@@ -235,7 +236,7 @@ export function ReviewScreen({initialDate,publicAccess,nextView,initialScreen='r
             </div>
             {saveError && <p role="alert" className="error">{saveError}</p>}
           </form>
-          <div id="water-records" className="diary-water-section"><WaterCard key={date} date={date}/></div><NutritionPanel query={"date="+date}/>
+          <div id="water-records" className="diary-water-section"><WaterCard key={date} date={date}/></div><NutritionPanel query={"date="+date}/><Phase2Panel query={"date="+date} caffeineOnly/>
           </aside>
         </div>}
       </>}

@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { NutritionPanel } from './nutrition-panel';
+import {Phase2Panel} from './phase2-health';
 import type { Meal } from '../../lib/contracts';
 import { diaryClock, diaryDate, timelineTitle, timelineCategory, mainMealCategories } from '../../lib/diary-display';
 import { DiaryIcon } from './diary-ui';
@@ -26,7 +27,7 @@ export function MealTimeline({meals,date}:{meals:Meal[];date:string}) {
         <h3><Link href={mealHref(meal,date)}>{timelineTitle(meal)}<DiaryIcon name="arrow" size={18}/></Link></h3>
         {meal.foods&&<p className="diary-food-copy">{meal.foods}</p>}
         <PhotoGallery meal={meal}/>
-        <MealNotes meal={meal}/><NutritionPanel query={"date="+date} mealId={meal.id}/>
+        <MealNotes meal={meal}/><NutritionPanel query={"date="+date} mealId={meal.id}/><Phase2Panel query={"date="+date} mealId={meal.id}/>
       </article>
     </li>)}
   </ol>;

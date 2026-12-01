@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { NutritionPanel } from '../nutrition-panel';
+import {Phase2Panel} from '../phase2-health';
 import { useEffect, useState } from 'react';
 import { feedbackLimit } from '../../../lib/contracts';
 import { shiftDate } from '../../../lib/date';
@@ -102,7 +103,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
     <header className="editorial-heading">
       <div><p className="editorial-eyebrow">{type==='weekly'?'WEEKLY REFLECTION':'MONTHLY REFLECTION'}</p>
         <h1>{type==='weekly'?'주간 식단 리뷰':'월간 식단 리뷰'}</h1>
-        <p className="diary-muted">기록에서 발견한 변화와 다음 식탁을 위한 생각</p></div>
+        <p className="diary-muted">기록에서 발견한 변화와 다음 식탁을 위한 생각</p><Link className="health-source-link" href={"/review/wellness?date="+period.start+"&mode="+type}>Wellness 기록 · 본인 전용</Link></div>
       <nav className="editorial-tabs" aria-label="분석 단위">
         <Link href={'/review/weekly?key='+periodKey('weekly',period.start)} aria-current={type==='weekly'?'page':undefined}>주간</Link>
         <Link href={'/review/monthly?key='+periodKey('monthly',period.start)} aria-current={type==='monthly'?'page':undefined}>월간</Link>
@@ -127,7 +128,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
         <p className="editorial-section-number">01 · RECORDS</p><h2 id="period-metrics-heading">이번 기간의 핵심 지표</h2>
         <ReviewMetrics view={active}/>
       </section>
-      <NutritionPanel key={type+key} query={"type="+type+"&key="+key}/>
+      <NutritionPanel key={type+key} query={"type="+type+"&key="+key}/><Phase2Panel key={"health"+type+key} query={"type="+type+"&key="+key}/>
       <section id="review-goals" className="editorial-section"><p className="editorial-section-number">02 · PROGRESS</p><h2>목표 기준으로 돌아보기</h2>
         <p className="diary-small">현재 기록에서 계산한 식습관 지표입니다. 장기 목표 평가는 개선 목표 메뉴에서 확인할 수 있습니다.</p>
         <GoalReading view={active}/>
