@@ -8,7 +8,7 @@ export function AnalysisStatus({tone,children}:{tone:AnalysisTone;children?:Reac
 }
 export function MetricCard({title,value,unit,summary,status,children}:{title:string;value:ReactNode;unit?:string;summary:ReactNode;status?:ReactNode;children?:ReactNode}) {
  return <article className="review-metric"><h3>{title}</h3><p className="review-value">{value}{unit&&<span>{unit}</span>}</p>
-  <div className="analysis-metric-summary">{summary}</div>{status}
+  <div className="analysis-metric-summary">{summary}</div><div className="analysis-metric-status">{status}</div>
   {children&&<Disclosure title={title+' · 산출 근거'} className="analysis-metric-details">{children}</Disclosure>}
  </article>;
 }
