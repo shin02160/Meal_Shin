@@ -16,10 +16,13 @@ export async function wellnessApi(request:Request,path:string[],body:()=>Promise
   const {start,end}=wellnessRange(request);
   return json({start,end,feelings:{data:null,error:'',fetchedAt:new Date().toISOString()},caffeine:await section(()=>readCaffeine(start,end))});
  }
+ if(path.length===2&&['phase2','sleep'].includes(path[1])){
+  if(request.method!=='GET')return json({error:'건강 기록은 조회만 가능합니다.'},405,{Allow:'GET'});
+  const {start,end}=wellnessRange(request);
+  return json(path[1]==='sleep'?await section(()=>readSleep(start,end)):await readPhase2(start,end));
+ }
  await requireWellnessOwner(request);
  if(request.method!=='GET')return json({error:'Wellness 기록은 조회만 가능합니다.'},405,{Allow:'GET'});
- if(path.length===2&&path[1]==='sleep'){const {start,end}=wellnessRange(request);return json(await section(()=>readSleep(start,end)));}
  if(path.length===2&&path[1]==='overview'){const {start,end}=wellnessRange(request);return json(await readWellness(start,end));}
- if(path.length===2&&path[1]==='phase2'){const {start,end}=wellnessRange(request);return json(await readPhase2(start,end));}
  throw new HttpError(404,'요청한 페이지를 찾을 수 없습니다.');
 }

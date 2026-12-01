@@ -43,25 +43,27 @@ test('COM-01/02/03: 사이트/위조역할 차단·본인 세션 분리·부분 
  const request=(path:string,method='GET',token='a',body?:unknown)=>new Request(origin+'/api/wellness/'+path,{method,headers:{cookie:'meal_note_session='+token.repeat(43),origin,'content-type':'application/json','x-role':'owner'},body:body===undefined?undefined:JSON.stringify(body)});
  const ctx=(area:string)=>({params:Promise.resolve({path:['wellness',area]})});
  assert.equal((await GET(new Request(origin+'/api/wellness/phase2?date=2026-12-01'),ctx('phase2'))).status,401);
- assert.equal((await GET(request('phase2?date=2026-12-01'),ctx('phase2'))).status,403);assert.equal(reads,0);
- assert.equal((await GET(request('sleep?date=2026-12-01'),ctx('sleep'))).status,403);
+ assert.equal((await GET(request('overview?date=2026-12-01'),ctx('overview'))).status,403);assert.equal(reads,0);
+ assert.equal((await GET(request('sleep?date=2026-12-01'),ctx('sleep'))).status,200);
+ assert.equal((await GET(request('phase2?date=2026-12-01'),ctx('phase2'))).status,200);
  const publicCoffee=await GET(request('caffeine?date=2026-12-01'),ctx('caffeine'));
  assert.equal(publicCoffee.status,200);const coffeeData=await publicCoffee.json();
  assert.equal(coffeeData.feelings.data,null);assert.equal(coffeeData.caffeine.data.count,1);
  assert.equal(coffeeData.caffeine.data.rows[0].day,'2026-12-01');assert.equal(coffeeData.caffeine.data.rows[0].caffeine,null);
  assert.equal((await GET(new Request(origin+'/api/wellness/caffeine?date=2026-12-01'),ctx('caffeine'))).status,401);
- for(const handler of [POST,PUT,PATCH,DELETE]){
+ for(const area of ['caffeine','phase2','sleep'])for(const handler of [POST,PUT,PATCH,DELETE]){
  const method=handler===POST?'POST':handler===PUT?'PUT':handler===PATCH?'PATCH':'DELETE';
- assert.equal((await handler(request('caffeine',method),ctx('caffeine'))).status,405);
+ assert.equal((await handler(request(area,method),ctx(area))).status,405);
  }
  assert.equal((await POST(request('unlock','POST','a',{password:'wrong'}),ctx('unlock'))).status,403);
  assert.equal((await POST(request('unlock','POST','a',{password:'wellness-only'}),ctx('unlock'))).status,200);
  const sleepResponse=await GET(request('sleep?date=2026-12-01'),ctx('sleep'));assert.equal(sleepResponse.status,200);const sleepData=await sleepResponse.json();assert.equal(sleepData.data.rows.length,1);assert.equal(sleepData.data.rows[0].day,'2026-12-01');assert.equal(sleepData.data.intervalAverage,310);
  const good=await GET(request('phase2?date=2026-12-01'),ctx('phase2'));assert.equal(good.status,200);const data=await good.json();assert.ok(data.feelings.error);assert.equal(data.caffeine.data.count,1);
- assert.equal((await GET(request('phase2?date=2026-12-01','GET','b'),ctx('phase2'))).status,403);
+ assert.equal((await GET(request('phase2?date=2026-12-01','GET','b'),ctx('phase2'))).status,200);
  const before=reads;
  for(const [method,handler] of [['POST',POST],['PUT',PUT],['PATCH',PATCH],['DELETE',DELETE]] as const)assert.equal((await handler(request('overview',''+method),ctx('overview'))).status,405);
  assert.equal(reads,before);assert.equal(writes,0);assert.equal(good.headers.get('cache-control'),'private, no-store');
- owners.clear();assert.equal((await GET(request('phase2?date=2026-12-01'),ctx('phase2'))).status,403);
+ owners.clear();assert.equal((await GET(request('overview?date=2026-12-01'),ctx('overview'))).status,403);
+ for(const area of ['phase2','sleep'])assert.equal((await GET(new Request(origin+'/api/wellness/'+area+'?date=2026-12-01'),ctx(area))).status,401);
 });
 

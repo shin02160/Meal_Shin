@@ -237,7 +237,7 @@ export function ReviewScreen({initialDate,publicAccess,nextView,initialScreen='r
             </div>
             {saveError && <p role="alert" className="error">{saveError}</p>}
           </form>
-          <div id="water-records" className="diary-water-section"><WaterCard key={date} date={date}/></div><NutritionPanel query={"date="+date}/><Phase2Panel query={"date="+date} caffeineOnly/><SleepPanel date={date}/>
+          <div id="water-records" className="diary-water-section"><WaterCard key={date} date={date}/></div><NutritionPanel query={"date="+date}/><Phase2Panel query={"date="+date}/><Phase2Panel query={"date="+date} caffeineOnly/><SleepPanel date={date}/>
           </aside>
         </div>}
       </>}
