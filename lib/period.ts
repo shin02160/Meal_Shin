@@ -38,6 +38,8 @@ export function periodKey(type: PeriodType, date: string) {
   return year + '-W' + String(week).padStart(2,'0');
 }
 
+export function completedWeek(date:string) { return periodFor('weekly',periodKey('weekly',shiftDate(monday(date),-1))); }
+
 export function kstDate(millis: number) {
   return new Date(millis + 32400000).toISOString().slice(0,10);
 }

@@ -59,6 +59,7 @@ export type DashboardAssessment = {
 type Totals = ReturnType<typeof assessmentTotals>;
 export type DashboardPoint = Totals & { key: string; start: string; end: string; unrecorded: number; versions?:string[]; speed?:MealIndicators['speed']; sugar?:MealIndicators['sugar'] };
 export type GoalDashboard = {
+  diagnostics?:string[];
   asOf: string;
   updatedAt:string;
   indicators:MealIndicators;

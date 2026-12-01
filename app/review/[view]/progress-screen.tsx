@@ -102,14 +102,14 @@ export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onS
         setNotice('AI 초안을 생성했습니다. 내용을 검토한 뒤 기록을 저장해 주세요.');
         return;
       }
-      await call(route,'POST',{...input,...(draft && action === 'save' ? {draftId:draft.id} : {})});
+      const result=await call<{summarySync?:{state:string;message?:string}}>(route,'POST',{...input,...(draft && action === 'save' ? {draftId:draft.id} : {})});
       setDirty(false);setView(null);setRefresh(value=>value+1);onSaved();
-      setNotice(action === 'remove' ? '기록을 삭제했습니다.' : '실천 기록을 저장했습니다.');
+      setNotice(result.summarySync?.message ?? (action==='sync' ? result.summarySync?.state==='synced' ? '목표 요약을 동기화했습니다.' : '목표 요약이 최신 상태입니다.' : action === 'remove' ? '기록을 삭제했습니다.' : '실천 기록을 저장했습니다.'));
     } catch (reason) {setError(errorText(reason));}
     finally {setPending(false);}
   }
 
-  const confirmed=view?.record?.confirmed;
+  const confirmed=view?.record?.confirmed || view?.record?.instructorConfirmed || !!view?.record?.diagnostic;
   const editable=view && !view.hidden && !confirmed && !pending;
   return <section className="period-stack goal-progress">
     <h3>이번 주 실천 현황</h3>
@@ -122,7 +122,9 @@ export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onS
       <section className="goal-evaluation-result"><h3>평가 결과</h3>
         {view?.hidden?<p className="goal-privacy-state">근거 비공개 · 관련 식단의공유가 해제되어 기록 내용을 표시할 수 없습니다.</p>:
           view&&<><AchievementBadge status={draft?.status??view.record?.status}/>{draft&&<p>미저장 AI 초안</p>}
-            {confirmed&&<p className="pill">사용자 확인 완료</p>}
+            {view.record?.confirmed&&<p className="pill">사용자 확인 완료</p>}
+            {view.record?.instructorConfirmed&&<p className="pill">강사 확정</p>}
+            {view.record?.diagnostic&&<p role="alert">{view.record.diagnostic}</p>}
             {view.record&&<p className="diary-small">평가 출처 {view.record.source} · 기준 {view.record.criterion??'기준 미기록'}</p>}</>}
       </section>
       <section className="goal-criterion-block"><h3>실천 및 평가 기준</h3>
@@ -175,7 +177,8 @@ export function GoalProgressCard({goal,today,initialDay,summary,summaryError,onS
         {!confirmed && (view.record?.source === '사용자 입력' || view.record?.source === '강사 평가') &&
           <p>직접 편집한 평가는 AI로 덮어쓰지 않습니다. 달성 상태와 메모를 직접 수정할 수 있습니다.</p>}
         <div className="goal-record-actions">
-          {confirmed ? <button disabled={pending} onClick={()=>void save('restart')}>재평가 시작</button> : <>
+          {(view.record?.confirmed || view.record?.instructorConfirmed) && !view.record.diagnostic && <button disabled={pending || dirty} onClick={()=>void save('sync')}>목표 요약 동기화</button>}
+          {confirmed ? <button disabled={pending || !!view.record?.instructorConfirmed || !!view.record?.diagnostic} onClick={()=>void save('restart')}>재평가 시작</button> : <>
             <button className="save" disabled={pending} onClick={()=>void save('save')}>기록 저장</button>
             <div className="report-actions">
               <button disabled={pending || view.hydration || view.record?.source === '사용자 입력' || view.record?.source === '강사 평가'} onClick={()=>void save('draft')}>AI 초안 생성</button>

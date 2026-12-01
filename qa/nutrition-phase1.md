@@ -116,3 +116,10 @@ Meal_Note_Phase1_Codex_Spec.md를 기준으로 구현했다. 사용자가 잘못
 - [PC 주간 분석](C:/Users/SMART-TN-093/.codex/visualizations/2026/11/15/01a1e173-1c76-7873-8e6e-431d1df102ff/nutrition-weekly-1440.png)
 - [모바일 월간 분석](C:/Users/SMART-TN-093/.codex/visualizations/2026/11/15/01a1e173-1c76-7873-8e6e-431d1df102ff/nutrition-monthly-390.png)
 
+
+## 배포 요청 후 원격 통합 검증 (2026-12-01)
+배포 전 origin/main에 분석 v3 개선(7c16723)이 추가된 것을 확인했다. 원격 코드를 유지하고 개인용 NutritionPanel을 새 분석 구조에 연결했다. 분석 토큰 검사에서 Windows CRLF를 정규화하도록 테스트를 보완했고, 불필요한 기존 eslint 예외 주석을 제거했다.
+- 통합 후 npm test: 130개 통과, 실패 0.
+- typecheck/lint/build 통과.
+- Edge/WebKit: 영양 UI 및 기존 5개 화면 스크롤·탐색·샘플 총평 저장 회귀 재검증.
+- 운영 환경변수 변경은 수행하지 않았다. 신규 개인용 기능의 운영 사용에는 위 환경 설정이 필요하다.

@@ -148,6 +148,7 @@ export function GoalsScreen({today}:{today:string}) {
       </select>
     </div>
     <div className="goal-reference-bar"><DiaryDateNavigator date={reference} minDate="1901-01-01" maxDate={today} inputId="goal-reference-date" onChange={setReference}/><button onClick={()=>{setDashboardRetry(value=>value+1);setRefresh(value=>value+1);}}>현황 새로고침</button></div>
+    {dashboard?.data?.diagnostics?.map(message=><p key={message} role="status">{message}</p>)}
     {dashboard?.data&&<p className="diary-small">현재 조회 기간 {dashboard.data.start} ~ {dashboard.data.end}</p>}
     {!dashboard && <p className="panel skeleton" role="status">개선 목표 현황을 불러오는 중입니다.</p>}
     {dashboard?.error && <section className="panel">
@@ -171,6 +172,7 @@ export function GoalsScreen({today}:{today:string}) {
         <span className={'goal-type-icon'+(goal.id===hydrationGoalId?' is-water':'')}><DiaryIcon name={icon}/></span>
         <div className="goal-row-content">
           <div className="section-heading"><h2>{goal.title}</h2><span className="pill">{goal.status}</span></div>
+          {goal.diagnostics?.map(message=><p key={message} role="status">{message}</p>)}
           <p className="goal-row-criteria">{goal.criteria||'등록된 실천 기준이 없습니다.'}</p>
           {stats&&<p className="goal-row-totals">공개 평가 · 달성 {stats.achieved} · 부분달성 {stats.partial} · 미달성 {stats.missed} · 판단불가 {stats.unknown}</p>}
           {entry&&(privateDay&&!entry.latest?<p className="diary-small">공개 가능한 최근 평가가 없습니다.</p>:<RecentGoalAssessment assessment={entry.latest}/>)}

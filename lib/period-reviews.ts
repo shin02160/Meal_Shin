@@ -3,20 +3,39 @@ import { collectPeriod, type PeriodInput } from './analysis-input';
 import { feedbackLimit } from './contracts';
 import { HttpError } from './errors';
 import { importedReportScope } from './imported-report-scope';
+import { reviewContext } from './review-context';
+import { comparableReportFingerprint,expandedReportFingerprint,reportFingerprintMatches } from './report-fingerprint';
+import { collectExpandedFingerprint,validFingerprintScope } from './period-fingerprint';
+import { readWaterRange } from './water-store';
+import { notionDay } from './date';
+import { isReportPublished,publishedReportView } from './report-publication';
 import { readReportBody } from './report-body';
 import { NotionError, mealSource, queryNotion } from './notion';
 import { kstDate, periodFor, type Period } from './period';
 import { generateDraft } from './report-ai';
-import { goalStates, type Goal, type ReportVersion } from './report-contracts';
+import { goalStates, type Goal, type ReportVersion, type ReportValidation } from './report-contracts';
 import { createGoal, getGoal, getReport, listGoals, race, updateGoal, updateReport, versions, withReportLock, writeDraft } from './report-storage';
 
 function scope(period: Period) { return period.type + ':' + period.key; }
 function refKey(ref:PeriodInput['refs'][number]) { return ref.kind + ':' + ref.id + ':' + ref.date; }
+async function matchesReportInput(row:ReportVersion,period:Period,input:PeriodInput) {
+  if(!expandedReportFingerprint(row.fingerprint)) return reportFingerprintMatches(row.fingerprint,input.fingerprint);
+  if(!validFingerprintScope(row.fingerprintScope)) return false;
+  return reportFingerprintMatches(row.fingerprint,(await collectExpandedFingerprint(period,input,row.fingerprintScope.dependencyIds)).fingerprint);
+}
 
 function makeSourceCheck() {
   const lookups = new Map<string,Promise<Set<string>>>();
   const imports = new Map<string,Promise<boolean>>();
-  return async (row:Pick<ReportVersion,'sources'|'imported'>,period:Period,input:PeriodInput) => {
+  const water = new Map<string,Promise<Set<string>>>();
+  return async (row:Pick<ReportVersion,'sources'|'imported'|'fingerprintScope'>,period:Period,input:PeriodInput) => {
+    if(row.fingerprintScope) {
+      if(!validFingerprintScope(row.fingerprintScope)) return false;
+      const key=scope(period);
+      if(!water.has(key)) water.set(key,readWaterRange(period.start,period.until).then(rows=>new Set(rows.map(row=>row.id))));
+      const available=await water.get(key)!;
+      if(row.fingerprintScope.waterIds.some(id=>!available.has(id))) return false;
+    }
     if (row.imported) {
       const scope = importedReportScope(period,row.imported.evidence);
       const key = scope.start+':'+scope.until;
@@ -48,23 +67,51 @@ export async function readPeriod(period: Period) {
   const final = rows.find(row => row.state === '확정');
   const current = rows[0];
   const visible = makeSourceCheck();
+  const sourceAccess = new Map<string,boolean>();
+  const readable = async (row:ReportVersion) => {
+    const shared=await visible(row,period,input);sourceAccess.set(row.id,shared);
+    return isReportPublished(row) || shared;
+  };
+  const available=new Set(input.refs.map(refKey));
+  const forReader=(row:ReportVersion) => isReportPublished(row) && !sourceAccess.get(row.id) ? publishedReportView(row,available) : row;
   const [showCurrent,showFinal] = await Promise.all([
-    current && visible(current,period,input), final && visible(final,period,input),
+    current && readable(current), final && readable(final),
   ]);
+  const candidates = rows.filter(row=>row.draft || row.imported);
+  const access = new Map<string,boolean>();
+  if (current) access.set(current.id,!!showCurrent);
+  if (final) access.set(final.id,!!showFinal);
   let analysis:ReportVersion|null = null;
-  for (const row of rows) {
-    if (!row.draft) continue;
-    if (row === current ? showCurrent : row === final ? showFinal : await visible(row,period,input)) {
-      analysis = row;
-      break;
-    }
+  for (const row of candidates) {
+    if (!access.has(row.id)) access.set(row.id,await readable(row));
+    if (access.get(row.id)) {analysis=row;break;}
   }
+  const saved = candidates[0];
+  const validations=new Map<string,ReportValidation>();
+  for(const row of rows) {
+    if(!comparableReportFingerprint(row.fingerprint)) {validations.set(row.id,'unverified');continue;}
+    if(expandedReportFingerprint(row.fingerprint) && !validFingerprintScope(row.fingerprintScope)) {validations.set(row.id,'unverified');continue;}
+    if(!sourceAccess.has(row.id)) sourceAccess.set(row.id,await visible(row,period,input));
+    if(!sourceAccess.get(row.id)) {validations.set(row.id,'unavailable');continue;}
+    try {validations.set(row.id,await matchesReportInput(row,period,input)?'matched':'changed');}
+    catch {validations.set(row.id,'unavailable');}
+  }
+  const validationFor = (row:ReportVersion|undefined):ReportValidation|null => {
+    if (!row) return null;
+    return validations.get(row.id)!;
+  };
+  // Body access requires either verified sharing or explicit report publication approval.
   if (analysis?.imported) analysis.imported.body = await readReportBody(analysis.id);
-  return {period,stats:input.stats,daily:input.daily,analysis,historyId:final?.id,
-    needsReview:!!(current && !showCurrent || final && !showFinal) || [current,final,analysis].some(row => row && !row.imported && row.fingerprint !== input.fingerprint),
-    currentStale:!!current && current.fingerprint !== input.fingerprint,
-    current:showCurrent ? current : null,
-    final:showFinal ? final : null,
+  const context=await reviewContext(period,input);
+  return {context,period,stats:input.stats,daily:input.daily,analysis:analysis ? forReader(analysis) : null,historyId:final?.id,
+    reportExists:rows.length>0,
+    savedAnalysis:saved ? {version:saved.version,state:saved.state,access:access.get(saved.id) ? 'visible' as const : 'protected' as const,validation:validationFor(saved)!,...(isReportPublished(saved)?{publicationApproved:true as const}:{})} : null,
+    validation:validationFor(saved ?? current),
+    restrictedReport:current && !showCurrent ? {version:current.version,state:current.state} : undefined,
+    needsReview:[current,final,analysis].some(row=>row && validationFor(row)==='changed'),
+    currentStale:validationFor(current)==='changed',
+    current:current && showCurrent ? forReader(current) : null,
+    final:final && showFinal ? forReader(final) : null,
     latestVersion:current?.version ?? 0,
   };
 }
@@ -78,7 +125,7 @@ async function weeklyReferences(period: Period, input:PeriodInput) {
     const row = (await versions(week)).find(entry => entry.state === '확정');
     if (!row) return null;
     const original = await collectPeriod(week);
-    if (row.fingerprint !== original.fingerprint || !await visible(row,week,original)) return null;
+    if (!await matchesReportInput(row,week,original) || !await visible(row,week,original)) return null;
     return row;
   }));
   return reports.filter(row => row !== null);
@@ -110,10 +157,17 @@ function makeVisibilityCheck() {
 async function visibleGoal(goal:Goal, visible:ReturnType<typeof makeVisibilityCheck>) {
   // Tracker goals exist independently of the publication state of their source report.
   const reportVisible = !goal.reportId || !!await visible(goal.reportId);
-  const history = (await Promise.all(goal.history.map(async event =>
-    !event.reportId || await visible(event.reportId) ? event : null))).filter(event => event !== null);
+  const synced=goal.history.some(event=>event.sync) ? (await import('./goal-progress')).makeSyncedEvaluationVisibility(goal) : null;
+  const history = (await Promise.all(goal.history.map(async event => {
+    if(event.sync) {
+      return await synced!(event) ? event : null;
+    }
+    return !event.reportId || await visible(event.reportId) ? event : null;
+  }))).filter(event => event !== null);
+  const evaluation=history.filter(event=>event.opinion===undefined && event.evaluation.trim()).at(-1);
   return {...goal,source:reportVisible ? goal.source : '',reportId:reportVisible ? goal.reportId : '',
-    history,evaluation:history.filter(event=>event.opinion === undefined).at(-1)?.evaluation ?? ''};
+    history,evaluation:evaluation?.evaluation ?? '',
+    evaluatedAt:goal.history.some(event=>event.sync) ? evaluation?.sync?.day ?? (evaluation && !evaluation.legacy ? notionDay(evaluation.at) : '') : goal.evaluatedAt};
 }
 export async function publicGoals() {
   const visible = makeVisibilityCheck();
@@ -126,8 +180,9 @@ export async function generatePeriod(period: Period, regenerate: boolean, expect
     const [input, rows] = await Promise.all([collectPeriod(period),versions(period)]);
     if (!input.stats.mealCount) throw new HttpError(422,'공유된 식단 기록이 있는 기간을 선택해 주세요.');
     const latest = rows[0];
+    if (rows.length>1) throw new HttpError(409,'같은 기간의 보고서가 여러 건입니다. 기존 버전을 확인한 뒤 별도 검토해 주세요.');
     if (regenerate && expectedVersion !== (latest?.version ?? 0)) throw race();
-    if (!regenerate && latest?.fingerprint === input.fingerprint && await makeSourceCheck()(latest,period,input)) return latest;
+    if (latest && await matchesReportInput(latest,period,input) && await makeSourceCheck()(latest,period,input)) return latest;
     if (!regenerate && latest) throw race();
     const [goals, weekly] = await Promise.all([publicGoals(),weeklyReferences(period,input)]);
     const activeGoals = goals.filter(goal => {
@@ -139,14 +194,16 @@ export async function generatePeriod(period: Period, regenerate: boolean, expect
     const goalReports = await Promise.all(activeGoals.map(goal=>visibleGoals(goal.reportId)));
     if (goalReports.some(report=>!report)) throw race();
     const dependencies = [...weekly,...goalReports.flatMap(report=>report ? [report.row] : [])];
+    const expanded=await collectExpandedFingerprint(period,input,dependencies.map(row=>row.id));
     const sources = [...new Map([...input.refs,...dependencies.flatMap(row=>row.sources)].map(ref=>[refKey(ref),ref])).values()];
     const result = await generateDraft(period,input,activeGoals,weekly.map(row => ({id:row.id,feedback:row.feedback})));
     const fresh = await collectPeriod(period);
-    if (fresh.fingerprint !== input.fingerprint || !await makeSourceCheck()({sources},period,fresh)) throw race();
+    const freshExpanded=await collectExpandedFingerprint(period,fresh,expanded.scope.dependencyIds);
+    if (freshExpanded.fingerprint !== expanded.fingerprint || !await makeSourceCheck()({sources,fingerprintScope:expanded.scope},period,fresh)) throw race();
     const version = (latest?.version ?? 0) + 1;
     return guard.create(scope(period) + ':' + version,() => writeDraft(period,{
-      version,state:'AI 초안',createdAt:new Date().toISOString(),feedback:result.draft.summary.text,
-      ...result,sources,fingerprint:input.fingerprint,stats:input.stats,weeklyRefs:weekly.map(row=>row.id),actor:'anonymous',
+      version,state:'AI 초안',createdAt:new Date().toISOString(),feedback:'',
+      ...result,sources,fingerprint:expanded.fingerprint,fingerprintScope:expanded.scope,stats:input.stats,weeklyRefs:weekly.map(row=>row.id),actor:'anonymous',
     }));
   });
 }
@@ -155,8 +212,11 @@ export async function reportHistory(id:string) {
   const {period} = await getReport(id);
   const [rows,input] = await Promise.all([versions(period),collectPeriod(period)]);
   const visible = makeSourceCheck();
-  return Promise.all(rows.filter(row=>row.state === '확정').map(async row =>
-    await visible(row,period,input) ? row : {id:row.id,version:row.version,confirmedAt:row.confirmedAt,hidden:true as const}));
+  const available=new Set(input.refs.map(refKey));
+  return Promise.all(rows.filter(row=>row.state === '확정').map(async row => {
+    if (await visible(row,period,input)) return row;
+    return isReportPublished(row) ? publishedReportView(row,available) : {id:row.id,version:row.version,confirmedAt:row.confirmedAt,hidden:true as const};
+  }));
 }
 
 function validFeedback(value:unknown) {
@@ -171,13 +231,15 @@ export async function createManualPeriod(period:Period,body:Record<string,unknow
   return withReportLock(scope(period),async guard => {
     const [input,rows] = await Promise.all([collectPeriod(period),versions(period)]);
     const latest = rows[0];
+    if (rows.length>1) throw race();
     if (body.expectedVersion !== (latest?.version ?? 0)) throw race();
-    if (latest && latest.state !== '확정' && latest.fingerprint === input.fingerprint &&
+    if (latest && latest.state !== '확정' && await matchesReportInput(latest,period,input) &&
         await makeSourceCheck()(latest,period,input)) throw race();
+    const expanded=await collectExpandedFingerprint(period,input);
     const version = (latest?.version ?? 0) + 1;
     return guard.create(scope(period) + ':' + version,() => writeDraft(period,{
       version,state:'검토중',createdAt:new Date().toISOString(),feedback,draft:null,model:'',
-      sources:input.refs,fingerprint:input.fingerprint,stats:input.stats,weeklyRefs:[],actor:'anonymous',
+      sources:input.refs,fingerprint:expanded.fingerprint,fingerprintScope:expanded.scope,stats:input.stats,weeklyRefs:[],actor:'anonymous',
     }));
   });
 }
@@ -188,7 +250,7 @@ export async function editPeriod(id:string, body:Record<string,unknown>, confirm
   return withReportLock(scope(period),async guard => {
     const [{row}, rows, input] = await Promise.all([getReport(id),versions(period),collectPeriod(period)]);
     if (rows[0]?.id !== id || body.expectedVersion !== row.version || body.expectedRevision !== row.revision ||
-        row.state === '확정' || row.fingerprint !== input.fingerprint || !await makeSourceCheck()(row,period,input)) throw race();
+        row.state === '확정' || !await matchesReportInput(row,period,input) || !await makeSourceCheck()(row,period,input)) throw race();
     await guard.ensure();
     return updateReport(row,feedback.trim(),confirm);
   });

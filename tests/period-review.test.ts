@@ -54,6 +54,7 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
   Object.assign(process.env,{OWNER_PASSWORD_HASH:passwordHash,
     NOTION_TOKEN:'fake',NOTION_MEAL_LOG_DATA_SOURCE_ID:mealsId,NOTION_DAILY_REVIEW_DATA_SOURCE_ID:dailyId,
     NOTION_PERIOD_REVIEW_DATA_SOURCE_ID:reportsId,NOTION_IMPROVEMENT_TRACKER_DATA_SOURCE_ID:goalsId,NOTION_GOAL_PROGRESS_DATA_SOURCE_ID:progressId,
+    NOTION_WATER_LOG_DATA_SOURCE_ID:'water-source',
     AUTH_STORE_URL:'https://redis.test',AUTH_STORE_TOKEN:'fake',OPENAI_API_KEY:'fake',
     MEAL_AI_MODEL:'test-model',APP_ORIGIN:'https://instructor.test',
   });
@@ -68,7 +69,7 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
       meal('missing-time','',null,true),
     ],
     [dailyId]:[daily('complete',day,'완료'),daily('incomplete',day,'검토중'),daily('no-meal','2026-11-17','완료')],
-    [reportsId]:[],[goalsId]:[],[progressId]:[],
+    [reportsId]:[],[goalsId]:[],[progressId]:[],'water-source':[],
   };
   const store = new Map<string,string>();
   let calls = 0;
@@ -370,7 +371,9 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
 
   const month = await generate(false,0,'monthly','2026-11');
   assert.equal(month.status,200);
-  assert.deepEqual(modelInput?.weekly.map(item=>item.id),[final.id]);
+  // Activating a new long-term criterion changes v2 inputs; an outdated final is not reused automatically.
+  assert.equal((await (await api(weekPath)).json()).needsReview,true);
+  assert.deepEqual(modelInput?.weekly.map(item=>item.id),[]);
   assert.equal((await (await api(monthPath)).json()).stats.weeks.length,3);
 
   const importedId='11111111-1111-1111-1111-000000000888';
@@ -445,13 +448,14 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
   assert.equal(modelInput?.goals.length,1);
 
   first.properties['공유 여부'] = {checkbox:false};
-  const hidden = await (await api(weekPath)).json();
-  assert.equal(hidden.final,null);
-  assert.equal(hidden.current,null);
-  assert.equal(hidden.analysis,null);
-  const hiddenHistory = await (await api('reports/'+final.id+'/history')).json();
-  assert(hiddenHistory.every((row:{hidden:boolean})=>row.hidden));
-  assert(!JSON.stringify(hiddenHistory).includes('확정 내용'));
+  const published = await (await api(weekPath)).json();
+  assert.equal(published.final.feedback,'두 번째 확정');
+  assert.equal(published.current.state,'확정');
+  assert.equal(published.savedAnalysis.publicationApproved,true);
+  assert(!published.current.sources.some((ref:{id:string})=>ref.id===first.id));
+  const publishedHistory = await (await api('reports/'+final.id+'/history')).json();
+  assert.deepEqual(publishedHistory.map((row:ReportVersion)=>row.feedback),['두 번째 확정','확정 내용']);
+  assert(publishedHistory.every((row:ReportVersion)=>!row.sources.some(ref=>ref.id===first.id)));
   const protectedList:Goal[] = await (await api('goals')).json();
   assert.equal(protectedList.length,1);
   assert.equal(protectedList[0].id,goal.id);
@@ -479,7 +483,9 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
   assert.equal(updatedStandalone.history.at(-1)?.opinion,'단독 목표에 남긴 의견');
   const later = await (await api('reports?type=weekly&key=2026-W48')).json();
   assert.equal(later.current,null);
-  assert.equal(later.needsReview,true);
+  assert.equal(later.needsReview,false);
+  assert.equal(later.validation,'unavailable');
+  assert.equal(later.savedAnalysis.access,'protected');
   assert.equal((await api('reports/generate','POST',{type:'weekly',key},origin,'https://foreign.test')).status,403);
 
   const beforeManual = calls;

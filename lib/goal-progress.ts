@@ -5,7 +5,7 @@ import { mealIndicators } from './meal-indicators';
 import { hydrationGoalId, waterTargetFor, waterTargets } from './water-config';
 import { readWaterDay, readWaterRange } from './water-store';
 import { hydrationSignature, summarizeWater } from './water-summary';
-import { isDate, notionDay, shiftDate } from './date';
+import { isDate, notionDay, shiftDate,todayKst } from './date';
 import { assessmentTotals, dashboardPeriods, unrecordedDays, type DashboardRange, type GoalDashboard } from './goal-dashboard';
 import { HttpError, required } from './errors';
 import { mealsFor, notion, queryNotion, text, type Page } from './notion';
@@ -13,17 +13,18 @@ import { type Period } from './period';
 import { publicGoals } from './period-reviews';
 import { progressDraft } from './progress-ai';
 import { progressStates, type Progress, type ProgressState, type ProgressSummary } from './progress-contracts';
-import type { Goal } from './report-contracts';
-import { race, uuid, withReportLock } from './report-storage';
+import type { Goal,GoalEvent } from './report-contracts';
+import { appendSyncedGoalEvaluation,getGoal,race, uuid, withReportLock } from './report-storage';
+import { evaluationApproval,protectsGoalSummary,selectConfirmedEvaluation,validGoalSync,type SummarySyncResult } from './goal-evaluation-policy';
 
 const source = () => required('NOTION_GOAL_PROGRESS_DATA_SOURCE_ID');
 export const progressFields = {
-  '평가 날짜':'date','개선 목표':'relation','관련 식단':'relation','관련 수분 기록':'relation','달성 상태':'select','AI 평가 근거':'rich_text',
+  '강사 확정':'checkbox','평가 날짜':'date','개선 목표':'relation','관련 식단':'relation','관련 수분 기록':'relation','달성 상태':'select','AI 평가 근거':'rich_text',
   '사용자 확인':'checkbox','사용자 메모':'rich_text','강사 의견':'rich_text','평가 출처':'select','평가 기준 버전':'rich_text',
 };
 type Snapshot = Omit<Progress,'historyCount'> & {evidenceMealIds?:string[]};
 type Meta = {hydrationInput?:string; criterionSnapshot?:string; input?:string; criterion:string; revision:string; deleted:boolean; evidenceMealIds?:string[]; history:Snapshot[]};
-type Entry = {record:Progress; meta:Meta};
+type Entry = {record:Progress; meta:Meta;summaryEligible:boolean};
 const legacyMeta = (page:Page):Meta => ({criterion:text(page.properties['평가 기준 버전']?.rich_text) || '기준 미기록',revision:page.last_edited_time ?? '',deleted:false,history:[]});
 const rich = (value:string) => {
   const chars = Array.from(value);
@@ -35,16 +36,30 @@ const rich = (value:string) => {
 function decode(page:Page):Entry {
   const p = page.properties;
   const value = text(p['평가 기준 버전']?.rich_text);
-  const meta:Meta = value.startsWith('{') ? JSON.parse(value) : legacyMeta(page);
+  let meta = legacyMeta(page);
+  let diagnostic:string|undefined;
+  if (/^[\s]*[{[]/.test(value)) {
+    try {
+      const parsed = JSON.parse(value);
+      const ids=(v:unknown)=>v===undefined || Array.isArray(v) && v.every(id=>typeof id==='string');
+      if (!parsed || !ids(parsed.evidenceMealIds) || typeof parsed.criterion !== 'string' || typeof parsed.revision !== 'string' ||
+          typeof parsed.deleted !== 'boolean' || !Array.isArray(parsed.history) ||
+          parsed.history.some((row:Snapshot)=>!row || !Array.isArray(row.mealIds) || !ids(row.mealIds) || !ids(row.waterIds) || !ids(row.evidenceMealIds) || typeof row.day !== 'string' || typeof row.evidence !== 'string' || typeof row.confirmed !== 'boolean')) throw new Error();
+      meta = parsed;
+    } catch { meta.criterion='이력 확인 필요 (원문 보존)'; diagnostic = '평가 이력 형식을 읽을 수 없습니다. 원문을 보존했으며 수정은 차단됩니다.'; }
+  }
+  if ((p['개선 목표']?.relation?.length ?? 0) !== 1 || p['개선 목표']?.has_more) {
+    diagnostic = '목표 관계가 누락되었거나 여러 개입니다. 원본 확인이 필요합니다.';
+  }
   if (p['관련 식단']?.has_more || p['관련 수분 기록']?.has_more) throw new HttpError(409,'관련 식단 개수가 확인 가능한 한도를 초과했습니다.');
   const status = p['달성 상태']?.select?.name as ProgressState;
   const source = p['평가 출처']?.select?.name;
-  return {meta,record:{
-    id:page.id,goalId:p['개선 목표']?.relation?.[0]?.id ?? '',day:notionDay(p['평가 날짜']?.date?.start ?? ''),
+  return {meta,summaryEligible:progressStates.includes(status) && ['AI 초안','사용자 입력','강사 평가'].includes(source ?? ''),record:{
+    id:page.id,goalId:p['개선 목표']?.relation?.length===1 ? p['개선 목표'].relation[0].id : '',day:notionDay(p['평가 날짜']?.date?.start ?? ''),
     criterion:meta.criterion,criterionSnapshot:meta.criterionSnapshot,revision:meta.revision,status:progressStates.includes(status) ? status : '판단불가',
     waterIds:p['관련 수분 기록']?.relation?.map(row=>row.id) ?? [],mealIds:p['관련 식단']?.relation?.map(row=>row.id) ?? [],evidence:text(p['AI 평가 근거']?.rich_text),
     memo:text(p['사용자 메모']?.rich_text),opinion:text(p['강사 의견']?.rich_text),
-    confirmed:p['사용자 확인']?.checkbox === true,
+    confirmed:p['사용자 확인']?.checkbox === true,instructorConfirmed:p['강사 확정']?.checkbox === true,diagnostic,
     source:source === 'AI 초안' || source === '강사 평가' ? source : '사용자 입력',historyCount:meta.history.length,
   }};
 }
@@ -62,7 +77,8 @@ async function one(goalId:string,day:string) {
   const rows = (await queryNotion(source(),progressFields,{and:[
     {property:'평가 날짜',date:{on_or_after:shiftDate(day,-1)}},
     {property:'평가 날짜',date:{before:shiftDate(day,1)}},{property:'개선 목표',relation:{contains:goalId}},
-  ]})).map(decode).filter(row=>row.record.goalId===goalId && row.record.day===day);
+  ]})).map(decode).filter(row=>row.record.day===day);
+  if (rows.some(row=>row.record.goalId!==goalId)) throw new HttpError(409,'목표 관계가 불명확한 평가가 있습니다. 자동 연결이나 신규 생성을 하지 않습니다.');
   if (rows.length > 1) throw race();
   return rows[0];
 }
@@ -73,6 +89,65 @@ function safeRecord(entry:Entry|undefined, shared:Set<string>, sharedWater=new S
   if (record.waterIds?.some(id=>!sharedWater.has(id))) return null;
   return record;
 }
+async function eligibleSummary(entry:Entry,goal:Goal) {
+  const row=entry.record;
+  if(!entry.summaryEligible || row.diagnostic || !evaluationApproval(row) || !isDate(row.day) || row.day>todayKst() ||
+    (goal.id===hydrationGoalId && !waterTargetFor(row.day))) return null;
+  const [meals,water]=await Promise.all([mealsFor(row.day),row.waterIds?.length || entry.meta.hydrationInput ? readWaterDay(row.day) : Promise.resolve([])]);
+  if(!safeRecord(entry,new Set(meals.map(row=>row.id)),new Set(water.map(row=>row.id)))) return null;
+  if(entry.meta.criterionSnapshot!==undefined && entry.meta.criterionSnapshot!==goal.criteria) return null;
+  if(entry.meta.input && !matchesInput(entry.meta.input,meals,goal.criteria)) return null;
+  if(entry.meta.hydrationInput && entry.meta.hydrationInput!==hydrationSignature(row.day,water)) return null;
+  return row;
+}
+const summaryText=(row:Progress)=>row.day+' · '+row.status+' · '+evaluationApproval(row)+' ('+row.source+')';
+export function makeSyncedEvaluationVisibility(goal:Goal) {
+  const records=new Map<string,Promise<Progress|null>>();
+  return async(event:GoalEvent)=>{
+    if(!event.sync || !validGoalSync(event.sync)) return false;
+    const day=event.sync.day;
+    if(!records.has(day)) records.set(day,one(goal.id,day).then(entry=>entry?eligibleSummary(entry,goal):null));
+    const row=await records.get(day)!;
+    return !!row && row.id===event.sync.progressId && row.revision===event.sync.progressRevision &&
+      evaluationApproval(row)===event.sync.approval && row.source===event.sync.source && event.evaluation===summaryText(row);
+  };
+}
+export async function syncGoalEvaluation(goalId:string):Promise<SummarySyncResult> {
+  return withReportLock('goal:'+goalId,async guard=>{
+    const goal=await getGoal(goalId);
+    if(protectsGoalSummary(goal)) return {state:'protected',message:'기존 수동 평가와 최종 평가일을 보존했습니다.'};
+    if(!['진행중','유지'].includes(goal.status)) return {state:'ineligible',message:'진행중 또는 유지 중인 목표만 요약을 동기화합니다.'};
+    const pages=await queryNotion(source(),progressFields,{property:'개선 목표',relation:{contains:goalId}});
+    const entries=pages.map(decode);
+    if(entries.some(entry=>entry.record.diagnostic || entry.record.goalId!==goalId) ||
+      new Set(entries.filter(e=>!e.meta.deleted).map(e=>e.record.day)).size!==entries.filter(e=>!e.meta.deleted).length) {
+      return {state:'protected',message:'중복 또는 불명확한 평가 관계가 있어 요약 동기화를 중단했습니다.'};
+    }
+    const row=selectConfirmedEvaluation(entries.filter(e=>!e.meta.deleted).map(e=>e.record),todayKst());
+    if(!row) return {state:'ineligible',message:'사용자 확인 또는 강사 확정이 있는 평가가 없습니다.'};
+    const entry=entries.find(e=>e.record.id===row.id)!;
+    if(!await eligibleSummary(entry,goal)) return {state:'protected',message:'평가 근거의 공유 범위나 기준이 변경되어 요약을 보존했습니다.'};
+    const previous=goal.history.filter(event=>event.sync).at(-1)?.sync;
+    if(previous && notionDay(goal.evaluatedAt)!==previous.day) return {state:'protected',message:'목표 요약과 최종 평가일이 달라 기존 값을 보존했습니다.'};
+    if(previous?.progressId===row.id && previous.progressRevision===row.revision && goal.history.filter(event=>event.sync).at(-1)?.evaluation!==summaryText(row)) {
+      return {state:'protected',message:'직접 수정된 목표 요약을 보존했습니다.'};
+    }
+    if(previous && (previous.day>row.day || previous.progressId===row.id && previous.progressRevision===row.revision ||
+      previous.day===row.day && previous.approval==='강사 확정' && !row.instructorConfirmed)) return {state:'unchanged'};
+    const approval=evaluationApproval(row)!;
+    const event:GoalEvent={revision:randomUUID(),at:new Date().toISOString(),status:goal.status,approved:goal.approved,
+      reportId:'',actor:'anonymous',evaluation:summaryText(row),
+      sync:{version:1,progressId:row.id,progressRevision:row.revision,day:row.day,approval,source:row.source}};
+    // Re-read immediately before the locked write; preserve concurrent external edits and all prior history.
+    const fresh=await getGoal(goalId);
+    const latest=await one(goalId,row.day);
+    if(fresh.revision!==goal.revision || JSON.stringify(fresh)!==JSON.stringify(goal) ||
+      !latest || latest.record.revision!==row.revision || !await eligibleSummary(latest,fresh)) throw race();
+    await guard.ensure();
+    await appendSyncedGoalEvaluation(fresh,event);
+    return {state:'synced'};
+  });
+}
 export async function readProgress(goalId:string,date:unknown) {
   const day = validateDay(date);
   const goal = await goalFor(goalId);
@@ -82,7 +157,7 @@ export async function readProgress(goalId:string,date:unknown) {
   const sharedWater = new Set(water.map(row=>row.id));
   const record = safeRecord(entry,new Set(meals.map(meal=>meal.id)),sharedWater);
   const history = (entry?.meta.history ?? []).filter(row=>[...row.mealIds,...(row.evidenceMealIds ?? [])].every(id=>meals.some(meal=>meal.id===id)) && (row.waterIds ?? []).every(id=>sharedWater.has(id)));
-  const needsReview = record && entry?.meta.hydrationInput ? (entry.meta.hydrationInput !== hydrationSignature(day,water) || (entry.meta.criterionSnapshot!==undefined && entry.meta.criterionSnapshot!==goal.criteria)) : record && entry?.meta.input ? entry.meta.input !== inputSignature(meals,goal.criteria) : undefined;
+  const needsReview = record && entry?.meta.hydrationInput ? (entry.meta.hydrationInput !== hydrationSignature(day,water) || (entry.meta.criterionSnapshot!==undefined && entry.meta.criterionSnapshot!==goal.criteria)) : record && entry?.meta.input ? !matchesInput(entry.meta.input,meals,goal.criteria) : undefined;
   return {hydration:goalId===hydrationGoalId,water:water.filter(row=>record?.waterIds?.includes(row.id)).map(({id,at,kind,amount,accuracy})=>({id,at,kind,amount,accuracy})),
     record:record ? {...record,needsReview} : null,history,meals:meals.map(({id,title,category,startAt})=>({id,title,category,startAt})),
     hidden:!!entry && !entry.meta.deleted && !record};
@@ -94,8 +169,20 @@ function shortText(value:unknown) {
 }
 type Preview = {goalId:string;day:string;revision:string;status:ProgressState;evidence:string;mealIds:string[];input:string};
 const previewKey = (id:string) => 'meal:v131:progress-preview:' + id;
-const inputSignature = (meals:Awaited<ReturnType<typeof mealsFor>>,criterion:string) =>
+const legacyInputSignature = (meals:Awaited<ReturnType<typeof mealsFor>>,criterion:string) =>
   JSON.stringify({criterion,meals:meals.map(({id,startAt,endAt,category,foods})=>({id,startAt,endAt,category,foods}))});
+
+export const inputSignature = (meals:Awaited<ReturnType<typeof mealsFor>>,criterion:string) =>
+  'gp-input-v2:'+digest(legacyInputSignature([...meals].sort((a,b)=>a.id.localeCompare(b.id)),criterion));
+export function matchesInput(stored:string,meals:Awaited<ReturnType<typeof mealsFor>>,criterion:string) {
+  if (stored.startsWith('gp-input-v2:')) return stored===inputSignature(meals,criterion);
+  // Legacy signatures contained this exact JSON payload; normalize only ordering for reads.
+  try {
+    const legacy = JSON.parse(stored);
+    return legacyInputSignature([...meals].sort((a,b)=>a.id.localeCompare(b.id)),criterion) ===
+      JSON.stringify({...legacy,meals:[...legacy.meals].sort((a,b:{id:string})=>a.id.localeCompare(b.id))});
+  } catch { return false; }
+}
 
 async function previewProgress(goalId:string,day:string,body:Record<string,unknown>) {
   if (goalId === hydrationGoalId) throw new HttpError(409,'수분 평가는 수분 기록을 수정하면 합계 기준으로 재계산됩니다.');
@@ -106,7 +193,7 @@ async function previewProgress(goalId:string,day:string,body:Record<string,unkno
   if (current?.source === '사용자 입력' || current?.source === '강사 평가') {
     throw new HttpError(409,'직접 편집한 평가는 AI 생성으로 덮어쓸 수 없습니다. 기존 기록을 직접 수정해 주세요.');
   }
-  if (current?.confirmed || (body.expectedRevision ?? '') !== (current?.revision ?? '')) throw race();
+  if (current?.diagnostic || current?.instructorConfirmed || current?.confirmed || (body.expectedRevision ?? '') !== (current?.revision ?? '')) throw race();
   const candidates = meals.slice(0,20);
   const result = candidates.length && goal.criteria.trim() ?
     await progressDraft(goal.criteria,candidates.map(({startAt,endAt,category,foods})=>({startAt,endAt,category,foods:foods.slice(0,700)}))) :
@@ -125,13 +212,20 @@ export async function saveProgress(goalId:string,body:Record<string,unknown>) {
   const action = body.action;
   if(goalId===hydrationGoalId && !waterTargetFor(day)) throw new HttpError(400,'수분 목표는 2026-11-29부터 적용됩니다.');
   if (action === 'draft') return previewProgress(goalId,day,body);
+  if (action === 'sync') {
+    await goalFor(goalId);
+    const entry=await one(goalId,day);
+    if(!entry || entry.record.revision!==body.expectedRevision) throw race();
+    return {summarySync:await syncGoalEvaluation(goalId)};
+  }
   if (action !== 'save' && action !== 'confirm' && action !== 'restart' && action !== 'remove' && action !== 'opinion') {
     throw new HttpError(400,'평가 작업을 확인해 주세요.');
   }
   const goal = await goalFor(goalId);
-  return withReportLock('progress:'+goalId+':'+day,async guard=>{
+  const saved=await withReportLock('progress:'+goalId+':'+day,async guard=>{
     const [entry,meals] = await Promise.all([one(goalId,day),mealsFor(day)]);
     const existing = entry?.record;
+    if (existing?.diagnostic || existing?.instructorConfirmed) throw new HttpError(409,'이력 확인이 필요하거나 강사 확정된 평가입니다. 원본을 보존했습니다.');
     const active = !!entry && !entry.meta.deleted;
     const shared = new Set(meals.map(meal=>meal.id));
     const water = entry?.record.waterIds?.length ? await readWaterDay(day) : [];
@@ -157,6 +251,7 @@ export async function saveProgress(goalId:string,body:Record<string,unknown>) {
         throw new HttpError(400,'선택한 날짜의 공유 식단만 연결할 수 있습니다.');
       }
       if (body.draftId !== undefined) {
+        if (active && (base.source !== 'AI 초안' || base.confirmed)) throw race();
         if (typeof body.draftId !== 'string' || !uuid.test(body.draftId)) throw race();
         const stored = await redis<Preview|string|null>('GET',previewKey(body.draftId));
         const preview:Preview|null = typeof stored === 'string' ? JSON.parse(stored) : stored;
@@ -186,7 +281,7 @@ export async function saveProgress(goalId:string,body:Record<string,unknown>) {
       history.push({...snapshot,evidenceMealIds:entry?.meta.evidenceMealIds ?? (current.evidence ? current.mealIds : [])});
     }
     const criterionChanged = entry?.meta.criterionSnapshot !== undefined && entry.meta.criterionSnapshot !== goal.criteria;
-    const meta:Meta = {hydrationInput:entry?.meta.hydrationInput,criterion:!entry || (action === 'save' && criterionChanged)
+    const meta:Meta = {...entry?.meta,hydrationInput:entry?.meta.hydrationInput,criterion:!entry || (action === 'save' && criterionChanged)
       ? 'GP-1.1-'+digest(goal.criteria).slice(0,12) : entry.meta.criterion,
       criterionSnapshot:action === 'save' ? goal.criteria : entry?.meta.criterionSnapshot,
       input:action === 'save' ? inputSignature(meals,goal.criteria) : entry?.meta.input,revision:randomUUID(),deleted:action === 'remove',evidenceMealIds,history};
@@ -204,6 +299,9 @@ export async function saveProgress(goalId:string,body:Record<string,unknown>) {
     const saved = existing ? await write() : await guard.create('progress:'+goalId+':'+day,write);
     return {record:meta.deleted ? null : decode(saved).record};
   });
+  if(action!=='confirm') return saved;
+  try {return {...saved,summarySync:await syncGoalEvaluation(goalId)};}
+  catch {return {...saved,summarySync:{state:'pending',message:'평가는 저장했습니다. 목표 요약 동기화를 다시 시도해 주세요.'} satisfies SummarySyncResult};}
 }
 
 export function summarizeProgress(goal:Goal,period:Period,records:Progress[],today:string):ProgressSummary {
@@ -245,10 +343,14 @@ async function loadGoalProgress(period:Pick<Period,'start'|'until'>,today:string
   const visibleRecords = new Map<string,Progress[]>();
   const hiddenDays = new Map<string,string[]>();
   let duplicates = 0;
+  let unresolved = 0;
+  let damaged = 0;
   const considered = new Map<string,{page:Page;entry:Entry}>();
   for (const page of pages) {
     const entry = decode(page);
     const {goalId,day}=entry.record;
+    if (entry.record.diagnostic) damaged++;
+    if (!goals.some(goal=>goal.id===goalId)) {unresolved++;continue;}
     if (!isDate(day) || day > today || (goalId===hydrationGoalId && !waterTargetFor(day))) continue;
     const key=goalId+':'+day;
     const previous = considered.get(key)?.page;
@@ -304,7 +406,7 @@ async function loadGoalProgress(period:Pick<Period,'start'|'until'>,today:string
     }
     return null;
   }
-  return {goals, input, visibleRecords, hiddenDays, newest};
+  return {goals, input, visibleRecords, hiddenDays, newest,diagnostics:[...(unresolved?['목표 관계를 확인해야 하는 평가 '+unresolved+'건 (자동 연결하지 않음)']:[]),...(damaged?['이력 또는 관계 진단이 있는 평가 '+damaged+'건']:[]),...(duplicates?['중복 평가 '+duplicates+'건 · 상세 수정 차단, 집계는 최신 기록 기준']:[])]};
 }
 
 export async function summarizeGoals(period:Period,today:string,includeLatest=false) {
@@ -316,7 +418,7 @@ export async function summarizeGoals(period:Period,today:string,includeLatest=fa
 
 export async function readGoalDashboard(range:DashboardRange,today:string,reference=today):Promise<GoalDashboard> {
   const {selection,sourceRange,weeks,months} = dashboardPeriods(range,reference,today);
-  const {goals,input,visibleRecords,hiddenDays,newest} = await loadGoalProgress(sourceRange,today,true);
+  const {goals,input,visibleRecords,hiddenDays,newest,diagnostics} = await loadGoalProgress(sourceRange,today,true);
   const managed = goals.filter(goal=>goal.status==='진행중' || goal.status==='유지');
   const records = goals.flatMap(goal=>visibleRecords.get(goal.id) ?? []);
   const inRange = (rows:Progress[], dates:{start:string;until:string}) =>
@@ -342,7 +444,7 @@ export async function readGoalDashboard(range:DashboardRange,today:string,refere
   const expected = managed.reduce((sum,goal)=>sum+indicators.days.filter(day=>goal.id!==hydrationGoalId || waterTargetFor(day.day)).length,0);
   const assessable = assessmentTotals(managedRecords).evaluated;
   return {
-    asOf:today,start:selection.start,end:shiftDate(selection.until,-1),updatedAt:new Date().toISOString(),
+    diagnostics,asOf:today,start:selection.start,end:shiftDate(selection.until,-1),updatedAt:new Date().toISOString(),
     indicators,dates:indicators.days.map(day=>day.day),
     coverage:{recorded:managedRecords.length,expected,
       rate:expected ? Math.round(managedRecords.length/expected*1000)/10 : null,
@@ -372,7 +474,7 @@ export async function syncHydrationProgress(day:string) {
   if(goal.status!=='진행중' && goal.status!=='유지') return '수분 목표가 진행중·유지 상태가 아니어서 평가를 보존했습니다.';
   return withReportLock('progress:'+hydrationGoalId+':'+day,async guard=>{
     const entry=await one(hydrationGoalId,day);
-    if(entry && !entry.meta.deleted && (entry.record.confirmed || entry.record.source==='사용자 입력' || entry.record.source==='강사 평가')) {
+    if(entry && !entry.meta.deleted && (entry.record.diagnostic || entry.record.instructorConfirmed || entry.record.confirmed || entry.record.source==='사용자 입력' || entry.record.source==='강사 평가')) {
       return '사용자가 확인하거나 직접 수정한 수분 평가는 보존했습니다. 기존 평가를 재검토해 주세요.';
     }
     const signature=hydrationSignature(day,water);
@@ -394,7 +496,7 @@ export async function syncHydrationProgress(day:string) {
       void historyCount;
       history.push(snapshot);
     }
-    const meta:Meta={criterion,criterionSnapshot:goal.criteria,hydrationInput:signature,
+    const meta:Meta={...entry?.meta,criterion,criterionSnapshot:goal.criteria,hydrationInput:signature,
       revision:randomUUID(),deleted:false,history};
     const properties={
       '기록명':{title:rich(day+' · '+goal.title.slice(0,150)).rich_text},'평가 날짜':{date:{start:day}},

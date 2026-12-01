@@ -3,7 +3,7 @@ import { authenticate, publicOrigin } from '../../../lib/auth';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { todayKst } from '../../../lib/date';
-import { periodFor,periodKey } from '../../../lib/period';
+import { completedWeek,periodFor,periodKey } from '../../../lib/period';
 import { isPublicHost } from '../../../lib/public-host';
 import { DiaryShell } from '../diary-shell';
 import { DiaryNav } from '../diary-ui';
@@ -32,7 +32,7 @@ export default async function Page({params,searchParams}:{params:Promise<{view:s
   }
   if(view==='foods') {const {food}=await searchParams;return <DiaryShell className="diary-app" header={<ReviewHeader brandHref="/review/home"><SignOutButton/></ReviewHeader>} navigation={<DiaryNav active="records" date={today}/>}><FoodLibrary foodId={food}/></DiaryShell>;}
   const query=await searchParams;
-  let initialKey=view==='goals'?'':periodKey(view,today);
+  let initialKey=view==='goals'?'':view==='weekly'?completedWeek(today).key:periodKey(view,today);
   if(view!=='goals'&&query.key){try{initialKey=periodFor(view,query.key).key;}catch{ /* Preserve the existing current-period fallback. */ }}
   return <DiaryShell className={view==='goals'?'diary-app diary-goals-page':'diary-app editorial-app'}
     header={<ReviewHeader brandHref="/review/home"><SignOutButton/></ReviewHeader>}
