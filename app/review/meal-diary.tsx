@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { NutritionPanel } from './nutrition-panel';
 import type { Meal } from '../../lib/contracts';
 import { diaryClock, diaryDate, timelineTitle, timelineCategory, mainMealCategories } from '../../lib/diary-display';
 import { DiaryIcon } from './diary-ui';
@@ -25,7 +26,7 @@ export function MealTimeline({meals,date}:{meals:Meal[];date:string}) {
         <h3><Link href={mealHref(meal,date)}>{timelineTitle(meal)}<DiaryIcon name="arrow" size={18}/></Link></h3>
         {meal.foods&&<p className="diary-food-copy">{meal.foods}</p>}
         <PhotoGallery meal={meal}/>
-        <MealNotes meal={meal}/>
+        <MealNotes meal={meal}/><NutritionPanel query={"date="+date} mealId={meal.id}/>
       </article>
     </li>)}
   </ol>;
@@ -47,7 +48,7 @@ export function MealDetail({meal,date,fromHome}:{meal:Meal;date:string;fromHome:
         </dl>
         <section className="diary-detail-section"><h2>이 식탁의 기록</h2><p>{meal.foods||'음식 내용이 입력되지 않았어요.'}</p></section>
         <section className="diary-detail-section"><h2>메모와 실제 섭취 기록</h2>
-          <MealNotes meal={meal}/>
+          <MealNotes meal={meal}/><NutritionPanel query={"date="+date} mealId={meal.id}/>
           {!meal.sharedNote&&!meal.mealNote?.trim()&&<p className="diary-muted">입력된 메모가 없어요.</p>}
         </section>
         <Link className="diary-related-link" href="/review/goals"><span><DiaryIcon name="goal"/>개선 목표에서 실천 기록 살펴보기</span><DiaryIcon name="arrow" size={18}/></Link>

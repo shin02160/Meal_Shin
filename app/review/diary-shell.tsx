@@ -3,7 +3,7 @@
 import {useEffect,useRef,type ReactNode} from 'react';
 
 /** One mobile scroller and a separate navigation row; desktop stays document-scrolled. */
-export function DiaryShell({className,header,navigation,children}:{className:string;header:ReactNode;navigation?:ReactNode;children:ReactNode}) {
+export function DiaryShell({className,header,navigation,children}:{className:string;header:ReactNode;navigation?:ReactNode;children?:ReactNode}) {
   const shell=useRef<HTMLElement>(null);
   useEffect(()=>{
     const node=shell.current,viewport=window.visualViewport;

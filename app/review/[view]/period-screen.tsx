@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { NutritionPanel } from '../nutrition-panel';
 import { useEffect, useState } from 'react';
 import { feedbackLimit } from '../../../lib/contracts';
 import { isDate, shiftDate } from '../../../lib/date';
@@ -143,6 +144,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
         </dl>
         {active.stats.mealCount===0&&<p className="diary-muted">공유된 식단 기록이 없습니다.</p>}
       </section>
+      <NutritionPanel key={type+key} query={"type="+type+"&key="+key}/>
       {draft&&(draft.strengths.length>0||draft.improvements.length>0)&&<section className="editorial-section editorial-highlights" aria-labelledby="food-analysis-heading">
         <p className="editorial-section-number">02 · REFLECTION</p><h2 id="food-analysis-heading">식단 분석</h2>
         <div className="editorial-claims"><Claims label="긍정적 변화" claims={draft.strengths} row={analysis!}/>

@@ -1,3 +1,4 @@
+import { FoodLibrary } from '../food-library';
 import { authenticate, publicOrigin } from '../../../lib/auth';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
@@ -14,9 +15,9 @@ import { ReviewScreen } from '../review-screen';
 import { isDate } from '../../../lib/date';
 
 export const dynamic = 'force-dynamic';
-export default async function Page({params,searchParams}:{params:Promise<{view:string}>;searchParams:Promise<{date?:string;key?:string}>}) {
+export default async function Page({params,searchParams}:{params:Promise<{view:string}>;searchParams:Promise<{date?:string;key?:string;food?:string}>}) {
   const {view} = await params;
-  if (view !== 'home' && view !== 'weekly' && view !== 'monthly' && view !== 'goals') notFound();
+  if (view !== 'foods' && view !== 'home' && view !== 'weekly' && view !== 'monthly' && view !== 'goals') notFound();
   const requestHeaders = await headers();
   if (!isPublicHost(requestHeaders.get('host') ?? '')) redirect('/review');
   try {
@@ -29,6 +30,7 @@ export default async function Page({params,searchParams}:{params:Promise<{view:s
     const {date}=await searchParams;
     return <ReviewScreen initialScreen="home" initialDate={date&&isDate(date)&&date!=='9999-12-31'?date:today} publicAccess/>;
   }
+  if(view==='foods') {const {food}=await searchParams;return <DiaryShell className="diary-app" header={<ReviewHeader brandHref="/review/home"><SignOutButton/></ReviewHeader>} navigation={<DiaryNav active="records" date={today}/>}><FoodLibrary foodId={food}/></DiaryShell>;}
   const query=await searchParams;
   let initialKey=view==='goals'?'':periodKey(view,today);
   if(view!=='goals'&&query.key){try{initialKey=periodFor(view,query.key).key;}catch{ /* Preserve the existing current-period fallback. */ }}
