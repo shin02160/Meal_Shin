@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { SiteAnalytics } from './site-analytics';
 import './styles.css';
 import './review/diary.css';
 import './review/phase2.css';
@@ -14,5 +15,5 @@ export const metadata: Metadata = {
   robots: {index:false, follow:false},
 };
 export default function Layout({children}: {children:ReactNode}) {
-  return <html lang="ko"><body>{children}</body></html>;
+  return <html lang="ko"><body>{children}<SiteAnalytics/></body></html>;
 }
