@@ -2,7 +2,7 @@ import {wellnessApi} from '../../../lib/wellness-api';
 import { nutritionApi } from '../../../lib/nutrition-api';
 import { waterApi } from '../../../lib/water-api';
 import { periodApi } from '../../../lib/period-api';
-import { authenticate, checkOrigin, cookie, exchange, exchangeSitePassword, isPublicRequest, publicOrigin, redis, sessionKey } from '../../../lib/auth';
+import { authenticate, checkOrigin, cookie, exchange, isPublicRequest, publicOrigin, redis, sessionKey } from '../../../lib/auth';
 import { feedbackLimit } from '../../../lib/contracts';
 import { isDate } from '../../../lib/date';
 import { HttpError, json } from '../../../lib/errors';
@@ -74,10 +74,7 @@ async function handler(request: Request, context: {params: Promise<{path: string
     const route = path.join('/');
     if (request.method !== 'GET') checkOrigin(request);
     const publicAccess = isPublicRequest(request);
-    if (route === 'auth/password' && request.method === 'POST' && publicAccess) {
-      const {password} = await readBody(request);
-      return json({ok:true},200,{'Set-Cookie':await exchangeSitePassword(password)});
-    }
+    if(publicAccess && (route==='auth/password'||route==='auth/link'))return json({error:'비밀번호 없이 접속할 수 있습니다.'},410);
     if (route === 'auth/link' && request.method === 'POST' && !publicAccess) {
       const {token} = await readBody(request);
       return json({ok:true}, 200, {'Set-Cookie':await exchange(token)});
@@ -89,7 +86,7 @@ async function handler(request: Request, context: {params: Promise<{path: string
     }
 
     await authenticate(request);
-    if(publicAccess&&path[0]==='wellness') return await wellnessApi(request,path,()=>readBody(request));
+    if(publicAccess&&path[0]==='wellness') return await wellnessApi(request,path);
     if (publicAccess && path[0] === 'nutrition') return await nutritionApi(request,path);
     if (publicAccess && path[0] === 'water') return await waterApi(request,path,()=>readBody(request));
     if (publicAccess && (path[0] === 'reports' || path[0] === 'goals')) {

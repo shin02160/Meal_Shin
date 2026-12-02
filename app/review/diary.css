@@ -318,3 +318,11 @@ body:has(.diary-app){background:#fff8f5}
 .diary-timeline .diary-timeline-photos{max-width:100%;gap:8px}.diary-timeline .diary-timeline-photos img{max-height:220px;object-fit:cover}.diary-timeline .health-panel{margin-block:16px}.diary-timeline .health-record{background:var(--wellness-meal);border-radius:var(--radius-control);padding:12px}.diary-timeline .health-record h4{margin:0 0 8px}.diary-timeline .health-panel .health-values{margin-block:8px}.diary-timeline .health-panel .health-sections>section>h3{font-size:.875rem}.diary-timeline .health-record>p{margin-block:8px}.diary-timeline .health-record .period-disclosure{margin-block:8px}.diary-timeline>li:last-child::before{bottom:0}.meal-summary>.health-panel{margin-block:12px}
 
 .home-goal-states{display:grid;gap:4px;justify-items:end;font-size:.75rem}.diary-home-goals .goal-assessment-badge{font-size:.75rem;padding:4px 8px}
+
+/* A section boundary owns one separator; nested final disclosures do not repeat it. */
+.diary-app .diary-entry .health-sections>section>.mn-disclosure:last-child,.diary-app .meal-summary .health-sections>section>.mn-disclosure:last-child{border-bottom:0}
+.diary-app .diary-timeline>li:last-child .diary-entry{border-bottom:0}
+.diary-app .trainer-review{border-top:0;margin-top:24px;padding-top:0}
+.diary-app .meal-summary{padding:20px;border:1px solid var(--border);border-radius:var(--radius-panel);background:var(--surface)}
+.meal-summary>h3{padding:8px 12px;margin:0 0 16px;background:var(--wellness-meal);border-radius:var(--radius-control)}.meal-summary h4{margin:16px 0 8px}.meal-summary-nutrients{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.meal-summary-nutrients>div{padding:12px;background:var(--alt);border-radius:var(--radius-control);min-width:0;overflow-wrap:anywhere}.meal-summary-nutrients dd{margin:4px 0;font-size:1.125rem;font-weight:600}.meal-summary-nutrients small{display:block;font-size:.75rem;color:var(--muted)}.diary-app .meal-summary>.nutrition-panel{margin-bottom:0}.diary-app .meal-summary>.health-panel{margin-block:16px}.meal-summary>.nutrition-panel>summary{font-size:.875rem}
+@media(max-width:767px){.diary-app .meal-summary{padding:16px}.meal-summary-nutrients{grid-template-columns:repeat(2,minmax(0,1fr))}}

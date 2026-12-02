@@ -85,9 +85,9 @@ test('TC-27: legacy fingerprint is retained; only a verified mismatch requests r
  assert.equal(view.validation,'changed');assert.equal(view.needsReview,true);assert.equal(view.currentStale,true);assert.match(notices(view),/재검토가 필요/);
  state.privateSource=true;view=await readPeriod(period);assert.equal(view.validation,'unavailable');assert.equal(view.needsReview,false);assert.equal(view.currentStale,false);
 });
-test('TC-28: unauthenticated and source-restricted callers never receive protected body',async t=>{
- const {state,api}=fixture(t);let response=await api(false);assert.equal(response.status,401);assert.equal(state.bodyReads,0);
- state.privateSource=true;response=await api();const json=await response.json();assert.equal(json.analysis,null);assert.equal(json.current,null);
+test('TC-28: password-free visitors still cannot receive source-restricted draft body',async t=>{
+ const {state,api}=fixture(t);state.privateSource=true;let response=await api(false);assert.equal(response.status,200);assert.equal(state.bodyReads,0);
+ response=await api();const json=await response.json();assert.equal(json.analysis,null);assert.equal(json.current,null);
  assert.ok(!JSON.stringify(json).includes('샘플 AI 초안'));assert.ok(!JSON.stringify(json).includes('샘플 페이지 상세 본문'));assert.equal(state.bodyReads,0);
 });
 test('TC-29: only a period with no report displays the missing-analysis message',async t=>{
@@ -123,7 +123,7 @@ test('confirmed and dated legacy report publishes its body without changing sour
  assert.equal(view.analysis.draft.summary.text,'샘플 AI 초안');assert.equal(view.analysis.imported.body[0].text,'샘플 페이지 상세 본문');
  assert.equal(view.needsReview,false);assert.equal(view.validation,'unverified');assert.doesNotMatch(notices(view),/확정 승인된 보고서/);
  assert.equal(JSON.stringify(report),before);assert.equal(state.privateSource,true);assert.equal(state.writes,0);
- const reads=state.bodyReads;assert.equal((await api(false)).status,401);assert.equal(state.bodyReads,reads);
+ const reads=state.bodyReads;assert.equal((await api(false)).status,200);assert.ok(state.bodyReads>reads);
  const media=await GET(new Request('https://mealshin-nine.vercel.app/api/media/2026-11-23/33333333-3333-3333-3333-333333333333/0',{headers:{cookie:'meal_note_session='+'s'.repeat(43)}}),{params:Promise.resolve({path:['media','2026-11-23','33333333-3333-3333-3333-333333333333','0']})});
  assert.equal(media.status,404);assert.ok(!(await media.text()).includes('private-photo'));
 });

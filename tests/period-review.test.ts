@@ -180,7 +180,7 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
     if (options?.method === 'PATCH') row.properties = {...row.properties,...properties()};
     return Response.json(row);
   };
-  let siteCookie = '';
+  const siteCookie = '';
   function api(path:string,method = 'GET',body?:unknown,host = origin, requestOrigin=host) {
     const request = new Request(host + '/api/' + path,{method,headers:{origin:requestOrigin,cookie:host === origin ? siteCookie : ""},
       ...(body === undefined ? {} : {body:JSON.stringify(body)})});
@@ -195,14 +195,8 @@ test('public period workflow verifies reports, Notion snapshots and goals with s
   const resetRate = () => {for (const k of store.keys()) if (k.startsWith('meal:v12:rate:')) store.delete(k);};
 
   assert.equal((await api(weekPath,'GET',undefined,'https://instructor.test')).status,401);
-  assert.equal((await api(weekPath)).status,401);
-  assert.equal((await api('goals')).status,401);
-  assert.equal((await generate()).status,401);
-  assert.equal((await api('goals','POST',{})).status,401);
-  assert.equal((await api('goals/11111111-1111-1111-1111-111111111111/progress','POST',{action:'save',day})).status,401);
-  const login = await api('auth/password','POST',{password});
-  assert.equal(login.status,200);
-  siteCookie = login.headers.get('set-cookie')!.split(';')[0];
+  assert.equal((await api(weekPath)).status,200);
+  assert.equal((await api('goals')).status,200);
   const stats = (await (await api(weekPath)).json()).stats;
   assert.equal(stats.recordedDays,2);
   assert.equal(stats.mealCount,3);

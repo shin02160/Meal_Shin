@@ -127,7 +127,7 @@ test('영양·식품 API는 사이트 접속자에게 추가 본인 확인 없�
  const origin='https://mealshin-nine.vercel.app';
  const headers={cookie:'meal_note_session='+'a'.repeat(43),origin};
  const denied=await GET(new Request(origin+'/api/nutrition/library'),context);
- assert.equal(denied.status,401);assert.equal(notionRequests,0);
+ assert.equal(denied.status,200);assert.ok(notionRequests>0);
  const shared=await GET(new Request(origin+'/api/nutrition/library',{headers}),context);
  assert.equal(shared.status,200);assert.equal((await shared.json()).foods[0].name,'샘플 식품');
  assert.equal(shared.headers.get('cache-control'),'private, no-store');

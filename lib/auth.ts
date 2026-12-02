@@ -45,15 +45,8 @@ export function sessionKey(request: Request) {
 }
 
 export async function authenticate(request: Request) {
+  if (isPublicRequest(request)) return;
   const key = sessionKey(request);
-  if (isPublicRequest(request)) {
-    if (!key) throw new HttpError(401, '접속 비밀번호로 로그인해 주세요.');
-    const session = await redis<string | null>('GET', key);
-    if (session !== 'site:' + digest(siteVerifier())) {
-      throw new HttpError(401, '로그인이 만료되었습니다. 다시 로그인해 주세요.');
-    }
-    return;
-  }
   if (!key) throw new HttpError(401, '강사 전용 링크로 접속해 주세요.');
   const [session, active] = await redis<[string | null, string | null]>('MGET', key, 'meal:link');
   if (!session) throw new HttpError(401, '접속 시간이 만료되었습니다. 전용 링크를 다시 열어 주세요.');

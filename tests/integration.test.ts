@@ -179,7 +179,7 @@ test('API integration with simulated Notion and Redis REST', async t => {
   const salt = Buffer.alloc(16,1);
   const passwordHash = salt.toString('hex') + ':' + scryptSync(password,salt,32).toString('hex');
   process.env.OWNER_PASSWORD_HASH = passwordHash;
-  let siteCookie = '';
+  const siteCookie = '';
   const publicOrigin = 'https://mealshin-nine.vercel.app';
   const publicApi = (route: string, method = 'GET', data?: unknown, requestOrigin = publicOrigin) => {
     const request = new Request(publicOrigin + '/api/' + route, {
@@ -190,15 +190,11 @@ test('API integration with simulated Notion and Redis REST', async t => {
   };
   assert.equal((await api(mealsPath, 'GET', undefined, false)).status, 401);
   unshare = false;
-  assert.equal((await publicApi(mealsPath)).status,401);
-  assert.equal((await publicApi(mediaPath)).status,401);
-  assert.equal((await publicApi(reviewsPath,'PUT',{feedback:'비인가 요청'})).status,401);
-  assert.equal((await publicApi('auth/link','POST',{token:rotated})).status,401);
-  assert.equal((await publicApi('auth/password','POST',{password:'wrong'})).status,403);
-  const siteLogin = await publicApi('auth/password','POST',{password});
-  assert.equal(siteLogin.status,200);
-  assert.match(siteLogin.headers.get('set-cookie')!,/Max-Age=28800.*HttpOnly; SameSite=Lax; Secure/);
-  siteCookie = siteLogin.headers.get('set-cookie')!.split(';')[0];
+  assert.equal((await publicApi(mealsPath)).status,200);
+  assert.equal((await publicApi(mediaPath)).status,200);
+  assert.equal((await publicApi('auth/link','POST',{token:rotated})).status,410);
+  assert.equal((await publicApi('auth/password','POST',{password:'wrong'})).status,410);
+  assert.equal((await publicApi('auth/password','POST',{password})).status,410);
   const publicMeals = await publicApi(mealsPath);
   assert.equal(publicMeals.status, 200);
   const publicData = await publicMeals.text();
@@ -212,10 +208,10 @@ test('API integration with simulated Notion and Redis REST', async t => {
   assert.equal((await publicApi(reviewsPath, 'PUT', {feedback:'공개 총평'})).status, 200);
   assert.equal((await (await publicApi(reviewsPath)).json()).feedback, '공개 총평');
   process.env.OWNER_PASSWORD_HASH = passwordHash.replace(/^./,'9');
-  assert.equal((await publicApi(mealsPath)).status,401);
+  assert.equal((await publicApi(mealsPath)).status,200);
   process.env.OWNER_PASSWORD_HASH = passwordHash;
   assert.equal((await publicApi('auth/logout','POST')).status,200);
-  assert.equal((await publicApi(mealsPath)).status,401);
+  assert.equal((await publicApi(mealsPath)).status,200);
   redisState.delete('meal:session:' + digest(cookie.split('=')[1]));
   assert.equal((await api(mealsPath)).status, 401);
 });

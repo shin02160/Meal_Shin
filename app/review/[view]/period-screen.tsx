@@ -104,7 +104,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
     <header className="editorial-heading">
       <div><p className="editorial-eyebrow">{type==='weekly'?'WEEKLY REFLECTION':'MONTHLY REFLECTION'}</p>
         <h1>{type==='weekly'?'주간 식단 리뷰':'월간 식단 리뷰'}</h1>
-        <p className="diary-muted">기록에서 발견한 변화와 다음 식탁을 위한 생각</p><Link className="health-source-link" href={"/review/wellness?date="+period.start+"&mode="+type}>Wellness 기록 · 본인 전용</Link></div>
+        <p className="diary-muted">기록에서 발견한 변화와 다음 식탁을 위한 생각</p><Link className="health-source-link" href={"/review/wellness?date="+period.start+"&mode="+type}>웰니스 기록</Link></div>
       <nav className="editorial-tabs" aria-label="분석 단위">
         <Link href={'/review/weekly?key='+periodKey('weekly',period.start)} aria-current={type==='weekly'?'page':undefined}>주간</Link>
         <Link href={'/review/monthly?key='+periodKey('monthly',period.start)} aria-current={type==='monthly'?'page':undefined}>월간</Link>
@@ -171,7 +171,7 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
             {!create && <button className="save" disabled={pending || confirming || !feedback.trim()} onClick={()=>setConfirming(true)}>총평 확정</button>}
           </div>
           {confirming && <section className="confirmation" aria-label="총평 확정 확인">
-            <p>확정하면 보고서 내용이 앱에 로그인한 사용자에게 공개되고 버전 이력에 보관됩니다. 비공개 원본 식단·사진·메모는 자동 공유되지 않습니다. 확정할까요?</p>
+            <p>확정하면 보고서 내용이 방문자에게 공개되고 버전 이력에 보관됩니다. 비공개 원본 식단·사진·메모는 자동 공유되지 않습니다. 확정할까요?</p>
             <button disabled={pending} onClick={()=>setConfirming(false)}>취소</button>{' '}
             <button className="save" disabled={pending} onClick={()=>save(true)}>확정하기</button>
           </section>}

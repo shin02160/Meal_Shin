@@ -17,7 +17,7 @@ export function WellnessScreen({initialDate,today,initialMode='day'}:{initialDat
  function navigate(day:string,nextMode=mode){setDate(day);setMode(nextMode);const params=new URLSearchParams({date:day,mode:nextMode});window.history.replaceState(window.history.state,'','/review/wellness?'+params);}
  const data=state.data;
  return <div className="wellness-page">
-  <header className="diary-page-heading"><div><p className="diary-eyebrow">My wellness notes</p><h1>Wellness 기록</h1><p className="diary-muted">기록된 사실을 연결해 돌아보는 본인 전용 화면입니다.</p></div><DiaryDateNavigator date={date} maxDate={today} minDate="1901-01-02" inputId="wellness-date" onChange={day=>navigate(day)}/></header>
+  <header className="diary-page-heading"><div><p className="diary-eyebrow">My wellness notes</p><h1>Wellness 기록</h1><p className="diary-muted">식사와 일상 기록을 함께 돌아보세요.</p></div><DiaryDateNavigator date={date} maxDate={today} minDate="1901-01-02" inputId="wellness-date" onChange={day=>navigate(day)}/></header>
   <nav className="health-period-modes" aria-label="Wellness 조회 단위">{(['day','weekly','monthly'] as const).map(value=><button key={value} aria-pressed={value===mode} onClick={()=>navigate(date,value)}>{value==='day'?'일별':value==='weekly'?'주간':'월간'}</button>)}</nav>
   <p className="diary-small">조회 기간 {period.start} ~ {period.end>today?today:period.end} · KST</p>
   <HealthState locked={state.locked} error={state.error} retry={state.retry}>{data?<><button onClick={state.retry}>선택 기간 다시 조회</button>

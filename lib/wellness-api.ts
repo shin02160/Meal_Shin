@@ -3,7 +3,6 @@ import {readWellnessSummary} from './wellness-summary';
 import {isDate,todayKst} from './date';
 import {HttpError,json} from './errors';
 import {periodFor} from './period';
-import {requireWellnessOwner,unlockWellness} from './wellness-access';
 import {readPhase2,readCaffeine,section} from './wellness-store';
 import {readWellness,readSleep} from './wellness-overview';
 export function wellnessRange(request:Request) {
@@ -11,8 +10,8 @@ export function wellnessRange(request:Request) {
  if(date!==null){if(!isDate(date)||date<'1901-01-02'||date>todayKst())throw new HttpError(400,'조회 날짜를 확인해 주세요.');return {start:date,end:date};}
  const p=periodFor(query.get('type'),query.get('key'));if(p.start>todayKst())throw new HttpError(400,'아직 기록할 수 없는 미래 기간입니다.');return {start:p.start,end:p.end>todayKst()?todayKst():p.end};
 }
-export async function wellnessApi(request:Request,path:string[],body:()=>Promise<Record<string,unknown>>) {
- if(path.length===2&&path[1]==='unlock'&&request.method==='POST'){await unlockWellness(request,(await body()).password);return json({ok:true});}
+export async function wellnessApi(request:Request,path:string[]) {
+ if(path.length===2&&path[1]==='unlock')return json({error:'본인 확인 없이 조회할 수 있습니다.'},405,{Allow:'GET'});
  if(path.length===2&&path[1]==='caffeine'){
   if(request.method!=='GET')return json({error:'카페인 기록은 조회만 가능합니다.'},405,{Allow:'GET'});
   const {start,end}=wellnessRange(request);
@@ -25,7 +24,6 @@ export async function wellnessApi(request:Request,path:string[],body:()=>Promise
   return json(path[1]==='sleep'?await section(()=>readSleep(start,end)):await readPhase2(start,end));
  }
  if(path.length===2&&path[1]==='daily-ai-review'&&request.method!=='GET')return json({error:'AI 하루 총평은 Notion 저장본 조회만 가능합니다.'},405,{Allow:'GET'});
- await requireWellnessOwner(request);
  if(path.length===2&&path[1]==='daily-ai-review'){
   const {start,end}=wellnessRange(request);
   if(start!==end)throw new HttpError(400,'하루를 선택해 주세요.');

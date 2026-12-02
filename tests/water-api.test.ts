@@ -132,7 +132,7 @@ test('water API persists records once, resumes partial sync and protects private
   const daily=async(day='2026-11-29')=>(await api('water?date='+day)).json();
   const progress=(day:string)=>rows.find(row=>row.parent.data_source_id===progressSource && row.properties['평가 날짜']?.date?.start===day)!;
 
-  assert.equal((await api('water','POST',create(),false)).status,401);
+  assert.equal((await api('water?date=2026-11-29','GET',undefined,false)).status,200);
   assert.equal((await api('water','POST',create(),true,'https://other.test')).status,403);
   assert.equal((await api('water','POST',create({amount:-1}))).status,400);
   assert.equal((await api('water/'+mealId,'DELETE',{requestId:randomUUID(),expectedRevision:'x',confirmDelete:true})).status,404);
