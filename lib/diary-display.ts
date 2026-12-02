@@ -1,3 +1,4 @@
+import {timestamp} from './date';
 import type { Meal } from './contracts';
 
 export const mainMealCategories = ['아침','점심','저녁'] as const;
@@ -5,7 +6,7 @@ export const mainMealCategories = ['아침','점심','저녁'] as const;
 export function completedMealStats(meals: readonly Meal[]) {
   const completed = meals.filter(meal=>mainMealCategories.some(category=>category===meal.category))
     .flatMap(meal=>{
-      const start=Date.parse(meal.startAt),end=meal.endAt ? Date.parse(meal.endAt) : NaN;
+      const start=timestamp(meal.startAt),end=timestamp(meal.endAt);
       return Number.isFinite(start) && Number.isFinite(end) && end>=start ? [(end-start)/60000] : [];
     });
   return {count:completed.length,average:completed.length

@@ -34,7 +34,7 @@ export function projectFeelings(pages:Page[],meals:Meal[]):Feeling[] {
   if(mealIds.has(meal.id)||key&&keys.has(key))throw new HttpError(409,'같은 식사의 컨디션 기록이 중복되어 있습니다. 원본을 확인해 주세요.');
   mealIds.add(meal.id);if(key)keys.add(key);
   const issues:string[]=[];
-  if(key&&key!==meal.id+':feeling:1')issues.push('원본 키와 식단 ID를 확인해 주세요.');
+  if(key&&key!==meal.id&&key!==meal.id+':feeling:1')issues.push('원본 키와 식단 ID를 확인해 주세요.');
   const satisfaction=checkedNumber(page,'만족도',issues,1,5,true);
   const fullness=select(page,'포만감'),conditions=multi(page,'식후 컨디션');
   if(fullness&&!['부족','적당','배부름','과식 느낌'].includes(fullness))issues.push('포만감 옵션을 확인해 주세요.');
@@ -53,7 +53,7 @@ export function projectFeelings(pages:Page[],meals:Meal[]):Feeling[] {
  });
 }
 export function feelingSummary(rows:Feeling[],totalMeals:number) {
- const response=rows.filter(row=>row.fullness!==null||row.satisfaction!==null||row.conditions.length);
+ const response=rows.filter(row=>row.conditions.some(value=>['편안함','졸림','더부룩함','속쓰림','기타'].includes(value)));
  const activities=rows.filter(row=>row.activityValid&&['활동함','활동 안 함'].includes(row.activity));
  const active=activities.filter(row=>row.activity==='활동함');
  return {totalMeals,responses:response.length,satisfactionResponses:rows.filter(row=>row.satisfaction!==null).length,satisfaction:average(rows.flatMap(row=>row.satisfaction===null?[]:[row.satisfaction])),
@@ -84,13 +84,14 @@ export function projectCaffeine(pages:Page[],allowedMealIds:Set<string>):Caffein
   const accuracy=select(page,'카페인 정확도')??'미확인';
   const caffeine=raw!==null&&basis.trim()&&['확인값','추정값'].includes(accuracy)?raw:null;
   if(raw!==null&&caffeine===null)issues.push('카페인 정확도와 산정 근거 확인 전에는 소계에 포함하지 않습니다.');
-  return [{id:page.id,at,day,kind,amount:checkedNumber(page,'섭취량(mL)',issues),foodId:p['관련 식품']?.relation?.[0]?.id??null,caffeine,accuracy:caffeine===null?'미확인':accuracy,basis,issues}];
+  return [{id:page.id,at,day,kind,name:text(p['기록명']?.title)||kind,amountAccuracy:select(page,'기록 정확도')??'미확인',amount:checkedNumber(page,'섭취량(mL)',issues),foodId:p['관련 식품']?.relation?.[0]?.id??null,caffeine,accuracy:caffeine===null?'미확인':accuracy,basis,issues}];
  }).sort((a,b)=>a.day.localeCompare(b.day)||(Number.isFinite(timestamp(a.at))?timestamp(a.at):Infinity)-(Number.isFinite(timestamp(b.at))?timestamp(b.at):Infinity)||a.id.localeCompare(b.id));
 }
 export function caffeineSummary(rows:CaffeineRecord[]) {
  const known=rows.filter(row=>row.caffeine!==null),confirmed=known.filter(row=>row.accuracy==='확인값');
  const timed=rows.filter(row=>Number.isFinite(timestamp(row.at)));
+ const caffeinated=timed.filter(row=>row.caffeine!==null&&row.caffeine>0);
  const sum=(values:CaffeineRecord[])=>values.length?sumDecimal(values.map(row=>row.caffeine!)):null;
- return {count:rows.length,confirmed:sum(confirmed),includingEstimated:sum(known),unknown:rows.length-known.length,estimated:known.length-confirmed.length,lastAt:timed.at(-1)?.at??null,
+ return {count:rows.length,confirmed:sum(confirmed),includingEstimated:sum(known),unknown:rows.length-known.length,estimated:known.length-confirmed.length,lastAt:timed.at(-1)?.at??null,lastCaffeineAt:caffeinated.at(-1)?.at??null,average:average([...new Set(known.map(row=>row.day))].map(day=>sumDecimal(known.filter(row=>row.day===day).map(row=>row.caffeine!)))),knownDays:new Set(known.map(row=>row.day)).size,
  days:[...new Set(rows.map(row=>row.day))].map(day=>({day,count:rows.filter(row=>row.day===day).length,total:sum(known.filter(row=>row.day===day)),confirmed:sum(confirmed.filter(row=>row.day===day)),unknown:rows.filter(row=>row.day===day&&row.caffeine===null).length})),rows};
 }

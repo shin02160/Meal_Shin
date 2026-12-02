@@ -1,5 +1,6 @@
 import {notion,queryNotion,type Page} from './notion';
 import {HttpError,required} from './errors';
+import {mainMealCategories} from './diary-display';
 import {shiftDate} from './date';
 import {sharedMealsRange,canonicalId,foodSource} from './food-store';
 import {waterSource,waterFields} from './water-store';
@@ -26,7 +27,9 @@ export async function readFeelings(start:string,end:string) {
  const pages:Page[]=[];
  for(let i=0;i<meals.length;i+=50)pages.push(...await queryNotion(feelingSource(),feelingFields,{or:meals.slice(i,i+50).map(meal=>({property:'관련 식단',relation:{contains:meal.id}}))}));
  const rows=projectFeelings(pages,meals);
- return {rows,summary:feelingSummary(rows,meals.length)};
+ const main=meals.filter(meal=>mainMealCategories.some(category=>category===meal.category));
+ const mainIds=new Set(main.map(meal=>canonicalId(meal.id)));
+ return {rows,summary:feelingSummary(rows.filter(row=>mainIds.has(canonicalId(row.mealId))),main.length)};
 }
 export async function readCaffeine(start:string,end:string) {
  await wellnessSchema(waterSource(),caffeineFields,{'관련 식품':foodSource()});

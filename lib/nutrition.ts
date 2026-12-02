@@ -24,7 +24,7 @@ export function mealNutrition(meal:Meal,items:Intake[]) {
 export function eatingRhythm(meals:Meal[],start:string,end:string) {
   const unique=[...new Map(meals.map(meal=>[meal.id,meal])).values()].sort((a,b)=>timestamp(a.startAt)-timestamp(b.startAt));
   const inRange=unique.filter(meal=>notionDay(meal.startAt)>=start&&notionDay(meal.startAt)<=end);
-  const mains=inRange.filter(meal=>['아침','점심','저녁'].includes(meal.category));
+  const mains=inRange.filter(meal=>['아침','점심','저녁'].includes(meal.category)&&!/미섭취|결식/.test(meal.title));
   const valid=mains.filter(meal=>Number.isFinite(timestamp(meal.startAt))&&Number.isFinite(timestamp(meal.endAt))&&timestamp(meal.endAt)>=timestamp(meal.startAt));
   const duration=(meal:Meal)=>(timestamp(meal.endAt)-timestamp(meal.startAt))/60000;
   const fast=valid.filter(meal=>duration(meal)<15).length;

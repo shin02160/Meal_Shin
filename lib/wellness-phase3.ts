@@ -36,8 +36,9 @@ export function sleepSummary(rows:SleepEpisode[],start:string,end:string) {
  const valid=selected.filter(row=>!row.nap&&!row.issues.length&&row.interval!==null);
  const dayCount=(Date.parse(shiftDate(end,1))-Date.parse(start))/86400000;
  const days=[...new Set(valid.map(row=>row.day))];
+ const daily=days.map(day=>{const episodes=valid.filter(row=>row.day===day);return {interval:episodes.reduce((sum,row)=>sum+row.interval!,0),actual:episodes.every(row=>row.actual!==null)?episodes.reduce((sum,row)=>sum+row.actual!,0):null};});
  return {rows:selected,nightCount:valid.length,napCount:selected.filter(row=>row.nap).length,invalid:selected.filter(row=>row.issues.length>0).length,missingDays:dayCount-days.length,
- intervalAverage:average(valid.map(row=>row.interval!)),actualAverage:average(valid.flatMap(row=>row.actual===null?[]:[row.actual])),actualResponses:valid.filter(row=>row.actual!==null).length,
+ intervalAverage:average(daily.map(row=>row.interval)),actualAverage:average(daily.flatMap(row=>row.actual===null?[]:[row.actual])),actualResponses:daily.filter(row=>row.actual!==null).length,
  satisfactionAverage:average(valid.flatMap(row=>row.satisfaction===null?[]:[row.satisfaction])),days:Array.from({length:dayCount},(_,index)=>{const day=shiftDate(start,index);return {day,episodes:valid.filter(row=>row.day===day).map(row=>({id:row.id,bed:row.bed,wake:row.wake,interval:row.interval,actual:row.actual}))};})};
 }
 export function projectExercise(pages:Page[],start:string,end:string):ExerciseEvent[] {
