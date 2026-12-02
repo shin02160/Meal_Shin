@@ -248,7 +248,7 @@ export function ReviewScreen({initialDate,publicAccess,nextView,initialScreen='r
           </DayPhase2Provider></section>
           <aside className="diary-record-aside">
 
-          <div id="water-records" className="diary-water-section"><WaterCard key={date} date={date}/></div><Phase2Panel query={"date="+date} caffeineOnly/><SleepPanel date={date}/><DailyAIReview/>
+          <div id="water-records" className="diary-water-section"><WaterCard key={date} date={date}/></div><Phase2Panel query={"date="+date} caffeineOnly/><SleepPanel date={date}/><DailyAIReview date={date}/>
           </aside>
         </div>}
       </>}

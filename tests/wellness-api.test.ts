@@ -53,14 +53,14 @@ test('COM-01/02/03: 사이트/위조역할 차단·본인 세션 분리·부분 
  assert.equal(coffeeData.feelings.data,null);assert.equal(coffeeData.caffeine.data.count,1);
  assert.equal(coffeeData.caffeine.data.rows[0].day,'2026-12-01');assert.equal(coffeeData.caffeine.data.rows[0].caffeine,null);
  assert.equal((await GET(new Request(origin+'/api/wellness/caffeine?date=2026-12-01'),ctx('caffeine'))).status,401);
- for(const area of ['caffeine','phase2','sleep','summary'])for(const handler of [POST,PUT,PATCH,DELETE]){
+ for(const area of ['caffeine','phase2','sleep','summary','daily-ai-review'])for(const handler of [POST,PUT,PATCH,DELETE]){
  const method=handler===POST?'POST':handler===PUT?'PUT':handler===PATCH?'PATCH':'DELETE';
  assert.equal((await handler(request(area,method),ctx(area))).status,405);
  }
  assert.equal((await POST(request('unlock','POST','a',{password:'wrong'}),ctx('unlock'))).status,403);
  assert.equal((await POST(request('unlock','POST','a',{password:'wellness-only'}),ctx('unlock'))).status,200);
  const unavailable=await GET(request('daily-ai-review?date=2026-12-01'),ctx('daily-ai-review'));assert.equal(unavailable.status,200);assert.equal((await unavailable.json()).status,'unavailable');
- assert.equal((await POST(request('daily-ai-review?date=2026-12-01','POST','a',{date:'2026-12-01'}),ctx('daily-ai-review'))).status,503);
+ assert.equal((await POST(request('daily-ai-review?date=2026-12-01','POST','a',{date:'2026-12-01'}),ctx('daily-ai-review'))).status,405);
  const sleepResponse=await GET(request('sleep?date=2026-12-01'),ctx('sleep'));assert.equal(sleepResponse.status,200);const sleepData=await sleepResponse.json();assert.equal(sleepData.data.rows.length,1);assert.equal(sleepData.data.rows[0].day,'2026-12-01');assert.equal(sleepData.data.intervalAverage,310);
  const good=await GET(request('phase2?date=2026-12-01'),ctx('phase2'));assert.equal(good.status,200);const data=await good.json();assert.ok(data.feelings.error);assert.equal(data.caffeine.data.count,1);
  assert.equal((await GET(request('phase2?date=2026-12-01','GET','b'),ctx('phase2'))).status,200);

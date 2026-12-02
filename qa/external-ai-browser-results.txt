@@ -1,0 +1,7 @@
+msedge
+### Result
+"PASS external ChatGPT Notion reader: saved/empty/unavailable/error/owner, collapsed details, no web AI actions, 320/390/1440"
+
+webkit
+### Result
+"PASS external ChatGPT Notion reader: saved/empty/unavailable/error/owner, collapsed details, no web AI actions, 320/390/1440"

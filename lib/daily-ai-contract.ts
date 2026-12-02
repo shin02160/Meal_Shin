@@ -7,7 +7,7 @@ export function dailyAIFingerprint(input:DailyAIInput) {
  if(!isDate(input.date)||!input.version||!input.sourceIds.length)throw new HttpError(422,'분석할 기록이 없습니다.');
  return createHash('sha256').update(JSON.stringify({...input,sourceIds:[...new Set(input.sourceIds)].sort(),metrics:Object.fromEntries(Object.entries(input.metrics).sort(([a],[b])=>a.localeCompare(b))),sources:[...input.sources].sort((a,b)=>a.id.localeCompare(b.id)||a.revision.localeCompare(b.revision))})).digest('hex');
 }
-// Contract-only. No model call, persistence, scheduling or source mutation.
+// Optional offline content-validation helpers only. The web uses daily-ai-store as a Notion reader; these helpers do not generate, save, or schedule analyses.
 export function validateDailyAIResult(value:unknown,input:DailyAIInput):DailyAIResult {
  const row=value as DailyAIResult;
  if(!row||typeof row.summary!=='string'||!row.summary.trim()||row.summary.length>8000)throw new HttpError(422,'분석 결과 형식을 확인해 주세요.');

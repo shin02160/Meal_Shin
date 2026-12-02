@@ -1,3 +1,4 @@
+import {readDailyAI} from './daily-ai-store';
 import {readWellnessSummary} from './wellness-summary';
 import {isDate,todayKst} from './date';
 import {HttpError,json} from './errors';
@@ -23,13 +24,12 @@ export async function wellnessApi(request:Request,path:string[],body:()=>Promise
   if(path[1]==='summary')return json(await readWellnessSummary(start,end));
   return json(path[1]==='sleep'?await section(()=>readSleep(start,end)):await readPhase2(start,end));
  }
+ if(path.length===2&&path[1]==='daily-ai-review'&&request.method!=='GET')return json({error:'AI 하루 총평은 Notion 저장본 조회만 가능합니다.'},405,{Allow:'GET'});
  await requireWellnessOwner(request);
  if(path.length===2&&path[1]==='daily-ai-review'){
   const {start,end}=wellnessRange(request);
   if(start!==end)throw new HttpError(400,'하루를 선택해 주세요.');
-  if(request.method==='GET')return json({date:start,status:'unavailable',result:null,reason:'AI 하루 총평 저장소가 준비되지 않았습니다.'});
-  if(request.method==='POST')return json({error:'별도 저장소 승인 및 연결 후 분석할 수 있습니다.'},503);
-  return json({error:'지원하지 않는 요청입니다.'},405,{Allow:'GET, POST'});
+  return json(await readDailyAI(start));
  }
  if(request.method!=='GET')return json({error:'Wellness 기록은 조회만 가능합니다.'},405,{Allow:'GET'});
  if(path.length===2&&path[1]==='overview'){const {start,end}=wellnessRange(request);return json(await readWellness(start,end));}

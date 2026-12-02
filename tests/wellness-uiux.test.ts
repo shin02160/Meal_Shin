@@ -7,7 +7,7 @@ import {feelingSummary,projectFeelings,caffeineSummary,projectCaffeine} from '..
 import {projectSleep,sleepSummary} from '../lib/wellness-phase3';
 import {SleepContent,sleepClock} from '../app/review/sleep-panel';
 import {MetricTrend} from '../app/review/wellness-ui';
-import {DailyAIReview} from '../app/review/daily-ai-review';
+import {DailyAIContent} from '../app/review/daily-ai-review';
 import {dailyAIFingerprint,validateDailyAIResult,dailyAIReadState,type DailyAIInput} from '../lib/daily-ai-contract';
 import {eatingRhythm} from '../lib/nutrition';
 import type {Meal} from '../lib/contracts';
@@ -57,7 +57,7 @@ test('AC-A02/06/07: 지문 정렬 안정성·중간/완료/stale, 성공본 보�
  assert.equal(dailyAIReadState(input,{fingerprint:hash,result}).status,'중간 분석');assert.equal(dailyAIReadState({...input,metrics:{water:842,caffeine:null}},{fingerprint:hash,result}).status,'재분석 필요');assert.equal(dailyAIReadState(input,null).status,'미생성');assert.equal(dailyAIReadState(input,{fingerprint:'old',result}).result,result);
 });
 test('AC-A08/09: DB 미연결 시 허위 본문·생성·자동 예약 제어 없음',()=>{
- const html=renderToStaticMarkup(createElement(DailyAIReview));assert.match(html,/AI 분석/);assert.match(html,/저장소를 준비 중/);assert.ok(!html.includes('<button'));assert.ok(!html.includes('<textarea'));
+ const html=renderToStaticMarkup(createElement(DailyAIContent,{view:{date:'2026-12-02',status:'unavailable',result:null,notice:''}}));assert.match(html,/저장소 연결을 준비 중/);assert.ok(!html.includes('<button'));assert.ok(!html.includes('<textarea'));
 });
 
 test('AC-D01/D14: 실제 어댑터는 관계 기준 평가를 보존하고 커피를 주식사 분모에서 제외',async t=>{
