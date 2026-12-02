@@ -102,6 +102,7 @@ export function WaterCard({date}:{date:string}) {
       }
       if(!response.ok) throw new WaterRequestError(response.status,body.error ?? '수분 기록을 저장하지 못했습니다.');
       const result=body as WaterWriteResult;
+      window.dispatchEvent(new Event('meal-records-changed'));
       setVersion(value=>value+1);
       setNotice(result.warnings.length ? result.warnings.join(' ') : pending.method==='DELETE' ? '수분 기록을 삭제하고 합계를 갱신했습니다.' : '수분 기록과 합계를 저장했습니다.');
       if(result.syncPending) setRetry(pending);
@@ -137,12 +138,12 @@ export function WaterCard({date}:{date:string}) {
   const data=active?.data;
   const summary=data?.summary;
   return <section className="panel water-card period-stack" aria-label="수분 섭취 기록">
-    <div className="section-heading"><div className="hydration-heading"><DiaryIcon name="water"/><h2>수분 섭취</h2></div><DateBadge date={date}/></div>
+    <div className="section-heading"><div className="hydration-heading"><DiaryIcon name="water"/><h2>02. 수분</h2></div><DateBadge date={date}/></div>
     {!active && <p role="status">수분 기록을 불러오는 중입니다.</p>}
     {active?.error && <><p className="error" role="alert">{active.error}</p><button onClick={()=>setVersion(value=>value+1)}>수분 기록 다시 불러오기</button></>}
     {summary && <>
       <HydrationTotal summary={summary}/>
-      <dl className="report-metrics">
+      <Disclosure title="수분 집계 상세"><dl className="report-metrics">
         <div><dt>확인량</dt><dd>{ml(summary.confirmed)}</dd></div>
         <div><dt>추정량</dt><dd>{ml(summary.estimated)}</dd></div>
         <div><dt>목표까지 남은 양</dt><dd>{ml(summary.remaining)}</dd></div>
@@ -151,7 +152,7 @@ export function WaterCard({date}:{date:string}) {
         {summary.excess!==null && summary.excess>0 && ' · 초과 '+ml(summary.excess)}</p>
       {summary.total===null && <p>{summary.recordCount ? '목표에 포함할 용량이 확인되지 않았습니다.' : '수분 기록이 없습니다. 실제 0mL를 의미하지 않습니다.'}</p>}
       {summary.provisional && <p>추정량을 포함해 목표에 도달했습니다. 실제 섭취량을 확인하기 전에는 잠정치입니다.</p>}
-      <div className="water-presets">{data!.presets.map(preset=><button key={preset.label} disabled={blocked} onClick={()=>addPreset(preset)}>
+      </Disclosure><div className="water-presets">{data!.presets.map(preset=><button key={preset.label} disabled={blocked} onClick={()=>addPreset(preset)}>
         {preset.label} {ml(preset.amount)}
       </button>)}</div>
       <p>빠른 추가는 추정값으로 저장합니다. 얼음·잔량을 제외한 실제 마신 양을 확인하면 수정해 주세요.</p>

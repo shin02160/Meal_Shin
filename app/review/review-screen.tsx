@@ -1,8 +1,9 @@
 'use client';
 import Link from 'next/link';
+import {DailyAIReview} from './daily-ai-review';
 import { NutritionPanel } from './nutrition-panel';
 import {SleepPanel} from './sleep-panel';
-import {Phase2Panel} from './phase2-health';
+import {Phase2Panel,DayPhase2Provider} from './phase2-health';
 import { DiaryShell } from './diary-shell';
 import { useRouter } from 'next/navigation';
 
@@ -49,6 +50,7 @@ export function ReviewScreen({initialDate,publicAccess,nextView,initialScreen='r
   const [saveError, setSaveError] = useState('');
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [feedbackOpen,setFeedbackOpen]=useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const auth = useRef<Promise<unknown> | null>(null);
   const linkToken = useRef<string | null>(null);
@@ -65,7 +67,7 @@ export function ReviewScreen({initialDate,publicAccess,nextView,initialScreen='r
 
   useEffect(() => {
     const fragment = new URLSearchParams(location.hash.slice(1));
-    history.replaceState(history.state, '', location.pathname + location.search);
+    if(fragment.has('token'))history.replaceState(history.state, '', location.pathname + location.search);
     if (!publicAccess && fragment.has('token') && !auth.current) {
       linkToken.current = fragment.get('token') || 'invalid';
       connect();
@@ -98,6 +100,7 @@ export function ReviewScreen({initialDate,publicAccess,nextView,initialScreen='r
 
   function navigate(next: string) {
     if (saving || next === date || !isDate(next) || next === '9999-12-31') return;
+    setFeedbackOpen(false);
     setPhase('loading');
     setDay(null);
     setSaveError('');
@@ -108,13 +111,14 @@ export function ReviewScreen({initialDate,publicAccess,nextView,initialScreen='r
   }
   function reload() {
     connect();
+    setFeedbackOpen(false);
     setPhase('loading');
     setDay(null);
     setRevision(previous => previous + 1);
   }
 
   useEffect(()=>{
-    if(phase==='ready' && ['#daily-feedback','#water-records'].includes(location.hash))
+    if(phase==='ready' && ['#daily-feedback','#water-records','#caffeine-records','#sleep-records','#meal-summary','#daily-ai-review'].includes(location.hash))
       requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'start'}));
   },[phase,date]);
 
@@ -209,15 +213,17 @@ export function ReviewScreen({initialDate,publicAccess,nextView,initialScreen='r
           : <section className="diary-not-found"><h1>공유된 식사를 찾을 수 없어요.</h1><p>선택한 날짜의 공유 여부와 기록을 확인해 주세요.</p><Link href={'/review?date='+date}>일별 기록으로 돌아가기</Link></section>)}
         {phase==='ready'&&current&&!initialMealId&&initialScreen==='home'&&<DiaryHome date={date} meals={current.meals} review={current.review}/>}
         {phase === 'ready' && current && !initialMealId && initialScreen==='records' && <div className="diary-record-layout">
-          <section aria-labelledby="meals-heading">
-            <div className="section-heading"><h2 id="meals-heading">하루의 식사</h2><Link href="/review/foods">식품 라이브러리</Link><Link href={"/review/wellness?date="+date}>Wellness · 본인 전용</Link><span className="pill">{current.meals.length}건</span></div>
+          <section aria-labelledby="meals-heading"><DayPhase2Provider key={date} date={date}>
+            <div className="section-heading"><h2 id="meals-heading">01. 식사</h2><Link href="/review/foods">식품 라이브러리</Link><Link href={"/review/wellness?date="+date}>웰니스 상세</Link><span className="pill">{current.meals.length}건</span></div>
             {current.meals.length ? <MealTimeline meals={current.meals} date={date}/> :
               <div className="panel empty"><strong>공유된 식단이 없습니다</strong><p>해당 날짜에 공유된 식단 기록이 없습니다.</p></div>}
-          </section>
-          <aside className="diary-record-aside">
-          <form id="daily-feedback" className="diary-feedback-form review" onSubmit={save}>
-            <h2><label htmlFor="feedback">하루 총평</label></h2>
-            <p className="feedback-source">대상일 <time dateTime={date}>{date}</time> · 일별 총평 원문{current.review.updatedAt&&notionDay(current.review.updatedAt)&&<> · 최종 저장일 <time dateTime={current.review.updatedAt}>{notionDay(current.review.updatedAt)}</time></>}</p>
+            <section id="meal-summary" className="meal-summary"><h3>하루 식사 요약</h3><NutritionPanel query={"date="+date}/><Phase2Panel query={"date="+date} summaryOnly/></section>
+            <section id="daily-feedback" className="trainer-review"><h3>총평 · 강사 의견</h3>{current.review.feedback?<p className="health-original">{current.review.feedback}</p>:<p>아직 작성된 강사 의견이 없어요.</p>}
+              <button type="button" aria-expanded={feedbackOpen} aria-controls="trainer-editor" onClick={()=>setFeedbackOpen(value=>!value)}>{feedbackOpen?'작성 닫기':current.review.status==='saved'?'총평 수정하기':'총평 작성하기'}</button>
+              <div id="trainer-editor" hidden={!feedbackOpen}>
+          <form className="diary-feedback-form review" onSubmit={save}>
+            <h3><label htmlFor="feedback">총평 작성·수정</label></h3>
+            <p className="feedback-source">강사 의견{current.review.updatedAt&&notionDay(current.review.updatedAt)&&<> · 최종 저장일 <time dateTime={current.review.updatedAt}>{notionDay(current.review.updatedAt)}</time></>}</p>
             <textarea id="feedback" rows={5} maxLength={feedbackLimit} value={feedback} disabled={!editable || saving || loggingOut}
               placeholder="식사 구성, 개선할 점, 다음 식사에 대한 제안을 작성해 주세요."
               onChange={event => {
@@ -237,7 +243,12 @@ export function ReviewScreen({initialDate,publicAccess,nextView,initialScreen='r
             </div>
             {saveError && <p role="alert" className="error">{saveError}</p>}
           </form>
-          <div id="water-records" className="diary-water-section"><WaterCard key={date} date={date}/></div><NutritionPanel query={"date="+date}/><Phase2Panel query={"date="+date}/><Phase2Panel query={"date="+date} caffeineOnly/><SleepPanel date={date}/>
+              </div>
+            </section>
+          </DayPhase2Provider></section>
+          <aside className="diary-record-aside">
+
+          <div id="water-records" className="diary-water-section"><WaterCard key={date} date={date}/></div><Phase2Panel query={"date="+date} caffeineOnly/><SleepPanel date={date}/><DailyAIReview/>
           </aside>
         </div>}
       </>}

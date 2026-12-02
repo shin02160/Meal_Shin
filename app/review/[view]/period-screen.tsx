@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { NutritionPanel } from '../nutrition-panel';
-import {Phase2Panel} from '../phase2-health';
+import {PeriodGoalStatus} from '../period-goal-status';
+import {PeriodWellness} from '../period-wellness';
 import { useEffect, useState } from 'react';
 import { feedbackLimit } from '../../../lib/contracts';
 import { shiftDate } from '../../../lib/date';
@@ -128,10 +129,10 @@ export function PeriodScreen({type,initialKey}:{type:PeriodType;initialKey:strin
         <p className="editorial-section-number">01 · RECORDS</p><h2 id="period-metrics-heading">이번 기간의 핵심 지표</h2>
         <ReviewMetrics view={active}/>
       </section>
-      <NutritionPanel key={type+key} query={"type="+type+"&key="+key}/><Phase2Panel caffeineOnly query={"type="+type+"&key="+key}/><Phase2Panel key={"health"+type+key} query={"type="+type+"&key="+key}/>
+      <NutritionPanel key={type+key} query={"type="+type+"&key="+key}/><PeriodWellness key={"health"+type+key} query={"type="+type+"&key="+key}/>
       <section id="review-goals" className="editorial-section"><p className="editorial-section-number">02 · PROGRESS</p><h2>목표 기준으로 돌아보기</h2>
         <p className="diary-small">현재 기록에서 계산한 식습관 지표입니다. 장기 목표 평가는 개선 목표 메뉴에서 확인할 수 있습니다.</p>
-        <GoalReading view={active}/>
+        <GoalReading view={active}/><PeriodGoalStatus type={type} periodKey={key}/>
         {analysis&&draft?.goalAssessments.length?<ReviewClaims label="저장된 목표 평가" claims={draft.goalAssessments} row={analysis}/>:null}
         {sections.goals.length>0&&<Disclosure title="저장 보고서의 기간별 목표·평가"><p className="diary-small">작성 당시 기준의 원문입니다. 현재 공유 원본 재집계와 범위·작성 시점이 다를 수 있습니다.</p><StoredSection blocks={sections.goals}/></Disclosure>}
       </section>

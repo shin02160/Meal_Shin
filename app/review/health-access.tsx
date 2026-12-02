@@ -7,9 +7,11 @@ export async function healthRequest<T>(path:string,signal?:AbortSignal,password?
  return body;
 }
 export function useHealth<T>(path:string,enabled=true) {
- const [result,setResult]=useState<{path:string;value:T}|null>(null),[error,setError]=useState(''),[code,setCode]=useState(0),[version,setVersion]=useState(0);
- useEffect(()=>{if(!enabled)return;const controller=new AbortController();healthRequest<T>(path,controller.signal).then(value=>{if(!controller.signal.aborted){setResult({path,value});setError('');setCode(0);}}).catch(reason=>{if(!controller.signal.aborted){setError(reason.message);setCode(reason.status??503);}});return()=>controller.abort();},[path,enabled,version]);
- return {data:result?.path===path&&code!==403?result.value:null,error,locked:code===403,retry:()=>{setError('');setResult(null);setVersion(value=>value+1);}};
+ const [result,setResult]=useState<{path:string;value:T}|null>(null),[failure,setFailure]=useState<{path:string;message:string;code:number}|null>(null),[version,setVersion]=useState(0);
+ useEffect(()=>{if(!enabled)return;const controller=new AbortController();healthRequest<T>(path,controller.signal).then(value=>{if(!controller.signal.aborted){setResult({path,value});setFailure(null);}}).catch(reason=>{if(!controller.signal.aborted)setFailure({path,message:reason.message,code:reason.status??503});});return()=>controller.abort();},[path,enabled,version]);
+ useEffect(()=>{if(!enabled)return;const refresh=()=>{setResult(null);setFailure(null);setVersion(value=>value+1);};window.addEventListener('meal-records-changed',refresh);window.addEventListener('focus',refresh);return()=>{window.removeEventListener('meal-records-changed',refresh);window.removeEventListener('focus',refresh);};},[enabled,path]);
+ const current=failure?.path===path?failure:null;
+ return {data:result?.path===path&&!current?result.value:null,error:current?.message??'',locked:current?.code===403,retry:()=>{setFailure(null);setResult(null);setVersion(value=>value+1);}};
 }
 export function HealthState({locked,error,retry,children}:{locked:boolean;error:string;retry:()=>void;children?:ReactNode}) {
  const [password,setPassword]=useState(''),[issue,setIssue]=useState(''),[busy,setBusy]=useState(false);

@@ -33,7 +33,7 @@ export function ReviewMetrics({view}:{view:ReportView}) {
  const comparable=previous?.status==='ready'&&speed.valid>0&&previous.indicators.speed.valid>0;
  const change=comparable?Math.round((speed.rate!-previous.indicators.speed.rate!)*10)/10:null;
  return <>
-  <p className="review-scope">현재 공유 원본 재집계 · KST · 미등록은 결식으로 계산하지 않습니다.</p>
+  <Disclosure title="핵심 지표 집계 안내"><p>현재 공유된 기록으로 계산합니다. 기록 없는 날을 결식으로 보지 않아요. 저장된 보고서 수치와는 작성 시점이 다를 수 있습니다.</p></Disclosure>
   <div className="review-metric-grid">
    <MetricCard title="주요 식사" value={metrics.counts.main} unit="회" summary={<p>기록 {view.stats.recordedDays}일 · 공유 조회</p>}>
     <p>공유 기록 {view.stats.mealCount}건 · 간식·음료 {metrics.counts.other}건</p><p>명시적 미섭취 {metrics.counts.skipped}건 (공유 조회상) · 주요 식사와 속도 분모에서 제외</p>

@@ -30,7 +30,7 @@ export function NutritionPanel({query,mealId}:{query:string;mealId?:string}) {
   const latestNight=rhythm?.intervals.filter(item=>item.label==='기록상 저녁~아침 간격'&&item.minutes!==null).at(-1);
   const minutesText=(minutes:number)=>Math.floor(minutes/60)+'시간 '+displayNumber(minutes%60)+'분';
   return <details className="period-disclosure nutrition-panel" onToggle={event=>{if(event.currentTarget.open){setError('');setEnabled(true);setPending(true);if(enabled)setVersion(value=>value+1);}}}>
-    <summary><span><DiaryIcon name="leaf" size={18}/> {mealId?'이 식사의 영양 기록':'식사 리듬 · 확인된 영양'} · 읽기 전용</span></summary>
+    <summary><span><DiaryIcon name="leaf" size={18}/> {mealId?'영양 정보':'식사 리듬 · 영양'}</span></summary>
     <Link className="diary-related-link" href="/review/foods">식품 라이브러리 보기 <DiaryIcon name="arrow" size={18}/></Link>
     {error?<div><p role="alert" className="error">{error}</p><button onClick={()=>{setError('');setPending(true);setVersion(version+1);}}>다시 불러오기</button></div>:null}
     {!error&&(pending||!view)&&enabled&&<p role="status">식품·식사 리듬을 불러오는 중입니다.</p>}

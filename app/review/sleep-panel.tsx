@@ -4,21 +4,23 @@ import {useHealth,HealthState} from './health-access';
 import type {Section} from '../../lib/wellness-contracts';
 import type {readSleep} from '../../lib/wellness-overview';
 import {diaryClock} from '../../lib/diary-display';
-import {displayNumber} from './nutrition-panel';
-type SleepData=Section<Awaited<ReturnType<typeof readSleep>>>;
-const clock=(at:string|null)=>at&&Number.isFinite(Date.parse(at))&&at.includes('T')?diaryClock.format(new Date(at)):at??'미기록';
+import {notionDay} from '../../lib/date';
+import {durationText} from '../../lib/wellness-display';
+import {WellnessSection,WellnessMetric} from './wellness-ui';
+export type SleepData=Section<Awaited<ReturnType<typeof readSleep>>>;
+export function sleepClock(at:string|null,day:string) {
+ if(!at)return '미기록';
+ if(!at.includes('T'))return '시각 미기록';
+ return (notionDay(at)<day?'전날 ':'')+diaryClock.format(new Date(at));
+}
+export function SleepContent({data}:{data:NonNullable<SleepData['data']>}) {
+ return <>{!data.rows.length?<p>이 날짜에 기상한 수면 기록이 없어요.</p>:data.rows.map(row=><article className="health-record" key={row.id}>
+  <p className="sleep-clock">{row.nap?'낮잠 · ':''}{sleepClock(row.bed,row.day)} → {sleepClock(row.wake,row.day)}</p>
+  <div className="wellness-metrics"><WellnessMetric tone="sleep" label="취침~기상" value={durationText(row.interval)} note={row.issues.length?'확인 필요':undefined}/><WellnessMetric tone="sleep" label="실제 수면" value={durationText(row.actual)}/><WellnessMetric tone="sleep" label="수면 만족도" value={row.satisfaction===null?'미기록':row.satisfaction+' / 5'} note={row.satisfaction===null?undefined:<span aria-label={row.satisfaction+'점, 5점 만점'}>{'★'.repeat(row.satisfaction)}{'☆'.repeat(5-row.satisfaction)}</span>}/></div>
+  <Disclosure title="수면 상세"><p>취침~기상은 기록상 구간이며 실제 수면 시간과 달라요.</p><p>기록 정확도: {row.accuracy}</p>{row.awakenings!==null&&<p>중간 각성 {row.awakenings}회</p>}{row.memo&&<p className="health-original">{row.memo}</p>}{row.issues.map(issue=><p className="error" key={issue}>{issue}</p>)}</Disclosure>
+ </article>)}<Disclosure title="수면 집계 안내"><p>한국 시간 기상일에 표시해요. 낮잠·겹치는 구간·시간 오류는 야간 평균에서 제외합니다. 미기록은 0분이 아니에요.</p></Disclosure></>;
+}
 export function SleepPanel({date}:{date:string}) {
  const state=useHealth<SleepData>('sleep?date='+date);
- return <section className="health-panel" aria-label="수면 기록">
-  <h2>수면 기록</h2>
-  <HealthState locked={state.locked} error={state.error||state.data?.error||''} retry={state.retry}>
-   {state.data?.data&&<section><h3>{date} 수면 기록</h3><p className="diary-small">KST 기상일 기준 · 전날 밤 취침 기록도 기상한 날짜에 표시합니다.</p>
-    {!state.data.data.rows.length&&<p>이 날짜에 기상한 수면 기록이 없습니다.</p>}
-    {state.data.data.rows.map(row=><article className="health-record" key={row.id}><h4>{row.nap?'낮잠':'수면'} · {clock(row.bed)} → {clock(row.wake)}</h4>
-     <dl className="health-values"><div><dt>기록상 구간</dt><dd>{displayNumber(row.interval)}분</dd></div><div><dt>실제 수면</dt><dd>{row.actual===null?'미기록':displayNumber(row.actual)+'분'}</dd></div><div><dt>수면 만족도</dt><dd>{row.satisfaction===null?'미기록':row.satisfaction+' / 5'}</dd></div></dl>
-     <Disclosure title="수면 기록 상세"><p className="diary-small">취침~기상 구간은 실제 수면 시간과 다릅니다. 기록 정확도: {row.accuracy}</p>{row.memo&&<p className="health-original">{row.memo}</p>}{row.issues.map(issue=><p className="error" key={issue}>{issue}</p>)}
-    </Disclosure></article>)}
-   </section>}
-  </HealthState>
- </section>;
+ return <WellnessSection id="sleep-records" number="04" title="수면 기록" tone="sleep"><HealthState locked={state.locked} error={state.error||state.data?.error||''} retry={state.retry}>{state.data?.data?<SleepContent data={state.data.data}/>:undefined}</HealthState></WellnessSection>;
 }
