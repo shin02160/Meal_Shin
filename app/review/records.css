@@ -1,0 +1,84 @@
+/* Cardless Editorial: record tab only. Shared shell, data and other themes stay intact. */
+.diary-records-page{--record-section-gap:32px;--record-tile-gap:12px;--record-tile-padding:16px;--record-tile-radius:12px}
+.diary-records-page .diary-record-layout{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:48px}
+.diary-records-page .diary-record-layout>section{min-width:0;order:initial}
+.diary-records-page .diary-record-aside{gap:var(--record-section-gap);padding-left:28px}
+.diary-records-page :is(.wellness-section,.meal-summary,.water-card){background:transparent;border:0;border-radius:0;box-shadow:none;padding:0;margin:0}
+.diary-records-page :is(.wellness-section,.water-card)>.wellness-heading,
+.diary-records-page .section-heading>.wellness-heading{background:transparent;border-radius:0;padding:0;margin:0;font-size:1.25rem;line-height:1.4;font-weight:700;letter-spacing:-.035em}
+.diary-records-page .wellness-section>.wellness-heading{margin-bottom:16px}
+.diary-records-page .section-heading{align-items:center;flex-wrap:wrap;gap:8px 16px;margin-bottom:16px}
+.diary-records-page .record-meals-heading>.wellness-heading{flex:1 1 auto}
+.diary-records-page .record-meals-heading>a{display:inline-flex;align-items:center;min-height:44px;font-size:.8125rem;color:var(--accent-hover)}
+.diary-records-page .record-meals-heading>.pill{margin-left:auto}
+.diary-records-page .diary-record-aside>:not(:first-child){border-top:1px solid var(--border);padding-top:var(--record-section-gap)}
+.diary-records-page .diary-water-section{margin:0}
+.diary-records-page :is(.meal-summary,.trainer-review){margin-top:var(--record-section-gap);padding-top:var(--record-section-gap);border-top:1px solid var(--border)}
+.diary-records-page .meal-summary>h3{background:transparent;border-radius:0;padding:0;margin:0 0 16px;font-size:1.0625rem}
+.diary-records-page :is(.meal-summary h4,.health-sections h3,.trainer-review>h3,#daily-ai-review>h3){font-size:1rem;line-height:1.5;margin:16px 0}
+.diary-records-page .trainer-review>h3{margin-top:0}
+.diary-records-page :is(.wellness-metrics,.meal-summary-nutrients,.water-presets,.health-values){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--record-tile-gap)}
+.diary-records-page :is(.wellness-metric,.meal-summary-nutrients>div){padding:var(--record-tile-padding);border-radius:var(--record-tile-radius);box-shadow:none;border:0}
+.diary-records-page .wellness-metric h3{font-size:.875rem;margin:0;line-height:1.5}
+.diary-records-page .wellness-value,.diary-records-page .meal-summary-nutrients dd{font-size:1.375rem;font-weight:600;line-height:1.4;font-variant-numeric:tabular-nums}
+.diary-records-page .meal-summary-nutrients dt{font-size:.875rem}
+.diary-records-page .sleep-satisfaction{grid-column:1/-1}
+.diary-records-page .sleep-satisfaction .diary-small{letter-spacing:.1em;font-size:1.125rem;color:#6f5b90}
+.diary-records-page :is(.health-panel,.health-record,.health-sections>section){background:transparent;border-radius:0;box-shadow:none}
+.diary-records-page .health-panel{margin-block:16px}
+.diary-records-page .health-sections{gap:16px}
+.diary-records-page .health-sections>section{border-top:0;padding-block:0}
+.diary-records-page .diary-entry .health-record{padding:0}
+.diary-records-page .health-values{margin-block:16px}
+.diary-records-page .health-values dt{font-size:.8125rem}
+.diary-records-page .health-values dd{font-size:1.125rem;margin-top:4px}
+.diary-records-page .health-record .health-values dd{font-size:1rem}
+.diary-records-page .water-card>.section-heading{margin-bottom:16px}
+.diary-records-page .water-presets{margin-block:16px}
+.diary-records-page .water-presets>button{min-width:0;min-height:44px;border:1px solid transparent;background:var(--water);color:#326b80;border-radius:var(--record-tile-radius);padding:10px 12px;white-space:normal;overflow-wrap:anywhere}
+.diary-records-page .water-presets>:last-child:nth-child(odd){grid-column:1/-1}
+.diary-records-page .water-presets>button:hover:not(:disabled){border-color:#326b80;background:var(--water)}
+.diary-records-page .hydration-total{border-radius:var(--record-tile-radius);box-shadow:none}
+.diary-records-page .diary-entry{background:transparent;box-shadow:none}
+.diary-records-page .diary-timeline{margin-top:16px}
+.diary-records-page .diary-entry h3{font-size:1.0625rem}
+.diary-records-page :is(.diary-food-copy,.diary-shared-note,.health-original){overflow-wrap:anywhere}
+.diary-records-page :is(details,.nutrition-panel){background:transparent;border-radius:0;box-shadow:none}
+.diary-records-page details{border:0;padding:0;margin-block:0}
+.diary-records-page details>summary{min-height:48px;padding:12px 0;gap:12px;font-size:.875rem;font-weight:600;color:var(--ink);border-bottom:1px solid var(--border);margin-bottom:0;overflow-wrap:anywhere}
+.diary-records-page details[open]>summary{margin-bottom:12px}
+.diary-records-page .mn-disclosure{border-bottom:0}
+.diary-records-page .mn-disclosure-state svg{transform:rotate(90deg)}
+.diary-records-page .mn-disclosure[open]>summary .mn-disclosure-state svg{transform:rotate(270deg)}
+.diary-records-page .meal-note>summary{color:var(--accent-hover)}
+.diary-records-page .diary-entry>.nutrition-panel{margin-block:0}
+.diary-records-page .diary-entry .health-panel{margin-block:0}
+.diary-records-page .diary-entry{border-bottom:0;padding-bottom:24px}
+.diary-records-page .water-form{background:var(--surface);padding:16px;border:1px solid var(--border);border-radius:var(--record-tile-radius)}
+.diary-records-page :is(button,input,select,textarea){font-family:var(--font-body)}
+.diary-records-page :is(button,select,input:not([type=checkbox]),textarea){min-height:44px;border-radius:var(--record-tile-radius)}
+.diary-records-page :is(input,select,textarea){font-size:1rem;max-width:100%;min-width:0}
+@media(min-width:1280px){.diary-records-page .meal-summary-nutrients{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1023px){
+ .diary-records-page .diary-record-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--record-section-gap)}
+ .diary-records-page .diary-record-aside{display:grid;border:0;padding:0;gap:var(--record-section-gap)}
+ .diary-records-page .diary-record-aside>div,.diary-records-page .diary-record-aside>section{margin:0;order:initial}
+ .diary-records-page .diary-water-section{border-top:1px solid var(--border);padding-top:var(--record-section-gap)}
+}
+@media(max-width:767px){
+ .diary-records-page{--record-section-gap:24px;--record-tile-padding:14px}
+ .diary-records-page .record-meals-heading>.wellness-heading{flex:1 1 calc(100% - 80px);order:0}
+ .diary-records-page .record-meals-heading>.pill{order:1}
+ .diary-records-page .record-meals-heading>a{order:2}
+ .diary-records-page>.diary-nav{justify-items:center}
+ .diary-records-page>.diary-nav a{width:100%;max-width:90px;padding:6px 8px;min-width:44px}
+}
+@media(max-width:359px){.diary-records-page{--record-tile-gap:8px;--record-tile-padding:14px}.diary-records-page h1{font-size:1.8125rem}}
+@media(prefers-reduced-motion:reduce){.diary-records-page .mn-disclosure-state svg{transition:none}}
+/* A trailing accordion hands its boundary to the following section divider. */
+.diary-records-page .diary-timeline>li:last-child .health-sections>section>.mn-disclosure:last-child>summary,
+.diary-records-page .diary-timeline>li:last-child .diary-entry>.nutrition-panel:last-child>summary,
+.diary-records-page .meal-summary>.nutrition-panel>summary,
+.diary-records-page .water-log>summary,
+.diary-records-page #caffeine-records .health-sections>section>details:last-child>summary,
+.diary-records-page .wellness-section>.mn-disclosure:last-child>summary{border-bottom:0}

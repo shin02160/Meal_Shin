@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import {DailyAIReview} from './daily-ai-review';
+import {WellnessHeading} from './wellness-ui';
 import {MealSummaryCard} from './meal-summary-card';
 import {SleepPanel} from './sleep-panel';
 import {Phase2Panel,DayPhase2Provider} from './phase2-health';
@@ -164,7 +165,7 @@ export function ReviewScreen({initialDate,publicAccess,initialScreen='records',i
         {phase==='ready'&&current&&!initialMealId&&initialScreen==='home'&&<DiaryHome date={date} meals={current.meals} review={current.review}/>}
         {phase === 'ready' && current && !initialMealId && initialScreen==='records' && <div className="diary-record-layout">
           <section aria-labelledby="meals-heading"><DayPhase2Provider key={date} date={date}>
-            <div className="section-heading"><h2 id="meals-heading">01. 식사</h2><Link href="/review/foods">식품 라이브러리</Link><Link href={"/review/wellness?date="+date}>웰니스 상세</Link><span className="pill">{current.meals.length}건</span></div>
+            <div className="section-heading record-meals-heading"><WellnessHeading id="meals-heading" number="01" title="식사"/><Link href="/review/foods">식품 라이브러리</Link><Link href={"/review/wellness?date="+date}>웰니스 상세</Link><span className="pill">{current.meals.length}건</span></div>
             {current.meals.length ? <MealTimeline meals={current.meals} date={date}/> :
               <div className="panel empty"><strong>공유된 식단이 없습니다</strong><p>해당 날짜에 공유된 식단 기록이 없습니다.</p></div>}
             <MealSummaryCard date={date}/>
