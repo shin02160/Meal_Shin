@@ -2,9 +2,14 @@
 
 2026-12-02 사용자 요청으로 웹 생성 방식 대신 읽기 전용 방식으로 변경했다. 이전 계획의 웹 AI 호출·생성 lock·쓰기·재분석 버튼·scheduler는 적용하지 않는다. 기존 강사 Daily Review와 기간 Period Review는 보존한다.
 
-## 승인 요청: 신규 저장소 1개
+## 승인된 신규 저장소 1개
 
-Meal Note 루트 아래 `Meal Note | Daily AI Review` DB 1개를 제안한다. 현재 DB 생성/권한 부여/환경변수 등록/배포는 미실행이다. 연결된 Notion 검색에서는 동명 DB를 확인하지 못했으므로, 승인 후 실제 스키마와 ID를 확인한다. 검색 결과만으로 부재를 확정하지 않는다.
+2026-12-02 사용자 승인에 따라 Meal Note 루트 아래 `Meal Note | Daily AI Review` DB 1개를 생성했다.
+
+- DB 페이지: https://www.notion.so/42a6d8c58de181739a16ec7b3857c082
+- data source: `42a6d8c5-8de1-8148-9407-000b74f3f224`
+- 속성 10개 및 상태 옵션 3개 확인. 생성 직후 저장 행 0개.
+- Vercel Production에 NOTION_DAILY_AI_REVIEW_DATA_SOURCE_ID 등록 성공. 실제 앱 토큰 조회는 운영 본인 확인 후 검증한다.
 
 | 속성 | 타입·저장 규칙 |
 |---|---|
