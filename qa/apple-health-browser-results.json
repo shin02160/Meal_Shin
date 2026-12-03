@@ -1,0 +1,519 @@
+{
+  "msedge": {
+    "passed": true,
+    "results": [
+      {
+        "screen": "home",
+        "width": 320,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "home",
+        "width": 375,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "home",
+        "width": 390,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "home",
+        "width": 768,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "home",
+        "width": 1024,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "home",
+        "width": 1440,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "records",
+        "width": 320,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "records",
+        "width": 375,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "records",
+        "width": 390,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "records",
+        "width": 768,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "records",
+        "width": 1024,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "records",
+        "width": 1440,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "weekly",
+        "width": 320,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "weekly",
+        "width": 375,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "weekly",
+        "width": 390,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "weekly",
+        "width": 768,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "weekly",
+        "width": 1024,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "weekly",
+        "width": 1440,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "monthly",
+        "width": 320,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "monthly",
+        "width": 375,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "monthly",
+        "width": 390,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "monthly",
+        "width": 768,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "monthly",
+        "width": 1024,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "monthly",
+        "width": 1440,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "wellness",
+        "width": 320,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "wellness",
+        "width": 375,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "wellness",
+        "width": 390,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "wellness",
+        "width": 768,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "wellness",
+        "width": 1024,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "wellness",
+        "width": 1440,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "large": {
+          "overflow": false,
+          "stageWidth": 358,
+          "viewport": 390
+        }
+      }
+    ],
+    "errors": [],
+    "notice": "샘플 fixture, 실 iPhone/Watch 검증 아님"
+  },
+  "webkit": {
+    "passed": true,
+    "results": [
+      {
+        "screen": "home",
+        "width": 320,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "home",
+        "width": 375,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "home",
+        "width": 390,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "home",
+        "width": 768,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "home",
+        "width": 1024,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "home",
+        "width": 1440,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "records",
+        "width": 320,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "records",
+        "width": 375,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "records",
+        "width": 390,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "records",
+        "width": 768,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "records",
+        "width": 1024,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "records",
+        "width": 1440,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "weekly",
+        "width": 320,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "weekly",
+        "width": 375,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "weekly",
+        "width": 390,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "weekly",
+        "width": 768,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "weekly",
+        "width": 1024,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "weekly",
+        "width": 1440,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "monthly",
+        "width": 320,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "monthly",
+        "width": 375,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "monthly",
+        "width": 390,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "monthly",
+        "width": 768,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "monthly",
+        "width": 1024,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "monthly",
+        "width": 1440,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "wellness",
+        "width": 320,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "wellness",
+        "width": 375,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "wellness",
+        "width": 390,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 900,
+        "height": 900
+      },
+      {
+        "screen": "wellness",
+        "width": 768,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "wellness",
+        "width": 1024,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "screen": "wellness",
+        "width": 1440,
+        "overflow": false,
+        "scrollOverflow": false,
+        "bottom": 94.5,
+        "height": 900
+      },
+      {
+        "large": {
+          "overflow": false,
+          "stageWidth": 358,
+          "viewport": 390
+        }
+      }
+    ],
+    "errors": [],
+    "notice": "샘플 fixture, 실 iPhone/Watch 검증 아님"
+  },
+  "stageCapture": {
+    "passed": true,
+    "contrast": {
+      "stroke": "rgb(115, 98, 104)",
+      "width": "7px",
+      "bg": "#fff8f5",
+      "ratio": 5.440104546031839
+    }
+  }
+}

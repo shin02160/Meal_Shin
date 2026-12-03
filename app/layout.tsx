@@ -6,6 +6,7 @@ import './review/diary.css';
 import './review/phase2.css';
 import './review/[view]/analysis-v3.css';
 import './review/records.css';
+import './review/sleep-health.css';
 
 export const viewport:Viewport = {width:'device-width',initialScale:1,viewportFit:'cover'};
 

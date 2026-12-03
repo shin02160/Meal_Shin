@@ -1,0 +1,11 @@
+{
+  "schemaFields": 26,
+  "activeRecordsBefore": 2,
+  "activeRecordsAfter": 2,
+  "allManualFieldsUnchanged": true,
+  "operationalWrites": 0,
+  "schemaVerification": "connected_notion_read_only",
+  "localAppTokenCheck": "not_run_no_local_env",
+  "existingProductionSleepRead": "success_read_only",
+  "newFieldsAppTokenWriteCheck": "not_run_requires_staging_or_first_sync_approval"
+}

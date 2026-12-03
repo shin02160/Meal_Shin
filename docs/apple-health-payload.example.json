@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "requestId": "<매 수집 시 생성한 UUID, 재시도는 동일 값>",
+  "targetSleepDate": "<현지 기상일 YYYY-MM-DD>",
+  "timeZone": "<확인한 측정 IANA 시간대>",
+  "windowStart": "<48시간 전 ISO 8601 offset 포함>",
+  "windowEnd": "<조회 종료 ISO 8601 offset 포함>",
+  "collectedAt": "<수집 완료 ISO 8601 offset 포함>",
+  "samples": [
+    {
+      "start": "<원본 샘플 시작 ISO 8601 offset 포함>",
+      "end": "<원본 샘플 종료 ISO 8601 offset 포함>",
+      "stage": "<기기에서 확인해 매핑한 허용 enum>",
+      "sourceKind": "<appleWatch 또는 appleHealth 또는 unknown>",
+      "sourceId": "<선택: 비식별 로컬 출처 별칭>",
+      "sampleId": "<선택: 안정적인 원본 샘플 ID>"
+    }
+  ]
+}
