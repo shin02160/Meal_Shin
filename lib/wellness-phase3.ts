@@ -1,3 +1,5 @@
+import {measuredFromPage} from './sleep-health-properties';
+import {sleepHealthSummary} from './sleep-health-summary';
 import {notionDay,shiftDate,timestamp} from './date';
 import {HttpError} from './errors';
 import {text,type Page} from './notion';
@@ -10,16 +12,18 @@ export function projectSleep(pages:Page[]):SleepEpisode[] {
   const p=page.properties,key=text(p['원본 키']?.rich_text);
   if(key&&keys.has(key))throw new HttpError(409,'동일 수면 episode 원본 키가 중복되어 있습니다.');
   if(key)keys.add(key);
+  const measured=measuredFromPage(page);
+  const hasAuto=!!text(p['동기화 키']?.rich_text);
   const issues:string[]=[],bed=p['취침']?.date?.start??null,wake=p['기상']?.date?.start??null;
   const start=timestamp(bed),end=timestamp(wake);
   const interval=Number.isFinite(start)&&Number.isFinite(end)&&end>=start?(end-start)/60000:null;
-  if(!bed||!wake)issues.push('취침 또는 기상이 기록되지 않아 구간을 계산하지 않습니다.');
-  else if(interval===null)issues.push('실제 취침·기상 datetime과 시간 순서를 확인해 주세요.');
+  if((!bed||!wake)&&!measured)issues.push('취침 또는 기상이 기록되지 않아 구간을 계산하지 않습니다.');
+  else if(bed&&wake&&interval===null)issues.push('실제 취침·기상 datetime과 시간 순서를 확인해 주세요.');
   const actual=checkedNumber(page,'실제 수면(분)',issues,0,Infinity);
   if(actual!==null&&interval!==null&&actual>interval)issues.push('실제 수면이 취침~기상 구간보다 깁니다.');
   const satisfaction=checkedNumber(page,'수면 만족도',issues,1,5,true),awakenings=checkedNumber(page,'중간 각성 횟수',issues,0,Infinity,true);
   const memo=text(p['메모']?.rich_text);
-  return [{id:page.id,key,bed,wake,day:notionDay(wake??bed??''),interval,actual,satisfaction,awakenings,accuracy:p['기록 정확도']?.select?.name??'미확인',memo,nap:/낮잠/.test(memo),issues,overlap:false}];
+  return [{id:page.id,key,bed,wake,day:measured?.sleepDate??p['수면 날짜']?.date?.start??notionDay(wake??bed??''),interval,actual,satisfaction,awakenings,accuracy:p['기록 정확도']?.select?.name??'미확인',memo,nap:/낮잠/.test(memo),issues,overlap:false,manual:{bed,wake,actual,awakenings,satisfaction,memo},measured,effective:{actual:measured?.syncState==='complete'?measured.metrics.asleepMinutes:actual,source:measured?.syncState==='complete'?measured.source:'직접 입력'},syncState:measured?.syncState??null,sleepDate:measured?.sleepDate??p['수면 날짜']?.date?.start??(wake?notionDay(wake):null),source:measured?.source??'직접 입력',syncedAt:p['최종 동기화 일시']?.date?.start??null,measurementIssues:hasAuto&&!measured?['저장된 측정 구간을 확인할 수 없어 직접 입력값을 유지합니다.']:[]}];
  });
  for(let i=0;i<rows.length;i++)for(let j=i+1;j<rows.length;j++){
   const a=rows[i],b=rows[j];
@@ -37,7 +41,7 @@ export function sleepSummary(rows:SleepEpisode[],start:string,end:string) {
  const dayCount=(Date.parse(shiftDate(end,1))-Date.parse(start))/86400000;
  const days=[...new Set(valid.map(row=>row.day))];
  const daily=days.map(day=>{const episodes=valid.filter(row=>row.day===day);return {interval:episodes.reduce((sum,row)=>sum+row.interval!,0),actual:episodes.every(row=>row.actual!==null)?episodes.reduce((sum,row)=>sum+row.actual!,0):null};});
- return {rows:selected,nightCount:valid.length,napCount:selected.filter(row=>row.nap).length,invalid:selected.filter(row=>row.issues.length>0).length,missingDays:dayCount-days.length,
+ return {health:sleepHealthSummary(selected,start,end),rows:selected,nightCount:valid.length,napCount:selected.filter(row=>row.nap).length,invalid:selected.filter(row=>row.issues.length>0).length,missingDays:dayCount-days.length,
  intervalAverage:average(daily.map(row=>row.interval)),actualAverage:average(daily.flatMap(row=>row.actual===null?[]:[row.actual])),actualResponses:daily.filter(row=>row.actual!==null).length,
  satisfactionAverage:average(valid.flatMap(row=>row.satisfaction===null?[]:[row.satisfaction])),days:Array.from({length:dayCount},(_,index)=>{const day=shiftDate(start,index);return {day,episodes:valid.filter(row=>row.day===day).map(row=>({id:row.id,bed:row.bed,wake:row.wake,interval:row.interval,actual:row.actual}))};})};
 }

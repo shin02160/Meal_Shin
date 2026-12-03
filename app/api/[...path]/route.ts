@@ -1,3 +1,4 @@
+import {syncAppleSleep} from '../../../lib/sleep-health-sync';
 import {wellnessApi} from '../../../lib/wellness-api';
 import { nutritionApi } from '../../../lib/nutrition-api';
 import { waterApi } from '../../../lib/water-api';
@@ -72,6 +73,8 @@ async function handler(request: Request, context: {params: Promise<{path: string
   try {
     const {path} = await context.params;
     const route = path.join('/');
+    // Shortcuts use their own bearer credential, never browser cookies or Origin alone.
+    if(route==='sleep/apple-health/sync')return await syncAppleSleep(request);
     if (request.method !== 'GET') checkOrigin(request);
     const publicAccess = isPublicRequest(request);
     if(publicAccess && (route==='auth/password'||route==='auth/link'))return json({error:'비밀번호 없이 접속할 수 있습니다.'},410);

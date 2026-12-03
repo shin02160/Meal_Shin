@@ -1,3 +1,7 @@
+import {sleepDayLinks} from './sleep-health-links';
+import {sharedMealsRange} from './food-store';
+import {readFeelings} from './wellness-store';
+import {sleepAutomaticFields,sleepManualFields} from './sleep-health-contracts';
 import {notion,queryNotion,type Page} from './notion';
 import {HttpError} from './errors';
 import {shiftDate,timestamp,notionDay} from './date';
@@ -9,11 +13,11 @@ import {waterPeriodSummary} from './water-summary';
 import {readReportBody} from './report-body';
 import {publicGoals} from './period-reviews';
 import type {ReportBodyBlock} from './report-body-contracts';
-export const sleepFields={'기록명':'title','취침':'date','기상':'date','수면 만족도':'number','중간 각성 횟수':'number','실제 수면(분)':'number','기록 정확도':'select','메모':'rich_text','원본 키':'rich_text'};
+export const sleepFields=sleepManualFields;
 export const exerciseFields={Name:'title',Status:'select',Start:'date',End:'date','All Day':'checkbox','Source Calendar Name':'rich_text',Description:'rich_text'};
 export async function readSleep(start:string,end:string) {
  await wellnessSchema(sleepSource(),sleepFields);
- const pages=await queryNotion(sleepSource(),sleepFields,undefined);
+ const pages=await queryNotion(sleepSource(),{...sleepFields,...sleepAutomaticFields},undefined);
  return sleepSummary(projectSleep(pages),start,end);
 }
 export async function readExercise(start:string,end:string) {
@@ -47,12 +51,19 @@ export async function readWellness(start:string,end:string) {
  ]);
  const sleepCaffeine=await section(async()=>{
   if(!sleep.data)throw new HttpError(502,'수면 기록을 조회한 뒤 취침 전 카페인을 비교할 수 있습니다.');
-  const valid=sleep.data.rows.filter(row=>!row.nap&&!row.issues.length&&Number.isFinite(timestamp(row.bed)));
+  const valid=sleep.data.rows.map(row=>({...row,bed:row.measured?.syncState==='complete'?row.measured.measuredStart:row.bed})).filter(row=>!row.nap&&!row.issues.length&&Number.isFinite(timestamp(row.bed)));
   if(!valid.length)return [];
   const earliest=Math.min(...valid.map(row=>timestamp(row.bed)))-86400000;
   const from=new Date(earliest+32400000).toISOString().slice(0,10);
   const drinks=await readCaffeine(from,end);
   return caffeineBeforeSleep(drinks.rows,valid);
+ });
+ const sleepRelations=await section(async()=>{
+  if(!sleep.data)throw new HttpError(502,'수면을 조회한 뒤 관련 날짜를 연결할 수 있습니다.');
+  if(!sleep.data.rows.length)return [];
+  const from=shiftDate(start,-2),to=shiftDate(end,1);
+  const [drinks,waters,events,feelings,meals]=await Promise.all([readCaffeine(from,to),readWaterRange(from,shiftDate(to,1)),readExercise(from,to),readFeelings(from,to),sharedMealsRange(from,to)]);
+  return sleepDayLinks(sleep.data.rows,drinks.rows,waters,events.rows,feelings.rows,meals);
  });
  const patterns=phase2.feelings.data?activityPatterns(phase2.feelings.data.rows,phase2.feelings.data.summary.totalMeals):[];
  const pairs=sleepCaffeine.data??[];
@@ -60,7 +71,7 @@ export async function readWellness(start:string,end:string) {
  const caffeinePattern=compareGroups('취침 전 카페인 기록 시각과 수면 만족도',observations(true),observations(false),pairs.filter(row=>row.satisfaction===null||row.unknown>0||!row.lastAt).length+(sleep.data?.missingDays??0),'마지막 기록이 취침 전 6시간 이내','마지막 기록이 취침 전 6~24시간');
  const activeGoal=goalEvidence.data?.find(goal=>['진행중','유지'].includes(goal.status)&&goal.criteria.trim());
  const suggestions=[...(activeGoal?[{text:activeGoal.title+' · '+activeGoal.criteria,sourceId:activeGoal.id,date:notionDay(activeGoal.proposedAt)||null}]:[]),...(body.data?.directions.map(text=>({text,sourceId:body.data!.id,date:null as string|null}))??[])].slice(0,3);
- return {start,end,phase2,sleep,exercise,body,nutrition,water,goalEvidence,sleepCaffeine,patterns:[...patterns,{...caffeinePattern,orderNotice:'6시간은 화면의 비교 그룹 정의이며 건강 기준이 아닙니다. 취침 전 24시간의 시간 확인 음료만 연결하고 미기록을 무섭취로 보지 않습니다.'}],
+ return {start,end,phase2,sleep,exercise,body,nutrition,water,goalEvidence,sleepCaffeine,sleepRelations,patterns:[...patterns,{...caffeinePattern,orderNotice:'6시간은 화면의 비교 그룹 정의이며 건강 기준이 아닙니다. 취침 전 24시간의 시간 확인 음료만 연결하고 미기록을 무섭취로 보지 않습니다.'}],
  suggestions,
  fetchedAt:new Date().toISOString()};
 }
