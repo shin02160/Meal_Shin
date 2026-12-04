@@ -32,7 +32,7 @@ test('NUT Q06/08: changed portions preserve legacy identity, snapshots, pending 
 });
 test('NUT Q05/09/10/11/15/17: coverage separates confirmed, estimated, unknown and missing dates',()=>{
  const rows=[item(),item({id:'estimated',accuracy:'추정값',nutrition:ns({'열량(kcal)':30})})];const analysis=nutritionAnalysis(meal('샘플 두유, 샘플 반찬'),rows);
- const energy=analysis.totals['열량(kcal)'];assert.equal(energy.knownSum,100);assert.equal(energy.confirmedSum,70);assert.equal(energy.estimatedSum,30);assert.equal(energy.confirmedItemCount,1);assert.equal(energy.estimatedItemCount,1);assert.ok(energy.unknownItemCount>0);assert.equal(energy.isPartial,true);
+ const energy=analysis.totals['열량(kcal)'];assert.equal(energy.knownSum,100);assert.equal(energy.confirmedSum,70);assert.equal(energy.estimatedSum,30);assert.equal(energy.confirmedItemCount,1);assert.equal(energy.estimatedItemCount,1);assert.equal(energy.unknownItemCount,0);assert.ok(energy.unlinkedMenuCandidates>0);assert.equal(energy.isPartial,true);
  assert.equal(nutritionAnalysis(meal(),[]).totals['열량(kcal)'].knownSum,null);assert.equal(nutritionAnalysis(meal(),[item({nutrition:ns({'열량(kcal)':0})})]).totals['열량(kcal)'].knownSum,0);
  const p=nutritionPeriod([meal()],rows,'2026-12-01','2026-12-04');assert.equal(p.totals['열량(kcal)'].average,100);assert.equal(p.totals['열량(kcal)'].validDays,1);assert.equal(p.days[0].totals['열량(kcal)'],null);
  assert.equal(nutritionPeriod([{...meal(),title:'미섭취'}],rows,'2026-12-03','2026-12-03').mealCount,0);

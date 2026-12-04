@@ -19,11 +19,11 @@ export function nutritionAnalysis(meal:Meal,items:Intake[]){
   const name=normalizedFoodName(item.name),raw=normalizedFoodName(part);
   return name.length>=2&&(raw.includes(name)||name.includes(raw));
  }));
- const unknownMenus=Math.max(pendingItems.length,!linked.length&&!skipped?1:0);
+ const unknownMenus=pendingItems.length;
  const totals=Object.fromEntries(nutrientNames.slice(0,6).map(name=>{
   const known=linked.filter(item=>item.nutrition[name]!==null),uncertain=known.filter(estimated),confirmed=known.filter(item=>!estimated(item));
   return [name,{knownSum:known.length?known.reduce((n,item)=>n+item.nutrition[name]!,0):null,
-   knownItemCount:known.length,unknownItemCount:linked.length-known.length+unknownMenus,
+   knownItemCount:known.length,unknownItemCount:linked.length-known.length,unlinkedMenuCandidates:unknownMenus,
    estimatedItemCount:uncertain.length,confirmedItemCount:confirmed.length,
    confirmedSum:confirmed.length?confirmed.reduce((n,item)=>n+item.nutrition[name]!,0):null,
    estimatedSum:uncertain.length?uncertain.reduce((n,item)=>n+item.nutrition[name]!,0):null,
@@ -46,7 +46,7 @@ export function nutritionPeriod(meals:Meal[],items:Intake[],start:string,end:str
   const values=analyses.map(row=>row.totals[name]),known=values.filter(v=>v.knownSum!==null),validDays=days.filter(day=>day.totals[name]!==null);
   const sum=(key:'knownSum'|'confirmedSum'|'estimatedSum')=>{const ns=values.flatMap(v=>v[key]===null?[]:[v[key]!]);return ns.length?ns.reduce((a,b)=>a+b,0):null;};
   return [name,{knownSum:sum('knownSum'),confirmedSum:sum('confirmedSum'),estimatedSum:sum('estimatedSum'),
-   knownItemCount:values.reduce((n,v)=>n+v.knownItemCount,0),unknownItemCount:values.reduce((n,v)=>n+v.unknownItemCount,0),estimatedItemCount:values.reduce((n,v)=>n+v.estimatedItemCount,0),confirmedItemCount:values.reduce((n,v)=>n+v.confirmedItemCount,0),
+   knownItemCount:values.reduce((n,v)=>n+v.knownItemCount,0),unknownItemCount:values.reduce((n,v)=>n+v.unknownItemCount,0),unlinkedMenuCandidates:values.reduce((n,v)=>n+v.unlinkedMenuCandidates,0),estimatedItemCount:values.reduce((n,v)=>n+v.estimatedItemCount,0),confirmedItemCount:values.reduce((n,v)=>n+v.confirmedItemCount,0),
    average:validDays.length?validDays.reduce((n,d)=>n+d.totals[name]!,0)/validDays.length:null,
    validDays:validDays.length,validMeals:known.length,isPartial:true}];
  }));
