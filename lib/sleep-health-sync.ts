@@ -6,7 +6,7 @@ import {NotionError,text,type Page} from './notion';
 import {sleepSource,wellnessSchema} from './wellness-store';
 import {normalizeSleep,validateSleepSync,sleepInstant,sleepLocalDay} from './sleep-health-normalize';
 import {allSleepFields,measuredFromPage,measuredEqual,measuredSignature,sleepAutomaticProperties,sleepPropertiesMatch,sleepSyncKey,sleepRich} from './sleep-health-properties';
-import {SLEEP_MANUAL_WAKE_TOLERANCE_MINUTES,type SleepValidationResult,type SleepSyncResult,type MeasuredSleep} from './sleep-health-contracts';
+import {SLEEP_MANUAL_WAKE_TOLERANCE_MINUTES,sleepAutomaticFields,type SleepValidationResult,type SleepSyncResult,type MeasuredSleep} from './sleep-health-contracts';
 import {SleepNotionWait,sleepNotion,querySleepPages} from './sleep-health-notion';
 const failure=()=>new HttpError(503,'수면 저장 결과를 확인하지 못했습니다. 같은 요청으로 다시 시도해 주세요.');
 const conflict=()=>new HttpError(409,'같은 날짜의 수면 기록·출처·시각을 확인해 주세요. 자동 병합하지 않습니다.');
@@ -74,9 +74,14 @@ export async function syncAppleSleep(request:Request):Promise<Response> {
    let existing=await candidates(row,guard.ensure);const old=existing&&measuredFromPage(existing);
    const response=(status:SleepSyncResult['status'],value:MeasuredSleep|null,syncedAt:string|null,warnings:string[]=[])=>json({status,sleepDate:row.sleepDate,syncState:value?.syncState??null,metrics:value?.metrics??null,warnings:[...(value?.warnings??[]),...warnings],syncedAt,persisted:['created','updated','unchanged'].includes(status),validationState:value?.deviceVerification==='unverified'?'pending':'validated'} satisfies SleepSyncResult);
    const lastSync=existing?.properties['최종 동기화 일시']?.date?.start??null;
-   // Pending submissions may create a new day or repeat that exact measurement only.
-   // Never attach them to manual records or replace any different/identified measurement.
-   if(row.deviceVerification==='unverified'&&existing&&(!old||old.deviceVerification!=='unverified'||!measuredEqual(old,row)))throw conflict();
+   // A single manual row can receive its first measurement. Never overwrite residual,
+   // malformed, identified or different measured data. Date/source alone may label a manual row.
+   if(row.deviceVerification==='unverified'&&existing){
+    const hasMeasurement=Object.keys(sleepAutomaticFields).filter(name=>name!=='수면 날짜'&&name!=='수집 출처').some(name=>{
+     const p=existing.properties[name];return p&&(p.number!=null||!!p.date?.start||!!text(p.rich_text)||!!p.select?.name);
+    });
+    if(old?old.deviceVerification!=='unverified'||!measuredEqual(old,row):hasMeasurement)throw conflict();
+   }
    if(old&&measuredEqual(old,row))return response('unchanged',old,lastSync);
    if(existing&&text(existing.properties['동기화 키']?.rich_text)&&!old)throw conflict();
    const reduced=old&&(Date.parse(row.measuredStart)>Date.parse(old.measuredStart)||Date.parse(row.measuredEnd)<Date.parse(old.measuredEnd)||row.metrics.asleepMinutes<old.metrics.asleepMinutes);

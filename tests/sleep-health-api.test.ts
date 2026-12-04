@@ -88,15 +88,47 @@ test('SL API: authentication, size, locks, upsert, readback and manual preservat
     const before=structuredClone(pages);const changed={...p,requestId:'pending-conflict-request',samples:p.samples.filter(s=>s.stage!=='awake')};assert.equal((await send(changed)).status,409);assert.deepEqual(pages,before);assert.equal(patches,0);
    }finally{process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='false';}
   });
-  await t.test('pending policy: manual and identified measurements protected against pending writes',async()=>{
+  await t.test('pending policy: identified measurements protected against pending writes',async()=>{
    process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='true';
    try{
-    for(const kind of ['manual','complete','partial'] as const){
+    for(const kind of ['complete','partial'] as const){
      reset();const p=payload();pages=[manual()];
-     if(kind!=='manual'){const known={...p,samples:kind==='partial'?p.samples.filter(s=>s.stage!=='awake'):p.samples};assert.equal((await send(known)).status,200);}
+     const known={...p,samples:kind==='partial'?p.samples.filter(s=>s.stage!=='awake'):p.samples};assert.equal((await send(known)).status,200);
      const before=structuredClone(pages),beforeWrites=writes.length;
      const unknown={...p,requestId:'pending-protected-'+kind,samples:p.samples.map(s=>({...s,sourceKind:'unknown'}))};
      assert.equal((await send(unknown)).status,409);assert.deepEqual(pages,before);assert.equal(writes.length,beforeWrites);
+    }
+   }finally{process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='false';}
+  });
+  await t.test('pending manual attach: same ID, only automatic fields, all manual fields preserved, replay unchanged',async()=>{
+   process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='true';
+   try{
+    for(const populated of [false,true]){
+     reset();pages=[populated?manual():{id:'sample-empty-manual',properties:{'기록명':{title:rich('2026-12-03 수면')},'수면 날짜':{date:{start:'2026-12-03'}},'수집 출처':{select:{name:'직접 입력'}}}}];
+     const before=structuredClone(pages[0]),p=payload();p.samples=p.samples.map(s=>({...s,sourceKind:'unknown'}));
+     const b=await(await send(p)).json();assert.equal(b.status,'updated');assert.equal(b.persisted,true);assert.equal(b.validationState,'pending');assert.equal(creates,0);assert.equal(patches,1);assert.equal(pages[0].id,before.id);
+     for(const name of Object.keys(sleepManualFields))assert.deepEqual(pages[0].properties[name],before.properties[name]);
+     assert.equal(Object.keys(writes[0].properties).length,17);assert.equal(pages[0].properties['수집 출처'].select?.name,'Apple 건강');assert.equal(pages[0].properties['동기화 상태'].select?.name,'부분 측정');
+     assert.equal((await(await send({...p,requestId:'manual-pending-repeat'})).json()).status,'unchanged');assert.equal(patches,1);assert.equal(creates,0);
+    }
+   }finally{process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='false';}
+  });
+  await t.test('pending manual attach: residual measurement, duplicate day and conflicting wake remain blocked',async()=>{
+   process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='true';
+   try{
+    for(const properties of [{'측정 실제 수면(분)':{number:0}},{'수면 구간 JSON':{rich_text:rich('{broken')}},{'동기화 상태':{select:{name:'완료'}}},{'측정 수면 시작':{date:{start:'2026-12-03T00:05:00+09:00'}}},{'측정 시간대':{rich_text:rich('Asia/Seoul')}},{'기상':{date:{start:'2026-12-03T12:00:00+09:00'}}}]){
+     reset();pages=[manual()];Object.assign(pages[0].properties,properties);const before=structuredClone(pages),p=payload();p.samples=p.samples.map(s=>({...s,sourceKind:'unknown'}));assert.equal((await send(p)).status,409);assert.deepEqual(pages,before);assert.equal(creates+patches,0);
+    }
+    reset();pages=[manual(),{...manual(),id:'sample-duplicate'}];const p=payload();p.samples=p.samples.map(s=>({...s,sourceKind:'unknown'}));assert.equal((await send(p)).status,409);assert.equal(creates+patches,0);
+   }finally{process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='false';}
+  });
+  await t.test('pending manual attach: lost patch reply recovers once and concurrent manual edits survive',async()=>{
+   process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='true';
+   try{
+    for(const testMode of ['lost-patch','concurrent-manual-edit']){
+     reset();mode=testMode;pages=[manual()];const p=payload();p.samples=p.samples.map(s=>({...s,sourceKind:'unknown'}));assert.equal((await send(p)).status,200);assert.equal(patches,1);assert.equal(creates,0);
+     if(testMode==='concurrent-manual-edit')assert.equal(pages[0].properties['메모'].rich_text![0].plain_text,'샘플 동시 수동 수정');
+     assert.equal((await(await send(p)).json()).status,'unchanged');assert.equal(patches,1);
     }
    }finally{process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='false';}
   });
