@@ -100,3 +100,23 @@ test('minute-indexed date roundtrip preserves exact timeline instants and reject
  for(const change of [(p:Page)=>{p.properties['측정 수면 시작']={date:{start:'2026-12-03T00:04:00+09:00'}};},(p:Page)=>{p.properties['측정 실제 수면(분)']={number:999};},(p:Page)=>{p.properties['최종 동기화 일시']={date:{start:'2026-12-03T07:01:00+09:00'}};}]){const bad=structuredClone(p);change(bad);assert.equal(measuredFromPage(bad),null);}
  const legacy=structuredClone(p),timeline=JSON.parse(legacy.properties['수면 구간 JSON'].rich_text!.map(t=>t.plain_text).join(''));delete timeline.syncedAt;legacy.properties['수면 구간 JSON']={rich_text:rich(JSON.stringify(timeline))};assert.ok(measuredEqual(measuredFromPage(legacy)!,m));assert.ok(sleepSyncStampMatches(legacy,stamp));
 });
+
+
+test('Health observations use recorded local days without promoting pending or changing manual values',()=>{
+ const i=sleepInput();i.samples=i.samples.filter(s=>s.stage!=='inBed').map(s=>({...s,sourceKind:'unknown'}));const m=normalizeSleep(i)!;
+ const rows=projectSleep([{id:'synthetic-observed',properties:readProps(sleepAutomaticProperties(m,new Date(healthNow).toISOString()))}]);
+ const h=sleepHealthSummary(rows,'2026-12-01','2026-12-07');
+ assert.equal(h.observed.average,290);assert.equal(h.observed.recordedDays,1);assert.equal(h.observed.missingDays,6);assert.equal(h.observed.partialDays,1);assert.equal(h.observed.unverifiedDays,1);
+ assert.deepEqual(h.observed.core,{average:170,days:1});assert.deepEqual(h.observed.efficiency,{average:null,days:0});
+ assert.equal(h.observed.days[0].actual,null);assert.equal(h.observed.days[2].actual,290);assert.equal(h.average,null);assert.equal(h.achievementRate,null);assert.equal(h.stageRatios,null);
+ rows[0].actual=303;assert.equal(sleepHealthSummary(rows,'2026-12-03','2026-12-03').average,303);assert.equal(sleepHealthSummary(rows,'2026-12-03','2026-12-03').observed.average,290);assert.equal(rows[0].actual,303);
+});
+
+test('Health observations exclude ambiguous dates, naps, overlaps and absent measurements; zero is observed',()=>{
+ const m=normalizeSleep(sleepInput())!;const rows=projectSleep([{id:'synthetic-observed',properties:readProps(sleepAutomaticProperties(m,new Date(healthNow).toISOString()))}]);
+ const summary=(rs:typeof rows)=>sleepHealthSummary(rs,'2026-12-03','2026-12-03').observed;
+ for(const rs of [[...rows,{...rows[0],id:'second'}],[{...rows[0],nap:true}],[{...rows[0],overlap:true}],[{...rows[0],measured:null}]]){assert.equal(summary(rs).average,null);assert.equal(summary(rs).recordedDays,0);}
+ const zero=structuredClone(rows);zero[0].measured!.metrics.deepMinutes=0;zero[0].measured!.metrics.coreMinutes=null;
+ assert.deepEqual(summary(zero).deep,{average:0,days:1});assert.deepEqual(summary(zero).core,{average:null,days:0});
+ assert.equal(summary(rows).recordedDays,1);assert.equal(sleepHealthSummary(rows,'2026-12-04','2026-12-05').observed.recordedDays,0);
+});
