@@ -1,6 +1,6 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';
 import {normalizeSleep,validateSleepSync,sleepLocalDay} from '../lib/sleep-health-normalize';
-import {sleepRich,sleepAutomaticProperties,measuredFromPage,measuredEqual} from '../lib/sleep-health-properties';
+import {sleepRich,sleepAutomaticProperties,measuredFromPage,measuredEqual,sleepNotionDateMatches,sleepSyncStampMatches} from '../lib/sleep-health-properties';
 import {sleepHealthSummary} from '../lib/sleep-health-summary';
 import {projectSleep,sleepSummary} from '../lib/wellness-phase3';
 import type {Page} from '../lib/notion';
@@ -89,4 +89,14 @@ test('pending persistence round-trip retains provenance and excludes observed to
  assert.equal(saved.deviceVerification,'unverified');assert.equal(saved.syncState,'partial');assert.ok(saved.warnings.includes('VALIDATION_PENDING'));assert.ok(saved.warnings.includes('DEVICE_UNVERIFIED'));assert.ok(measuredEqual(m,saved));
  const rows=projectSleep([{id:'sample-pending',properties:props}]);const summary=sleepHealthSummary(rows,'2026-12-03','2026-12-03');assert.equal(summary.average,null);assert.equal(summary.validDays,0);assert.equal(summary.stageDays,0);assert.equal(summary.stageRatios,null);assert.equal(summary.unverifiedDays,1);
  const manualRows=projectSleep([{id:'sample-pending',properties:{...props,'실제 수면(분)':{number:303}}}]);assert.equal(manualRows[0].effective?.actual,303);assert.equal(sleepHealthSummary(manualRows,'2026-12-03','2026-12-03').average,303);
+});
+
+
+test('minute-indexed date roundtrip preserves exact timeline instants and rejects other discrepancies',()=>{
+ const input=sleepInput();input.samples=input.samples.map(s=>({...s,start:s.start.replace(':00+09',':16+09'),end:s.end.replace(':00+09',':16+09')}));
+ const m=normalizeSleep(input)!,stamp='2026-12-03T07:00:12.345+09:00';const props=readProps(sleepAutomaticProperties(m,stamp));const p={id:'sample-minute-dates',properties:props};
+ const decoded=measuredFromPage(p)!;assert.ok(decoded);assert.equal(decoded.measuredStart,m.measuredStart);assert.equal(decoded.measuredEnd,m.measuredEnd);assert.ok(measuredEqual(decoded,m));assert.ok(sleepSyncStampMatches(p,stamp));assert.equal(sleepSyncStampMatches(p,'2026-12-03T07:00:13.345+09:00'),false);
+ assert.equal(sleepNotionDateMatches('2026-12-02T15:05:00Z','2026-12-03T00:05:16+09:00'),true);assert.equal(sleepNotionDateMatches('2026-12-02T15:05:10Z','2026-12-03T00:05:16+09:00'),false);
+ for(const change of [(p:Page)=>{p.properties['측정 수면 시작']={date:{start:'2026-12-03T00:04:00+09:00'}};},(p:Page)=>{p.properties['측정 실제 수면(분)']={number:999};},(p:Page)=>{p.properties['최종 동기화 일시']={date:{start:'2026-12-03T07:01:00+09:00'}};}]){const bad=structuredClone(p);change(bad);assert.equal(measuredFromPage(bad),null);}
+ const legacy=structuredClone(p),timeline=JSON.parse(legacy.properties['수면 구간 JSON'].rich_text!.map(t=>t.plain_text).join(''));delete timeline.syncedAt;legacy.properties['수면 구간 JSON']={rich_text:rich(JSON.stringify(timeline))};assert.ok(measuredEqual(measuredFromPage(legacy)!,m));assert.ok(sleepSyncStampMatches(legacy,stamp));
 });

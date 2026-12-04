@@ -12,11 +12,13 @@ test('SL API: authentication, size, locks, upsert, readback and manual preservat
  t.mock.method(Date,'now',()=>healthNow+5000);
  const oldEnv={...process.env},oldFetch=global.fetch;let pages:Page[]=[],mode='',creates=0,patches=0,notionCalls=0,patch429=0;const commands=new Map<string,unknown>(),writes:{method:string;properties:Record<string,unknown>}[]=[];
  Object.assign(process.env,{SLEEP_SYNC_ENABLED:'true',SLEEP_SYNC_ALLOW_UNVERIFIED:'false',SLEEP_SYNC_TOKEN:token,SLEEP_SYNC_REPROCESS_TOKEN:'historic-sample-token-abcdefghijklmnopqrstuvwxyz12345',AUTH_STORE_URL:'https://redis.sleep.test',AUTH_STORE_TOKEN:'sample',NOTION_TOKEN:'sample',NOTION_SLEEP_LOG_DATA_SOURCE_ID:'sample-sleep'});
+ const savedProperties=(properties:Record<string,unknown>)=>{const p=toRead(properties);if(mode==='minute-dates')for(const value of Object.values(p))if(value.date?.start.includes('T'))value.date.start=new Date(Math.floor(Date.parse(value.date.start)/60000)*60000).toISOString();return p;};
  global.fetch=async(input,init)=>{
   const url=new URL(String(input)),method=init?.method||'GET';
   if(url.host==='redis.sleep.test'){
    const [op,...args]=JSON.parse(String(init?.body));let result:unknown=null;
    if(op==='GET')result=commands.get(args[0])??null;
+   else if(op==='DEL')result=commands.delete(args[0])?1:0;
    else if(op==='SET'){if(args.includes('NX')&&commands.has(args[0]))result=null;else{commands.set(args[0],args[1]);result='OK';}}
    else if(op==='EVAL'){
     const [script,count,...rest]=args;const keys=rest.slice(0,count),values=rest.slice(count);
@@ -32,14 +34,14 @@ test('SL API: authentication, size, locks, upsert, readback and manual preservat
    return Response.json({results:structuredClone(pages),has_more:false,next_cursor:null});
   }
   if(method==='POST'&&url.pathname==='/v1/pages'){
-   const body=JSON.parse(String(init?.body));creates++;writes.push({method,properties:body.properties});const page={id:'sample-new-'+creates,properties:toRead(body.properties)};pages.push(page);
+   const body=JSON.parse(String(init?.body));creates++;writes.push({method,properties:body.properties});const page={id:'sample-new-'+creates,properties:savedProperties(body.properties)};pages.push(page);
    if(mode==='external-manual-race')pages.push(manual());
    if(mode==='lost-create')throw new Error('sample network interruption');return Response.json(page);
   }
   if(method==='PATCH'){
    if(mode==='patch-429'&&patch429++===0)return Response.json({error:'sample rate limit'},{status:429,headers:{'Retry-After':'0.05'}});
    if(mode==='patch-503')return Response.json({error:'sample unavailable'},{status:503});
-   const body=JSON.parse(String(init?.body)),page=pages.find(p=>url.pathname.endsWith(p.id))!;patches++;writes.push({method,properties:body.properties});Object.assign(page.properties,toRead(body.properties));if(mode==='lost-patch')throw new Error('sample lost patch reply');if(mode==='concurrent-manual-edit')page.properties['메모']={rich_text:rich('샘플 동시 수동 수정')};return Response.json(page);
+   const body=JSON.parse(String(init?.body)),page=pages.find(p=>url.pathname.endsWith(p.id))!;patches++;writes.push({method,properties:body.properties});Object.assign(page.properties,savedProperties(body.properties));if(mode==='lost-patch')throw new Error('sample lost patch reply');if(mode==='concurrent-manual-edit')page.properties['메모']={rich_text:rich('샘플 동시 수동 수정')};return Response.json(page);
   }
   if(method==='GET'&&url.pathname.startsWith('/v1/pages/')){const p=structuredClone(pages.find(p=>url.pathname.endsWith(p.id))!);if(mode==='bad-readback')p.properties['측정 실제 수면(분)']={number:999};return Response.json(p);}
   throw new Error('Unexpected mock request '+url.pathname);
@@ -146,6 +148,24 @@ test('SL API: authentication, size, locks, upsert, readback and manual preservat
    try{const p=payload();p.samples=p.samples.map(s=>({...s,sourceKind:'unknown'}));assert.equal((await send(p)).status,200);assert.equal((await(await send(p)).json()).status,'unchanged');assert.equal(creates,1);assert.equal(patches,0);}
    finally{process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='false';}
   });
+  await t.test('Notion minute dates: second-precision samples persist and retry without another PATCH',async()=>{
+   reset();process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='true';mode='minute-dates';pages=[manual()];
+   try{
+    const p=payload();p.samples=p.samples.map(s=>({...s,sourceKind:'unknown',start:new Date(Date.parse(s.start)+9*3600000+16000).toISOString().replace('Z','+09:00'),end:new Date(Date.parse(s.end)+9*3600000+16000).toISOString().replace('Z','+09:00')}));
+    const b=await(await send(p)).json();assert.equal(b.status,'updated');assert.equal(b.persisted,true);assert.equal(patches,1);
+    const retry=await(await send({...p,requestId:'minute-dates-repeat'})).json();assert.equal(retry.status,'unchanged');assert.equal(retry.validationState,'pending');assert.equal(patches,1);assert.equal(creates,0);
+   }finally{process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='false';}
+  });
+  await t.test('legacy pending recovery: minute-indexed saved timeline resolves without replaying PATCH',async()=>{
+   reset();process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='true';pages=[manual()];mode='bad-readback';
+   try{
+    const p=payload();p.samples=p.samples.map(s=>({...s,sourceKind:'unknown',start:new Date(Date.parse(s.start)+9*3600000+16000).toISOString().replace('Z','+09:00'),end:new Date(Date.parse(s.end)+9*3600000+16000).toISOString().replace('Z','+09:00')}));
+    assert.equal((await send(p)).status,503);assert.equal(patches,1);
+    const stored=JSON.parse(pages[0].properties['수면 구간 JSON'].rich_text!.map(t=>t.plain_text).join(''));delete stored.syncedAt;pages[0].properties['수면 구간 JSON']={rich_text:rich(JSON.stringify(stored))};mode='';
+    assert.ok([...commands.keys()].some(k=>k.startsWith('meal:sleep:pending:')));
+    const b=await(await send({...p,requestId:'legacy-pending-recovery'})).json();assert.equal(b.status,'unchanged');assert.equal(b.persisted,true);assert.equal(b.validationState,'pending');assert.equal(patches,1);assert.equal(creates,0);assert.equal([...commands.keys()].some(k=>k.startsWith('meal:sleep:pending:')),false);
+   }finally{process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='false';}
+  });
   await t.test('SL02/26 existing ID and 9 manual properties unchanged; only 17 automatic PATCH fields',async()=>{
    reset();pages=[manual()];const before=structuredClone(pages[0].properties);const response=await send();assert.equal(response.status,200);assert.equal((await response.json()).status,'updated');assert.equal(creates,0);assert.equal(pages[0].id,'sample-existing');for(const name of Object.keys(sleepManualFields))assert.deepEqual(pages[0].properties[name],before[name]);assert.equal(Object.keys(writes[0].properties).length,17);assert.equal(writes[0].properties['동기화 키']!==undefined,true);
   });
@@ -168,7 +188,8 @@ test('SL API: authentication, size, locks, upsert, readback and manual preservat
    reset();const p=payload();await send(p);const shorter={...p,requestId:'partial-sample-request',samples:p.samples.filter(s=>s.stage!=='awake')};const response=await send(shorter);assert.equal((await response.json()).status,'kept_existing');assert.equal(patches,0);
    const correction={...p,requestId:'sample-confirmed-correction',confirmReduction:true,samples:[p.samples[0],{...p.samples[1],end:'2026-12-03T04:05:00+09:00'}]};
    assert.equal((await send(correction)).status,403);
-   pages[0].properties['최종 동기화 일시']={date:{start:new Date(Date.now()-2000).toISOString()}};
+   const previousSync=new Date(Date.now()-2000).toISOString();pages[0].properties['최종 동기화 일시']={date:{start:previousSync}};
+   const timeline=JSON.parse(pages[0].properties['수면 구간 JSON'].rich_text!.map(t=>t.plain_text).join(''));timeline.syncedAt=previousSync;pages[0].properties['수면 구간 JSON']={rich_text:rich(JSON.stringify(timeline))};
    assert.equal((await(await send(correction,'historic-sample-token-abcdefghijklmnopqrstuvwxyz12345')).json()).status,'updated');assert.equal(pages[0].properties['측정 실제 수면(분)'].number,240);
   });
   await t.test('SL11 Retry-After honored on patch; failure never returns false success',async()=>{
