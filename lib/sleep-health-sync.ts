@@ -6,7 +6,7 @@ import {NotionError,text,type Page} from './notion';
 import {sleepSource,wellnessSchema} from './wellness-store';
 import {normalizeSleep,validateSleepSync,sleepInstant,sleepLocalDay} from './sleep-health-normalize';
 import {allSleepFields,measuredFromPage,measuredEqual,measuredSignature,sleepAutomaticProperties,sleepPropertiesMatch,sleepSyncKey,sleepRich} from './sleep-health-properties';
-import {SLEEP_MANUAL_WAKE_TOLERANCE_MINUTES,type SleepSyncResult,type MeasuredSleep} from './sleep-health-contracts';
+import {SLEEP_MANUAL_WAKE_TOLERANCE_MINUTES,type SleepValidationResult,type SleepSyncResult,type MeasuredSleep} from './sleep-health-contracts';
 import {SleepNotionWait,sleepNotion,querySleepPages} from './sleep-health-notion';
 const failure=()=>new HttpError(503,'수면 저장 결과를 확인하지 못했습니다. 같은 요청으로 다시 시도해 주세요.');
 const conflict=()=>new HttpError(409,'같은 날짜의 수면 기록·출처·시각을 확인해 주세요. 자동 병합하지 않습니다.');
@@ -15,8 +15,8 @@ const pause=(ms:number)=>new Promise(resolve=>setTimeout(resolve,ms));
 async function writeSleep(path:string,method:'POST'|'PATCH',body:unknown,ensure:()=>Promise<void>):Promise<Page> {
  return sleepNotion<Page>(path,method,body,ensure);
 }
-export function authorizeSleepSync(request:Request) {
- if(process.env.SLEEP_SYNC_ENABLED!=='true')throw new HttpError(503,'수면 자동 연동이 비활성화되어 있습니다.');
+export function authorizeSleepSync(request:Request,dryRun=false) {
+ if(!dryRun&&process.env.SLEEP_SYNC_ENABLED!=='true')throw new HttpError(503,'수면 자동 연동이 비활성화되어 있습니다.');
  if(new URL(request.url).protocol!=='https:')throw new HttpError(403,'HTTPS 주소로 전송해 주세요.');
  const token=request.headers.get('authorization')?.match(/^Bearer ([A-Za-z0-9_-]{32,256})$/)?.[1]??'';
  const hash=(s:string)=>createHash('sha256').update(s).digest();
@@ -43,10 +43,20 @@ async function candidates(row:MeasuredSleep,ensure?:()=>Promise<void>){
 export async function syncAppleSleep(request:Request):Promise<Response> {
  try {
   if(request.method!=='POST')return json({code:'METHOD_NOT_ALLOWED',error:'POST로 전송해 주세요.'},405,{Allow:'POST'});
-  const {reprocess}=authorizeSleepSync(request);await limitWrites('sleep-health',30,3600);
-  const input=validateSleepSync(await body(request),Date.now(),reprocess),row=normalizeSleep(input);
+  const mode=new URL(request.url).searchParams.get('dryRun');
+  if(mode!==null&&mode!=='true'&&mode!=='false')throw new HttpError(422,'dryRun은 true 또는 false로 지정해 주세요.');
+  const dryRun=mode==='true';
+  const {reprocess}=authorizeSleepSync(request,dryRun);
+  // Dry-run performs no Redis mutations or Notion reads/writes.
+  if(!dryRun)await limitWrites('sleep-health',30,3600);
+  const payload=await body(request);
+  if(payload&&typeof payload==='object'&&'dryRun' in payload)throw new HttpError(422,'dryRun은 본문이 아닌 URL의 ?dryRun=true로 지정해 주세요.');
+  const input=validateSleepSync(payload,Date.now(),reprocess),row=normalizeSleep(input);
   const empty:SleepSyncResult={status:'no_data',sleepDate:input.targetSleepDate,syncState:null,metrics:null,warnings:['NO_DATA_OR_PERMISSION_CHECK'],syncedAt:null};
+  if(dryRun)return json({status:row?'validated':'no_data',dryRun:true,persisted:false,validationState:!row?'no_data':row.deviceVerification==='unverified'?'pending':'validated',measurement:row,warnings:row?.warnings??empty.warnings} satisfies SleepValidationResult);
   if(!row)return json(empty);
+  // Unidentified device data has no approved production persistence policy.
+  if(row.deviceVerification==='unverified')return json({status:'validation_pending',dryRun:false,persisted:false,validationState:'pending',measurement:row,warnings:row.warnings,syncedAt:null} satisfies SleepValidationResult);
   await wellnessSchema(sleepSource(),allSleepFields);
   return await withReportLock('sleep:'+input.targetSleepDate,async guard=>{
    // Never issue a newer PATCH while an older write has an uncertain outcome.

@@ -16,3 +16,9 @@ test('SL UI period coverage and target rate use separate denominators, proposed 
 test('SL day-link: previous local date, spread-all-day caffeine has no guessed last time, no fake exercise',()=>{
  const d=data(),links=sleepDayLinks(d.rows,[{id:'c',at:'2026-12-02T10:00:00+09:00',day:'2026-12-02',name:'샘플 하루 종일 커피',kind:'커피',amount:300,foodId:null,caffeine:80,accuracy:'확인값',basis:'샘플 제품',issues:[]}],[],[],[],[]);assert.equal(links[0].previousDay,'2026-12-02');assert.equal(links[0].caffeine.knownTotal,80);assert.equal(links[0].caffeine.lastRecordedAt,null);assert.equal(links[0].water.knownTotal,null);assert.equal(links[0].exercise.performedCount,null);
 });
+
+
+test('V1.1 daily and period UI distinguish collection path from unidentified device',()=>{
+ const d=data();const m=d.rows[0].measured!;m.deviceVerification='unverified';m.source='Apple 건강';m.syncState='partial';const daily=renderToStaticMarkup(createElement(SleepContent,{data:d}));assert.match(daily,/수집 경로: Apple 건강/);assert.match(daily,/측정 기기 미확인/);
+ const period=sleepSummary(d.rows,'2026-12-03','2026-12-03');const html=renderToStaticMarkup(createElement(SleepHealthPeriod,{data:period.health}));assert.match(html,/기기 미확인 1일/);assert.match(html,/검증 대기/);
+});

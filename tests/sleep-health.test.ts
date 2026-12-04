@@ -28,7 +28,7 @@ test('SL20: adjacent awake spans merge into one; true gap stays unknown',()=>{
  const i=sleepInput();i.samples=i.samples.filter(s=>s.stage!=='awake');i.samples.push({...i.samples[0],stage:'awake',start:'2026-12-03T03:05:00+09:00',end:'2026-12-03T03:10:00+09:00'},{...i.samples[0],stage:'awake',start:'2026-12-03T03:10:00+09:00',end:'2026-12-03T03:15:00+09:00'});assert.equal(normalizeSleep(i)!.metrics.awakeningCount,1);
 });
 test('SL22/34: Health total sleep remains partial; unknown provenance is not Watch',()=>{
- const i=sleepInput();i.samples=[{...i.samples[1],stage:'asleepUnspecified',sourceKind:'appleHealth',end:'2026-12-03T05:00:00+09:00'}];const r=normalizeSleep(i)!;assert.equal(r.source,'Apple 건강');assert.equal(r.metrics.coreMinutes,null);assert.equal(r.metrics.awakeningCount,null);assert.equal(r.syncState,'partial');i.samples[0].sourceKind='unknown';assert.equal(normalizeSleep(i),null);
+ const i=sleepInput();i.samples=[{...i.samples[1],stage:'asleepUnspecified',sourceKind:'appleHealth',end:'2026-12-03T05:00:00+09:00'}];const r=normalizeSleep(i)!;assert.equal(r.source,'Apple 건강');assert.equal(r.metrics.coreMinutes,null);assert.equal(r.metrics.awakeningCount,null);assert.equal(r.syncState,'partial');i.samples[0].sourceKind='unknown';assert.equal(normalizeSleep(i)!.deviceVerification,'unverified');assert.equal(normalizeSleep(i)!.syncState,'partial');
 });
 test('SL23: daytime nap excluded; tied night sessions need confirmation',()=>{
  const i=sleepInput();i.samples.push({...i.samples[1],start:'2026-12-03T13:00:00+09:00',end:'2026-12-03T14:00:00+09:00'});assert.equal(normalizeSleep(i)!.metrics.asleepMinutes,290);
@@ -70,4 +70,14 @@ test('SL16 target-day Watch priority: previous-night Watch does not suppress cur
 
 test('SL API contract short core/deep sample is partial and does not invent observed-zero awakenings',()=>{
  const input=sleepInput();input.samples=[{...input.samples[1],start:'2026-12-03T00:10:00+09:00',end:'2026-12-03T00:40:00+09:00'},{...input.samples[2],start:'2026-12-03T00:40:00+09:00',end:'2026-12-03T01:10:00+09:00'}];const row=normalizeSleep(input)!;assert.equal(row.syncState,'partial');assert.equal(row.metrics.asleepMinutes,60);assert.equal(row.metrics.awakeMinutes,null);assert.equal(row.metrics.awakeningCount,null);assert.equal(row.metrics.efficiencyPercent,null);
+});
+
+
+test('V1.1 unknown device crosses midnight, deduplicates and excludes unverified period totals',()=>{
+ const i=sleepInput();i.samples=[{...i.samples[1],sourceKind:'unknown',start:'2026-12-02T23:00:00+09:00',end:'2026-12-03T05:00:00+09:00'}];i.samples.push({...i.samples[0]});
+ const m=normalizeSleep(validateSleepSync(i,healthNow))!;assert.equal(m.metrics.asleepMinutes,360);assert.equal(m.collectionPath,'appleHealth');assert.equal(m.deviceVerification,'unverified');assert.equal(m.syncState,'partial');assert.ok(m.warnings.includes('VALIDATION_PENDING'));
+ const rows=projectSleep([{id:'synthetic',properties:readProps(sleepAutomaticProperties(m,new Date(healthNow).toISOString()))}]);const summary=sleepHealthSummary(rows,'2026-12-03','2026-12-03');assert.equal(summary.unverifiedDays,1);assert.equal(summary.validDays,0);assert.equal(summary.average,null);assert.equal(summary.stageDays,0);
+});
+test('V1.1 localized stages produce actionable 422 without reflecting health values',()=>{
+ const i=sleepInput();const raw=JSON.parse(JSON.stringify(i));raw.samples[0].stage='코어 수면';assert.throws(()=>validateSleepSync(raw,healthNow),/samples\[0\].stage/);
 });

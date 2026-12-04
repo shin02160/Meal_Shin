@@ -28,7 +28,7 @@ export function measuredFromPage(page:Page):MeasuredSleep|null {
   for(const [name,key] of [['core','coreMinutes'],['deep','deepMinutes'],['rem','remMinutes'],['asleepUnspecified','unspecifiedMinutes'],['awake','awakeMinutes']] as const)if(metrics[key]!==null&&Math.abs(metrics[key]!-sums[name])>.001)return null;
   if(metrics.awakeningCount!==null&&(!Number.isInteger(metrics.awakeningCount)||metrics.awakeningCount!==timeline.segments.filter((s:{stage:string})=>s.stage==='awake').length))return null;
   if(sync==='완료'&&([metrics.coreMinutes,metrics.deepMinutes,metrics.remMinutes,metrics.awakeMinutes,metrics.awakeningCount].some(n=>n===null)||timeline.segments.some((s:{stage:string})=>['gap','asleepUnspecified'].includes(s.stage))||source!=='Apple Watch'))return null;
-  return {sleepDate,measuredStart,measuredEnd,timeZone,source:source as MeasuredSleep['source'],syncState:sync==='완료'?'complete':'partial',metrics:metrics as MeasuredSleep['metrics'],timeline,warnings:sync==='부분 측정'?['PARTIAL_COVERAGE']:[]};
+  return {collectionPath:'appleHealth',deviceVerification:source==='Apple Watch'?'identified':'unverified',sleepDate,measuredStart,measuredEnd,timeZone,source:source as MeasuredSleep['source'],syncState:sync==='완료'?'complete':'partial',metrics:metrics as MeasuredSleep['metrics'],timeline,warnings:sync==='부분 측정'?['PARTIAL_COVERAGE']:[]};
  }catch{return null;}
 }
 export function measuredSignature(r:MeasuredSleep){return JSON.stringify({day:r.sleepDate,zone:r.timeZone,source:r.source,state:r.syncState,metrics:r.metrics,segments:r.timeline.segments.map(s=>[Date.parse(s.start),Date.parse(s.end),s.stage])});}

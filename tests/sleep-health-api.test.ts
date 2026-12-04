@@ -54,6 +54,23 @@ test('SL API: authentication, size, locks, upsert, readback and manual preservat
   await t.test('SL24 400/413/422; no Notion write',async()=>{
    assert.equal((await send('{broken',token,true)).status,400);assert.equal((await send('x'.repeat(512*1024+1),token,true)).status,413);assert.equal((await send({...payload(),schemaVersion:2})).status,422);assert.equal(creates+patches,0);
   });
+  await t.test('V1.1 dry-run authenticates while disabled, validates unknown with zero external calls',async()=>{
+   reset();process.env.SLEEP_SYNC_ENABLED='false';const p=payload();const q={...p,samples:p.samples.map(s=>({...s,sourceKind:'unknown'}))};
+   const request=(auth=token,value:unknown=q)=>new Request(origin+'/api/sleep/apple-health/sync?dryRun=true',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+auth},body:JSON.stringify(value)});
+   assert.equal((await syncAppleSleep(request('wrong'))).status,401);
+   const r=await syncAppleSleep(request());assert.equal(r.status,200);const b=await r.json();assert.equal(b.status,'validated');assert.equal(b.validationState,'pending');assert.equal(b.measurement.syncState,'partial');assert.equal(b.measurement.deviceVerification,'unverified');assert.equal(b.persisted,false);
+   assert.equal((await syncAppleSleep(request(token,{...q,targetSleepDate:'bad'}))).status,422);
+   assert.equal((await syncAppleSleep(request(token,{...q,dryRun:true}))).status,422);
+   assert.equal((await syncAppleSleep(new Request(origin+'/api/sleep/apple-health/sync?dryRun=TRUE',{method:'POST',body:JSON.stringify(q)}))).status,422);
+   assert.equal((await(await syncAppleSleep(request(token,{...q,samples:[]}))).json()).status,'no_data');
+   const overlap={...q,samples:[...q.samples,{...q.samples[1],stage:'deep'}]};assert.equal((await syncAppleSleep(request(token,overlap))).status,409);
+   assert.equal(notionCalls,0);assert.equal(commands.size,0);assert.equal(creates+patches,0);process.env.SLEEP_SYNC_ENABLED='true';
+  });
+  await t.test('V1.1 repeated unverified submission never updates complete measurement or manual fields',async()=>{
+   reset();pages=[manual()];const p=payload();await send(p);const before=structuredClone(pages),beforePatches=patches;const q={...p,requestId:'unknown-source-request',samples:p.samples.map(s=>({...s,sourceKind:'unknown'}))};
+   for(let n=0;n<2;n++){const b=await(await send(q)).json();assert.equal(b.status,'validation_pending');assert.equal(b.persisted,false);}
+   assert.deepEqual(pages,before);assert.equal(creates,0);assert.equal(patches,beforePatches);
+  });
   await t.test('SL02/26 existing ID and 9 manual properties unchanged; only 17 automatic PATCH fields',async()=>{
    reset();pages=[manual()];const before=structuredClone(pages[0].properties);const response=await send();assert.equal(response.status,200);assert.equal((await response.json()).status,'updated');assert.equal(creates,0);assert.equal(pages[0].id,'sample-existing');for(const name of Object.keys(sleepManualFields))assert.deepEqual(pages[0].properties[name],before[name]);assert.equal(Object.keys(writes[0].properties).length,17);assert.equal(writes[0].properties['동기화 키']!==undefined,true);
   });
@@ -70,7 +87,7 @@ test('SL API: authentication, size, locks, upsert, readback and manual preservat
    reset();mode='lost-create';const p=payload();assert.equal((await send(p)).status,200);assert.equal(creates,1);assert.equal((await(await send(p)).json()).status,'unchanged');assert.equal(creates,1);
   });
   await t.test('SL09 empty and unknown source do not create zero-minute records',async()=>{
-   reset();assert.equal((await(await send({...payload(),samples:[]})).json()).status,'no_data');assert.equal((await(await send({...payload(),samples:payload().samples.map(s=>({...s,sourceKind:'unknown'}))})).json()).status,'no_data');assert.equal(creates+patches,0);
+   reset();assert.equal((await(await send({...payload(),samples:[]})).json()).status,'no_data');assert.equal((await(await send({...payload(),samples:payload().samples.map(s=>({...s,sourceKind:'unknown'}))})).json()).status,'validation_pending');assert.equal(creates+patches,0);
   });
   await t.test('SL10 complete data preserved against partial, shortened or stale inputs',async()=>{
    reset();const p=payload();await send(p);const shorter={...p,requestId:'partial-sample-request',samples:p.samples.filter(s=>s.stage!=='awake')};const response=await send(shorter);assert.equal((await response.json()).status,'kept_existing');assert.equal(patches,0);
