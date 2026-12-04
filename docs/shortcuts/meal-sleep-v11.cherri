@@ -129,4 +129,3 @@ if @error {
 @validation = @result['validationState']
 @persisted = @result['persisted']
 show("검증 결과: {@status}\n출처 검증: {@validation}\nDB 저장: {@persisted}\n측정 기기 미확인 자료는 검증 대기이며 저장하지 않습니다.")
-
