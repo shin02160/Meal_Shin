@@ -1,7 +1,7 @@
 import type {Meal} from './contracts';
 import {notionDay,timestamp} from './date';
 import {HttpError} from './errors';
-import {canonicalId} from './food-store';
+import {canonicalId} from './food-id';
 import {text,type Page} from './notion';
 import type {Feeling,CaffeineRecord} from './wellness-contracts';
 export const formatCaffeine=(value:number)=>new Intl.NumberFormat('ko-KR',{minimumFractionDigits:1,maximumFractionDigits:1}).format(value);

@@ -1,3 +1,5 @@
+import {canonicalId} from './food-id';
+export {canonicalId} from './food-id';
 import {nutritionJobStates} from './nutrition-job-state';
 import {nutritionPeriod} from './nutrition-analysis';
 import { HttpError, required } from './errors';
@@ -28,7 +30,6 @@ export function projectFood(page:Page):Food {
   const p=page.properties;
   return {favorite:p['자주 먹는 메뉴']?.checkbox===true,caffeine:numberValue(page,'카페인(mg)'),caffeineSource:text(p['카페인 출처']?.rich_text),id:page.id,name:text(p['식품명']?.title),brand:text(p['브랜드']?.rich_text),aliases:text(p['별칭']?.rich_text),basis:numberValue(page,'기준량'),unit:p['기준 단위']?.select?.name??'',description:text(p['기준 설명']?.rich_text),accuracy:p['정보 정확도']?.select?.name??'미확인',source:text(p['정보 출처']?.rich_text),checked:p['확인일']?.date?.start??null,note:text(p['메모']?.rich_text),nutrition:readNutrition(page)};
 }
-export const canonicalId=(id:string)=>id.replaceAll('-','').toLowerCase();
 export function projectIntakes(pages:Page[],allowedIds:string[]):Intake[] {
   const allowed=new Map(allowedIds.map(id=>[canonicalId(id),id]));
   const seen=new Set<string>();
