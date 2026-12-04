@@ -41,7 +41,7 @@ export async function upsertFoodIntake(input:IntakeInput) {
       if(canonicalId(page.parent?.data_source_id??'')!==canonicalId(foodSource())||page.archived||page.in_trash) throw new HttpError(422,'Food Library의 식품 관계를 확인해 주세요.');
       const food=projectFood(page);
       nutrition=scaleNutrition(food,input.amount,input.unit);
-      nutritionAccuracy=['제품 표시','공식 자료'].includes(food.accuracy)?'제품 표시 기반':food.accuracy==='추정'?'추정':'미확인';
+      nutritionAccuracy=food.accuracy==='제품 표시'?'제품 표시 기반':['공식 자료','추정'].includes(food.accuracy)?'추정':'미확인';
     }
     if(Object.values(nutrition).some(value=>value!==null&&(!Number.isFinite(value)||value!<0))) throw new HttpError(422,'영양 스냅샷을 확인해 주세요.');
     const properties={'섭취 항목':{title:[{type:'text',text:{content:input.name}}]},'관련 식단':{relation:[{id:input.mealId}]},'관련 식품':{relation:input.foodId?[{id:input.foodId}]:[]},'원본 키':rich(key),'섭취량':{number:input.amount},'섭취 단위':{select:{name:input.unit}},'섭취 정확도':{select:{name:input.accuracy}},'영양 정확도':{select:{name:nutritionAccuracy}},'식품군':{multi_select:input.groups.map(name=>({name}))},'산정 근거':rich(input.basis),...Object.fromEntries(nutrientNames.slice(0,6).map(name=>[name,{number:nutrition[name]??null}]))};

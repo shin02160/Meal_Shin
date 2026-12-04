@@ -1,3 +1,5 @@
+import {nutritionJobStates} from './nutrition-job-state';
+import {nutritionPeriod} from './nutrition-analysis';
 import { HttpError, required } from './errors';
 import { mealFields, mealSource, notion, projectMeals, queryNotion, text, type Page } from './notion';
 import { notionDay, shiftDate } from './date';
@@ -80,9 +82,10 @@ export async function nutritionRange(start:string,end:string) {
   const rhythm=eatingRhythm(meals,start,end);
   try {
     const items=await intakesFor(current.map(meal=>meal.id));
-    return {start,end,rhythm,meals:current.map(meal=>({...mealNutrition(meal,items),date:notionDay(meal.startAt),title:meal.category||'식사 기록'})),subtotal:nutritionSubtotal(items),nutritionError:''};
+    const states=await nutritionJobStates(current,items);
+    return {analysis:nutritionPeriod(current,items,start,end),start,end,rhythm,meals:current.map(meal=>({...mealNutrition(meal,items),job:states.get(meal.id)??null,date:notionDay(meal.startAt),title:meal.category||'식사 기록'})),subtotal:nutritionSubtotal(items),nutritionError:''};
   } catch(error) {
-    return {start,end,rhythm,meals:[],subtotal:null,nutritionError:error instanceof HttpError?error.message:'영양 기록을 불러오지 못했습니다.'};
+    return {analysis:null,start,end,rhythm,meals:[],subtotal:null,nutritionError:error instanceof HttpError?error.message:'영양 기록을 불러오지 못했습니다.'};
   }
 }
 export type NutritionView=Awaited<ReturnType<typeof nutritionRange>>;

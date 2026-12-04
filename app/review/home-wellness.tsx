@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import {NutritionOverview} from './nutrition-overview';
 import type {WellnessSummaryView} from '../../lib/wellness-summary';
 import {sleepDuration} from './sleep-health';
 import {durationText} from '../../lib/wellness-display';
@@ -11,7 +12,7 @@ export function HomeWellness({date}:{date:string}) {
  const sleep=data?.sleep.data,water=data?.water.data?.days[0],caffeine=data?.phase2.caffeine.data,rhythm=data?.nutrition.data?.rhythm;
  const observed=sleep?.health.observed;
  const value=(error:string|undefined,ready:boolean,result:React.ReactNode)=>error?'조회 실패':ready?result:'불러오는 중';
- return <section aria-labelledby="home-wellness-heading"><h2 id="home-wellness-heading">오늘의 웰니스 요약</h2>{state.error&&<p role="alert">{state.error}<button onClick={state.retry}>다시 불러오기</button></p>}<div className="home-wellness-grid">
+ return <section aria-labelledby="home-wellness-heading"><h2 id="home-wellness-heading">오늘의 웰니스 요약</h2>{state.error&&<p role="alert">{state.error}<button onClick={state.retry}>다시 불러오기</button></p>}{data?.nutrition.data&&<NutritionOverview view={data.nutrition.data}/>}<div className="home-wellness-grid">
  <Link href={'/review?date='+date+'#meal-summary'}><WellnessMetric label="평균 식사시간" value={value(data?.nutrition.error,!!rhythm,durationText(rhythm?.average))} note={rhythm?'유효 주식사 '+rhythm.valid+'건':undefined}/></Link>
  <Link href={'/review?date='+date+'#water-records'}><WellnessMetric tone="water" label="오늘의 수분" value={value(data?.water.error,!!data,water?.total==null?'미기록':water.total+'mL')} note={water?.target?'목표 '+water.target+'mL · 추정량 포함':undefined}>{water?.total!=null&&water.target!=null&&<progress max={water.target} value={Math.min(water.total,water.target)} aria-label="추정량 포함 수분 진행량"/>}</WellnessMetric></Link>
  <Link href={'/review?date='+date+'#caffeine-records'}><WellnessMetric tone="caffeine" label="음료 카페인" value={value(data?.phase2.caffeine.error,!!caffeine,!caffeine?.count?'미기록':caffeine.includingEstimated===null?'미확인':formatCaffeine(caffeine.includingEstimated)+'mg')} note={caffeine?caffeine.count+'음료 · 미확인 '+caffeine.unknown+'건':undefined}/></Link>
