@@ -7,7 +7,7 @@ export function useSleepData(date:string){
  const [result,setResult]=useState<{date:string;data:SleepData['data'];error:string}|null>(null),[version,setVersion]=useState(0);
  useEffect(()=>{
   const controller=new AbortController();
-  healthRequest<SleepData>('sleep?date='+date,controller.signal).then(value=>{
+  healthRequest<SleepData>('sleep?date='+date+'&lookback=7',controller.signal).then(value=>{
    if(controller.signal.aborted)return;
    setResult(previous=>({date,data:value.error?previous?.date===date?previous.data:null:value.data,error:value.error}));
   }).catch(reason=>{if(!controller.signal.aborted)setResult(previous=>({date,data:previous?.date===date?previous.data:null,error:reason instanceof Error?reason.message:'수면 기록을 조회하지 못했습니다.'}));});

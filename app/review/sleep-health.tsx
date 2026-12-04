@@ -24,7 +24,7 @@ export function SleepStages({row}:{row:MeasuredSleep}){
 export function MeasuredSleepDetails({row}:{row:SleepEpisode}){
  const m=row.measured;
  if(!m)return <>{row.measurementIssues?.length?row.measurementIssues.map(message=><p className="error" key={message}>{message}</p>):<p className="diary-small">Apple 건강 미연동 · 직접 입력 기록을 유지합니다.</p>}</>;
- return <div className="sleep-health-details"><p><span className="pill">수집 경로: Apple 건강</span> <span className="pill">{m.deviceVerification==='unverified'?'측정 기기 미확인 · 검증 대기':m.source}</span> <span className="pill">{m.syncState==='complete'?'완료':'부분 측정'}</span></p>
+ return <div className="sleep-health-details"><p className="diary-small">수집 경로: Apple 건강 · {m.deviceVerification==='unverified'?'측정 기기 미확인 · 검증 대기':m.source} · {m.syncState==='complete'?'완료':'부분 측정'}</p>
  <p>측정 수면 시작 {measuredClock(m.measuredStart,m.timeZone)} → 종료 {measuredClock(m.measuredEnd,m.timeZone)}</p>
  <dl className="health-values"><div><dt>측정 실제 수면{m.syncState==='partial'?' · 관측 소계':''}</dt><dd>{sleepDuration(m.metrics.asleepMinutes)}</dd></div><div><dt>측정 각성</dt><dd>{sleepDuration(m.metrics.awakeMinutes)} · {m.metrics.awakeningCount===null?'횟수 미측정':m.metrics.awakeningCount+'회'}</dd></div><div><dt>수면 효율</dt><dd>{m.metrics.efficiencyPercent===null?'미측정':m.metrics.efficiencyPercent.toFixed(1)+'%'}</dd></div><div><dt>단계 미분류</dt><dd>{sleepDuration(m.metrics.unspecifiedMinutes)}</dd></div></dl>
  <p className="diary-small">코어 {sleepDuration(m.metrics.coreMinutes)} · 깊은 수면 {sleepDuration(m.metrics.deepMinutes)} · REM {sleepDuration(m.metrics.remMinutes)}. 표시한 분은 반올림되어 단계별 합과 차이가 날 수 있습니다.</p>

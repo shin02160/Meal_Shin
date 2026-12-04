@@ -82,3 +82,7 @@
 .diary-records-page .water-log>summary,
 .diary-records-page #caffeine-records .health-sections>section>details:last-child>summary,
 .diary-records-page .wellness-section>.mn-disclosure:last-child>summary{border-bottom:0}
+
+.wellness-management-copy{margin-block:16px;line-height:1.7;overflow-wrap:anywhere}
+.wellness-management-copy h3{font-size:1rem;margin-bottom:8px}
+.wellness-management-copy a{text-decoration:underline;text-underline-offset:3px}

@@ -1,6 +1,6 @@
 import {readDailyAI} from './daily-ai-store';
 import {readWellnessSummary} from './wellness-summary';
-import {isDate,todayKst} from './date';
+import {isDate,todayKst,shiftDate} from './date';
 import {HttpError,json} from './errors';
 import {periodFor} from './period';
 import {readPhase2,readCaffeine,section} from './wellness-store';
@@ -21,7 +21,9 @@ export async function wellnessApi(request:Request,path:string[]) {
   if(request.method!=='GET')return json({error:'건강 기록은 조회만 가능합니다.'},405,{Allow:'GET'});
   const {start,end}=wellnessRange(request);
   if(path[1]==='summary')return json(await readWellnessSummary(start,end));
-  return json(path[1]==='sleep'?await section(()=>readSleep(start,end)):await readPhase2(start,end));
+  const lookback=new URL(request.url).searchParams.get('lookback');
+  if(path[1]==='sleep'&&lookback!==null&&lookback!=='7')throw new HttpError(400,'수면 비교 기간을 확인해 주세요.');
+  return json(path[1]==='sleep'?await section(()=>readSleep(lookback==='7'?shiftDate(end,-6):start,end)):await readPhase2(start,end));
  }
  if(path.length===2&&path[1]==='daily-ai-review'&&request.method!=='GET')return json({error:'AI 하루 총평은 Notion 저장본 조회만 가능합니다.'},405,{Allow:'GET'});
  if(path.length===2&&path[1]==='daily-ai-review'){

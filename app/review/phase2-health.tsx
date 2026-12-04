@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import {CaffeineManagement} from './caffeine-management';
 import {createContext,useContext,type ReactNode} from 'react';
 import type {Phase2View} from '../../lib/wellness-store';
 import type {Feeling} from '../../lib/wellness-contracts';
@@ -41,7 +42,7 @@ export function Phase2Content({data,mealId,caffeineOnly=false,feelingsOnly=false
    <Disclosure title="컨디션·활동 집계 안내"><p>주식사 기준 응답 현황입니다. 식후 활동만 기록된 식사도 활동률에 포함합니다. 미기록은 실패나 중립 점수가 아니며, 개별 식품과 증상의 인과관계를 뜻하지 않습니다.</p></Disclosure>
   </>}</section>}
   {!mealId&&!feelingsOnly&&<section>{!caffeineOnly&&<h3>카페인 섭취</h3>}{data.caffeine.error?<p role="alert" className="error">{data.caffeine.error}</p>:caffeine&&<>
-   <dl className="health-values"><div><dt>확인 소계</dt><dd>{caffeine.confirmed===null?'미확인':formatCaffeine(caffeine.confirmed)+'mg'}</dd></div><div><dt>추정 포함 소계</dt><dd>{caffeine.includingEstimated===null?'미확인':formatCaffeine(caffeine.includingEstimated)+'mg'}</dd></div><div><dt>카페인 미확인</dt><dd>{caffeine.unknown}음료</dd></div><div><dt>마지막 카페인 섭취</dt><dd>{caffeine.lastCaffeineAt?diaryClock.format(new Date(caffeine.lastCaffeineAt)):'—'}</dd></div></dl>
+   <CaffeineManagement data={caffeine}/>
    {!caffeine.count&&<p>음료 기록 없음 · 카페인 0mg을 뜻하지 않습니다.</p>}
    <Disclosure title="카페인 집계 안내"><p className="diary-small">확인/추정/미확인 카페인을 구분합니다. Water Log만 한 번 집계하며 식품 섭취 기록과 중복 합산하지 않습니다. 수분 목표와 별개이며 국물·주류·음료 외 식품은 제외합니다.</p></Disclosure>
    <details><summary>날짜별 카페인 소계와 시간대별 음료</summary><table className="health-table"><caption>음료 카페인 기록</caption><thead><tr><th>날짜·시각</th><th>음료</th><th>카페인</th><th>정확도</th></tr></thead><tbody>{caffeine.rows.map(row=><tr key={row.id}><td>{row.day} {Number.isFinite(Date.parse(row.at))&&row.at.includes('T')?diaryClock.format(new Date(row.at)):'시각 미확인'}</td><td>{row.name||row.kind}<small>{row.amount===null?"용량 미확인":row.amount+"mL"} · {row.amountAccuracy||"미확인"}</small></td><td>{row.caffeine===null?'—':formatCaffeine(row.caffeine)+'mg'}</td><td>{row.accuracy}</td></tr>)}</tbody></table>
