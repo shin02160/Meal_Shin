@@ -55,8 +55,8 @@ export async function syncAppleSleep(request:Request):Promise<Response> {
   const empty:SleepSyncResult={status:'no_data',sleepDate:input.targetSleepDate,syncState:null,metrics:null,warnings:['NO_DATA_OR_PERMISSION_CHECK'],syncedAt:null};
   if(dryRun)return json({status:row?'validated':'no_data',dryRun:true,persisted:false,validationState:!row?'no_data':row.deviceVerification==='unverified'?'pending':'validated',measurement:row,warnings:row?.warnings??empty.warnings} satisfies SleepValidationResult);
   if(!row)return json(empty);
-  // Unidentified device data has no approved production persistence policy.
-  if(row.deviceVerification==='unverified')return json({status:'validation_pending',dryRun:false,persisted:false,validationState:'pending',measurement:row,warnings:row.warnings,syncedAt:null} satisfies SleepValidationResult);
+  // Only the server may opt in to storing unidentified measurements as pending.
+  if(row.deviceVerification==='unverified'&&process.env.SLEEP_SYNC_ALLOW_UNVERIFIED!=='true')return json({status:'validation_pending',dryRun:false,persisted:false,validationState:'pending',measurement:row,warnings:row.warnings,syncedAt:null} satisfies SleepValidationResult);
   await wellnessSchema(sleepSource(),allSleepFields);
   return await withReportLock('sleep:'+input.targetSleepDate,async guard=>{
    // Never issue a newer PATCH while an older write has an uncertain outcome.
@@ -72,8 +72,11 @@ export async function syncAppleSleep(request:Request):Promise<Response> {
    const requestKey='meal:sleep:request:'+digest(input.requestId),fingerprint=digest(JSON.stringify({date:input.targetSleepDate,measured:row,collectedAt:input.collectedAt,confirmReduction:input.confirmReduction===true}));
    const previous=await redis<string|null>('GET',requestKey);if(previous&&previous!==fingerprint)throw conflict();await redis('SET',requestKey,fingerprint,'EX',2592000);
    let existing=await candidates(row,guard.ensure);const old=existing&&measuredFromPage(existing);
-   const response=(status:SleepSyncResult['status'],value:MeasuredSleep|null,syncedAt:string|null,warnings:string[]=[])=>json({status,sleepDate:row.sleepDate,syncState:value?.syncState??null,metrics:value?.metrics??null,warnings:[...(value?.warnings??[]),...warnings],syncedAt} satisfies SleepSyncResult);
+   const response=(status:SleepSyncResult['status'],value:MeasuredSleep|null,syncedAt:string|null,warnings:string[]=[])=>json({status,sleepDate:row.sleepDate,syncState:value?.syncState??null,metrics:value?.metrics??null,warnings:[...(value?.warnings??[]),...warnings],syncedAt,persisted:['created','updated','unchanged'].includes(status),validationState:value?.deviceVerification==='unverified'?'pending':'validated'} satisfies SleepSyncResult);
    const lastSync=existing?.properties['최종 동기화 일시']?.date?.start??null;
+   // Pending submissions may create a new day or repeat that exact measurement only.
+   // Never attach them to manual records or replace any different/identified measurement.
+   if(row.deviceVerification==='unverified'&&existing&&(!old||old.deviceVerification!=='unverified'||!measuredEqual(old,row)))throw conflict();
    if(old&&measuredEqual(old,row))return response('unchanged',old,lastSync);
    if(existing&&text(existing.properties['동기화 키']?.rich_text)&&!old)throw conflict();
    const reduced=old&&(Date.parse(row.measuredStart)>Date.parse(old.measuredStart)||Date.parse(row.measuredEnd)<Date.parse(old.measuredEnd)||row.metrics.asleepMinutes<old.metrics.asleepMinutes);

@@ -22,3 +22,11 @@ test('V1.1 daily and period UI distinguish collection path from unidentified dev
  const d=data();const m=d.rows[0].measured!;m.deviceVerification='unverified';m.source='Apple 건강';m.syncState='partial';const daily=renderToStaticMarkup(createElement(SleepContent,{data:d}));assert.match(daily,/수집 경로: Apple 건강/);assert.match(daily,/측정 기기 미확인/);
  const period=sleepSummary(d.rows,'2026-12-03','2026-12-03');const html=renderToStaticMarkup(createElement(SleepHealthPeriod,{data:period.health}));assert.match(html,/기기 미확인 1일/);assert.match(html,/검증 대기/);
 });
+
+
+test('persisted pending row renders unverified labels after database projection and stays out of period totals',()=>{
+ const input=sleepInput();input.samples=input.samples.map(s=>({...s,sourceKind:'unknown'}));const m=normalizeSleep(input)!;
+ const rows=projectSleep([{id:'sample-pending-roundtrip',properties:read(sleepAutomaticProperties(m,new Date(healthNow).toISOString()))}]);const d=sleepSummary(rows,'2026-12-03','2026-12-03');
+ const daily=renderToStaticMarkup(createElement(SleepContent,{data:d}));assert.match(daily,/측정 기기 미확인/);assert.match(daily,/검증 대기/);assert.match(daily,/관측 소계/);assert.match(daily,/실제 수면 미기록/);
+ assert.equal(d.health.average,null);assert.equal(d.health.stageRatios,null);assert.equal(d.health.unverifiedDays,1);
+});

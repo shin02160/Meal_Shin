@@ -81,3 +81,12 @@ test('V1.1 unknown device crosses midnight, deduplicates and excludes unverified
 test('V1.1 localized stages produce actionable 422 without reflecting health values',()=>{
  const i=sleepInput();const raw=JSON.parse(JSON.stringify(i));raw.samples[0].stage='코어 수면';assert.throws(()=>validateSleepSync(raw,healthNow),/samples\[0\].stage/);
 });
+
+
+test('pending persistence round-trip retains provenance and excludes observed totals without discarding manual values',()=>{
+ const input=sleepInput();input.samples=input.samples.map(s=>({...s,sourceKind:'unknown'}));const m=normalizeSleep(input)!;
+ const props=readProps(sleepAutomaticProperties(m,new Date(healthNow).toISOString()));const saved=measuredFromPage({id:'sample-pending',properties:props})!;
+ assert.equal(saved.deviceVerification,'unverified');assert.equal(saved.syncState,'partial');assert.ok(saved.warnings.includes('VALIDATION_PENDING'));assert.ok(saved.warnings.includes('DEVICE_UNVERIFIED'));assert.ok(measuredEqual(m,saved));
+ const rows=projectSleep([{id:'sample-pending',properties:props}]);const summary=sleepHealthSummary(rows,'2026-12-03','2026-12-03');assert.equal(summary.average,null);assert.equal(summary.validDays,0);assert.equal(summary.stageDays,0);assert.equal(summary.stageRatios,null);assert.equal(summary.unverifiedDays,1);
+ const manualRows=projectSleep([{id:'sample-pending',properties:{...props,'실제 수면(분)':{number:303}}}]);assert.equal(manualRows[0].effective?.actual,303);assert.equal(sleepHealthSummary(manualRows,'2026-12-03','2026-12-03').average,303);
+});

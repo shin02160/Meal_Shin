@@ -11,7 +11,7 @@ function toRead(properties:Record<string,unknown>):Page['properties']{return JSO
 test('SL API: authentication, size, locks, upsert, readback and manual preservation (isolated mock only)',async t=>{
  t.mock.method(Date,'now',()=>healthNow+5000);
  const oldEnv={...process.env},oldFetch=global.fetch;let pages:Page[]=[],mode='',creates=0,patches=0,notionCalls=0,patch429=0;const commands=new Map<string,unknown>(),writes:{method:string;properties:Record<string,unknown>}[]=[];
- Object.assign(process.env,{SLEEP_SYNC_ENABLED:'true',SLEEP_SYNC_TOKEN:token,SLEEP_SYNC_REPROCESS_TOKEN:'historic-sample-token-abcdefghijklmnopqrstuvwxyz12345',AUTH_STORE_URL:'https://redis.sleep.test',AUTH_STORE_TOKEN:'sample',NOTION_TOKEN:'sample',NOTION_SLEEP_LOG_DATA_SOURCE_ID:'sample-sleep'});
+ Object.assign(process.env,{SLEEP_SYNC_ENABLED:'true',SLEEP_SYNC_ALLOW_UNVERIFIED:'false',SLEEP_SYNC_TOKEN:token,SLEEP_SYNC_REPROCESS_TOKEN:'historic-sample-token-abcdefghijklmnopqrstuvwxyz12345',AUTH_STORE_URL:'https://redis.sleep.test',AUTH_STORE_TOKEN:'sample',NOTION_TOKEN:'sample',NOTION_SLEEP_LOG_DATA_SOURCE_ID:'sample-sleep'});
  global.fetch=async(input,init)=>{
   const url=new URL(String(input)),method=init?.method||'GET';
   if(url.host==='redis.sleep.test'){
@@ -70,6 +70,49 @@ test('SL API: authentication, size, locks, upsert, readback and manual preservat
    reset();pages=[manual()];const p=payload();await send(p);const before=structuredClone(pages),beforePatches=patches;const q={...p,requestId:'unknown-source-request',samples:p.samples.map(s=>({...s,sourceKind:'unknown'}))};
    for(let n=0;n<2;n++){const b=await(await send(q)).json();assert.equal(b.status,'validation_pending');assert.equal(b.persisted,false);}
    assert.deepEqual(pages,before);assert.equal(creates,0);assert.equal(patches,beforePatches);
+  });
+  await t.test('pending policy: missing flag stays disabled with zero external calls',async()=>{
+   reset();delete process.env.SLEEP_SYNC_ALLOW_UNVERIFIED;const p=payload();p.samples=p.samples.map(s=>({...s,sourceKind:'unknown'}));
+   const b=await(await send({...p,allowUnverified:true})).json();assert.equal(b.status,'validation_pending');assert.equal(b.persisted,false);assert.equal(notionCalls,0);assert.equal(creates+patches,0);
+   process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='false';
+  });
+  await t.test('pending policy: opt-in creates once, round-trips pending warnings, retries unchanged',async()=>{
+   reset();process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='true';
+   try{
+    const p=payload();p.samples=p.samples.map(s=>({...s,sourceKind:'unknown'}));
+    const b=await(await send(p)).json();assert.equal(b.status,'created');assert.equal(b.persisted,true);assert.equal(b.validationState,'pending');assert.equal(b.syncState,'partial');
+    assert.ok(b.warnings.includes('DEVICE_UNVERIFIED'));assert.ok(b.warnings.includes('VALIDATION_PENDING'));
+    assert.equal(pages[0].properties['수집 출처'].select?.name,'Apple 건강');assert.equal(pages[0].properties['동기화 상태'].select?.name,'부분 측정');
+    for(const field of Object.keys(sleepManualFields).filter(f=>f!=='기록명'))assert.equal(pages[0].properties[field],undefined);
+    const retry=await(await send({...p,requestId:'pending-repeat-request'})).json();assert.equal(retry.status,'unchanged');assert.equal(retry.persisted,true);assert.equal(retry.validationState,'pending');assert.ok(retry.warnings.includes('VALIDATION_PENDING'));assert.equal(creates,1);assert.equal(patches,0);
+    const before=structuredClone(pages);const changed={...p,requestId:'pending-conflict-request',samples:p.samples.filter(s=>s.stage!=='awake')};assert.equal((await send(changed)).status,409);assert.deepEqual(pages,before);assert.equal(patches,0);
+   }finally{process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='false';}
+  });
+  await t.test('pending policy: manual and identified measurements protected against pending writes',async()=>{
+   process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='true';
+   try{
+    for(const kind of ['manual','complete','partial'] as const){
+     reset();const p=payload();pages=[manual()];
+     if(kind!=='manual'){const known={...p,samples:kind==='partial'?p.samples.filter(s=>s.stage!=='awake'):p.samples};assert.equal((await send(known)).status,200);}
+     const before=structuredClone(pages),beforeWrites=writes.length;
+     const unknown={...p,requestId:'pending-protected-'+kind,samples:p.samples.map(s=>({...s,sourceKind:'unknown'}))};
+     assert.equal((await send(unknown)).status,409);assert.deepEqual(pages,before);assert.equal(writes.length,beforeWrites);
+    }
+   }finally{process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='false';}
+  });
+  await t.test('pending policy: dry-run and master switch still prevent writes when opted in',async()=>{
+   reset();process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='true';process.env.SLEEP_SYNC_ENABLED='false';
+   try{
+    const p=payload();p.samples=p.samples.map(s=>({...s,sourceKind:'unknown'}));
+    assert.equal((await send(p)).status,503);
+    const request=new Request(origin+'/api/sleep/apple-health/sync?dryRun=true',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(p)});
+    const b=await(await syncAppleSleep(request)).json();assert.equal(b.persisted,false);assert.equal(b.validationState,'pending');assert.equal(notionCalls,0);assert.equal(commands.size,0);
+   }finally{process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='false';process.env.SLEEP_SYNC_ENABLED='true';}
+  });
+  await t.test('pending policy: lost create reply recovers without duplicate pending records',async()=>{
+   reset();process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='true';mode='lost-create';
+   try{const p=payload();p.samples=p.samples.map(s=>({...s,sourceKind:'unknown'}));assert.equal((await send(p)).status,200);assert.equal((await(await send(p)).json()).status,'unchanged');assert.equal(creates,1);assert.equal(patches,0);}
+   finally{process.env.SLEEP_SYNC_ALLOW_UNVERIFIED='false';}
   });
   await t.test('SL02/26 existing ID and 9 manual properties unchanged; only 17 automatic PATCH fields',async()=>{
    reset();pages=[manual()];const before=structuredClone(pages[0].properties);const response=await send();assert.equal(response.status,200);assert.equal((await response.json()).status,'updated');assert.equal(creates,0);assert.equal(pages[0].id,'sample-existing');for(const name of Object.keys(sleepManualFields))assert.deepEqual(pages[0].properties[name],before[name]);assert.equal(Object.keys(writes[0].properties).length,17);assert.equal(writes[0].properties['동기화 키']!==undefined,true);
