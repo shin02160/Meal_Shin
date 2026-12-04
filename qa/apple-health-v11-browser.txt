@@ -1,0 +1,24 @@
+### Result
+[{"width":320,"overflow":false,"deviceUnverified":true,"periodUnverifiedDays":true},{"width":390,"overflow":false,"deviceUnverified":true,"periodUnverifiedDays":true},{"width":1440,"overflow":false,"deviceUnverified":true,"periodUnverifiedDays":true}]
+### Ran Playwright code
+```js
+await (async page => {
+ const out='C:/Users/SMART-TN-093/.codex/visualizations/2026/11/15/01a1e173-1c76-7873-8e6e-431d1df102ff';
+ const results=[];
+ for(const width of [320,390,1440]){
+  await page.setViewportSize({width,height:900});await page.goto('file:///'+out+'/apple-health-v11-sample.html');
+  if(await page.getByText('측정 기기 미확인 · 검증 대기',{exact:false}).count()<1)throw Error('Missing unverified state');
+  const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth+1);if(overflow)throw Error('Overflow '+width);
+  const summary=page.locator('summary').first();if(await summary.count()){await summary.click();await summary.click();}
+  await page.screenshot({path:out+'/apple-health-v11-'+width+'.png',fullPage:true});
+  results.push({width,overflow:false,deviceUnverified:true,periodUnverifiedDays:true});
+ }
+ return results;
+}
+)(page);
+```
+### Page
+- Page URL: file:///C:/Users/SMART-TN-093/.codex/visualizations/2026/11/15/01a1e173-1c76-7873-8e6e-431d1df102ff/apple-health-v11-sample.html
+- Console: 6 errors, 0 warnings
+### Events
+- New console entries: .playwright-cli\console-2026-12-04T01-28-23-053Z.log#L1-L18

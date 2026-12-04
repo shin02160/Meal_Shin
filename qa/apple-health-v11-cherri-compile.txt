@@ -1,0 +1,12 @@
+
+Warning: Value for action argument 'inputType' is the same as the default value.
+
+### Ask for Input
+
+Ask for input with prompt, with optional inputType and defaultValue.
+
+```
+prompt(..., inputType ?inputType = "Text", ..., ...)
+``` (42:75)
+
+Cherri native filter finalized; dry-run-only POST, no embedded token; unsigned artifact.
