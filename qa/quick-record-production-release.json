@@ -1,0 +1,65 @@
+{
+  "date": "2026-12-10",
+  "timezone": "Asia/Seoul",
+  "approval": "User explicitly requested deployment after local implementation",
+  "project": "meal_shin",
+  "projectId": "prj_vLPQSLBCjECpD8tyV7tJvxTsEYAZ",
+  "teamId": "team_TdjV6RNVXn6s8jlR8ENCsvWw",
+  "deploymentId": "dpl_7uN6SJvF2iShty9MAqMBBFyUHuvu",
+  "target": "production",
+  "status": "READY",
+  "framework": "Next.js",
+  "commit": "fbfe4df280b77f24ef38d2c2666d333498b8b004",
+  "sourceBranch": "codex/quick-record-owner",
+  "productionUrl": "https://mealshin-nine.vercel.app",
+  "deploymentUrl": "https://mealshin-gln6rwoxt-nf-fromm-ac.vercel.app",
+  "inspectorUrl": "https://vercel.com/nf-fromm-ac/meal_shin/7uN6SJvF2iShty9MAqMBBFyUHuvu",
+  "buildDurationSeconds": 26.443,
+  "previousDeploymentId": "dpl_DWemK2yXgVTSfxUjSz6rL2DsukVd",
+  "quickRecordEnabled": false,
+  "environmentChanges": 0,
+  "operatingDataWrites": 0,
+  "schemaChanges": 0,
+  "checks": [
+    {
+      "path": "/",
+      "status": 307,
+      "location": "/review/home"
+    },
+    {
+      "path": "/review/home",
+      "status": 200
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "status": 200
+    },
+    {
+      "path": "/api/owner/session",
+      "status": 200,
+      "enabled": false,
+      "authenticated": false,
+      "cacheControl": "private, no-store"
+    },
+    {
+      "path": "/review/quick-record",
+      "status": 404
+    },
+    {
+      "path": "/api/owner/meals",
+      "status": 404
+    }
+  ],
+  "runtimeErrorScan": {
+    "deploymentScoped": true,
+    "window": "5m",
+    "levels": [
+      "error",
+      "fatal"
+    ],
+    "groupsReturned": 0
+  },
+  "drains": "not inspected",
+  "monitoring": "post-deploy point-in-time HTTP/log checks only; no ongoing monitoring scheduled",
+  "remaining": "Real Notion/photo/Redis/AI and mobile device acceptance before separate Quick Record activation; main was not merged; existing sleep worktree changes excluded"
+}
