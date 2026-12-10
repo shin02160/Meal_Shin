@@ -1,4 +1,5 @@
 import {quickRecordApi} from '../../../lib/quick-record-api';
+import {acceptsHeic, HEIC_TYPES, heicToJpeg} from '../../../lib/heic-to-jpeg';
 import {nutritionAutomationApi} from '../../../lib/nutrition-automation';
 import {syncAppleSleep} from '../../../lib/sleep-health-sync';
 import {wellnessApi} from '../../../lib/wellness-api';
@@ -45,7 +46,7 @@ function validDate(date = '') {
   return date;
 }
 
-async function media(date: string, id: string, index: string) {
+async function media(date: string, id: string, index: string, accept: string | null = null) {
   if (!uuid.test(id) || !/^\d{1,4}$/.test(index)) throw new HttpError(404, '사진을 찾을 수 없습니다.');
   try {
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -54,9 +55,13 @@ async function media(date: string, id: string, index: string) {
       const response = await fetch(url, {redirect:'error', cache:'no-store', signal:AbortSignal.timeout(7000)});
       const type = response.headers.get('content-type')?.split(';')[0];
       if (response.ok && type && /^image\/(jpeg|png|gif|webp|avif|heic|heif)$/.test(type)) {
-        return new Response(response.body, {headers:{
-          'Content-Type':type, 'Cache-Control':'private, no-store', 'Cross-Origin-Resource-Policy':'same-origin',
-        }});
+        const headers = {'Cache-Control':'private, no-store', 'Cross-Origin-Resource-Policy':'same-origin', 'Vary':'Accept'};
+        if (HEIC_TYPES.has(type) && !acceptsHeic(accept)) {
+          // Chrome/Edge/Android cannot render HEIC; serve a display JPEG instead.
+          const jpeg = await heicToJpeg(new Uint8Array(await response.arrayBuffer()));
+          return new Response(new Uint8Array(jpeg), {headers:{...headers, 'Content-Type':'image/jpeg'}});
+        }
+        return new Response(response.body, {headers:{...headers, 'Content-Type':type}});
       }
       await response.body?.cancel();
       if (response.status !== 401 && response.status !== 403) break;
@@ -115,7 +120,7 @@ async function handler(request: Request, context: {params: Promise<{path: string
       }
     }
     if (path[0] === 'media' && path.length === 4 && request.method === 'GET') {
-      return await media(validDate(path[1]), path[2], path[3]);
+      return await media(validDate(path[1]), path[2], path[3], request.headers.get('accept'));
     }
     throw new HttpError(404, '요청한 페이지를 찾을 수 없습니다.');
   } catch (error) {

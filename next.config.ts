@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 const config: NextConfig = {
   turbopack: {root: __dirname},
   poweredByHeader: false,
+  // libheif ships a large wasm bundle; load it from node_modules instead of bundling.
+  serverExternalPackages: ['heic-decode', 'libheif-js', 'sharp'],
   async headers() {
     return [{source: '/:path*', headers: [
       {key: 'Referrer-Policy', value: 'no-referrer'},
