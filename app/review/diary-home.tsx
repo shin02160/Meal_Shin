@@ -1,4 +1,5 @@
 'use client';
+import {QuickRecordEntry} from './quick-record-entry';
 
 import {useDiaryResource} from './diary-resource';
 import {useProgressSummary} from './[view]/progress-screen';
@@ -55,6 +56,7 @@ export function DiaryHome({date,meals,review}:{date:string;meals:Meal[];review:R
       </section>
     </div>
     <aside className="diary-home-aside">
+      <QuickRecordEntry/>
       <section className="diary-home-goals" aria-labelledby="home-goals-heading">
         <div className="diary-section-heading"><h2 id="home-goals-heading">함께 이어갈 목표</h2><DiaryIcon name="goal" size={20}/></div>
         <p className="diary-muted diary-small">진행중·유지 목표 {goals?.length??'—'}개</p>

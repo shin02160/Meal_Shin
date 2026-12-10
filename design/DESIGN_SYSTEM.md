@@ -15,7 +15,7 @@ Calm, warm, mobile-first diary. The instructor's daily workflow is: select date 
 
 ## Components
 - Top brand bar, date selector, meal summary, meal card (optional image, times, duration), one daily feedback textarea, sticky/visible save button, toast/inline error.
-- Meal cards are **read-only**; never show Add Meal/Edit Meal controls.
+- Instructor/shared meal cards remain **read-only**. Approved 2026-12-10: independent owner-only Quick Record screens may show create/update controls when the server feature flag permits them; common shared cards never gain write controls.
 - Feedback editor has one field per date, not one per meal.
 - Empty states: no shared meals; no review; invalid link; Notion error; saving/saved.
 - Accessible contrast, keyboard focus rings, labels, descriptive image alt text, 44px touch targets.

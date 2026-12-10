@@ -20,7 +20,9 @@
 | AC-16 | No meals, existing review | Existing feedback visible and editable |
 | AC-17 | Missing end time | Duration blank; no fake value |
 | AC-18 | Invalid end before start | Warning displayed, no negative duration |
-| AC-19 | Meal CRUD attempt through web app | No write UI/endpoints for meals |
+| AC-19a | Instructor/shared/expired session or Quick Record flag OFF | New meal-write UI/API denied; zero remote writes |
+| AC-19b | Independent verified owner and enabled Quick Record flag | Only approved create/field patch operations; read-back required; existing sharing/evaluations preserved |
+| AC-19c | Meal deletion, wrong parent/subject or outdated revision | Denied; uncertain creation cannot be replayed |
 | AC-20 | Blank/whitespace feedback | Save disabled or 400 response |
 | AC-21 | Image/media API without session | 401/403, no image bytes leaked |
 | AC-22 | Notion returns duplicate date reviews | 409/operator alert; no silent overwrite |

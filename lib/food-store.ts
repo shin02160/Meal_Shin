@@ -1,3 +1,4 @@
+import {stripQuickMetadata} from './quick-record-privacy';
 import {canonicalId} from './food-id';
 export {canonicalId} from './food-id';
 import {nutritionJobStates} from './nutrition-job-state';
@@ -46,7 +47,7 @@ export function projectIntakes(pages:Page[],allowedIds:string[]):Intake[] {
     const key=text(p['원본 키']?.rich_text);
     if(key&&keys.has(key)) throw new HttpError(409,'동일 원본 키의 섭취 기록이 중복되어 있습니다. 소계를 표시하지 않습니다.');
     if(key) keys.add(key);
-    return [{id:page.id,mealId:allowed.get(canonicalId(meals[0].id))!,foodId:foods[0]?.id??null,name:text(p['섭취 항목']?.title),amount:numberValue(page,'섭취량'),unit:p['섭취 단위']?.select?.name??'',accuracy:p['섭취 정확도']?.select?.name??'미확인',nutritionAccuracy:p['영양 정확도']?.select?.name??'미확인',basis:text(p['산정 근거']?.rich_text),key:text(p['원본 키']?.rich_text),groups:(p['식품군']?.multi_select??[]).map(item=>item.name),nutrition:readNutrition(page)}];
+    return [{id:page.id,mealId:allowed.get(canonicalId(meals[0].id))!,foodId:foods[0]?.id??null,name:text(p['섭취 항목']?.title),amount:numberValue(page,'섭취량'),unit:p['섭취 단위']?.select?.name??'',accuracy:p['섭취 정확도']?.select?.name??'미확인',nutritionAccuracy:p['영양 정확도']?.select?.name??'미확인',basis:stripQuickMetadata(text(p['산정 근거']?.rich_text)),key:text(p['원본 키']?.rich_text),groups:(p['식품군']?.multi_select??[]).map(item=>item.name),nutrition:readNutrition(page)}];
   });
 }
 export async function intakesFor(mealIds:string[]) {

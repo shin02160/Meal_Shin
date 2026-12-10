@@ -1,3 +1,4 @@
+import {stripQuickMetadata} from './quick-record-privacy';
 import { dateBounds, timestamp } from './date';
 import { HttpError, required } from './errors';
 import type { Meal, Review } from './contracts';
@@ -24,7 +25,7 @@ export const reviewSource = () => required('NOTION_DAILY_REVIEW_DATA_SOURCE_ID')
 export const text = (items?: RichText[]) => items?.map(item => item.plain_text).join('') ?? '';
 
 export class NotionError extends HttpError {
-  constructor(public upstreamStatus?: number) {
+  constructor(public upstreamStatus?: number, public retryAfterSeconds?: number) {
     super(502, 'Notion에 연결하거나 기록을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요.');
   }
 }
@@ -49,7 +50,7 @@ export async function notion<T>(path: string, method = 'GET', data?: unknown): P
     await response.body?.cancel();
     await new Promise(resolve=>setTimeout(resolve,delay));
     }
-    if (!response.ok) throw new NotionError(response.status);
+    if (!response.ok) {const retry=response.headers.get('retry-after');const seconds=retry&&Number.isFinite(Number(retry))?Math.max(0,Number(retry)):retry?Math.max(0,(Date.parse(retry)-Date.now())/1000):1;throw new NotionError(response.status,response.status===429&&Number.isFinite(seconds)?seconds:undefined);}
     return await response.json();
   } catch (error) {
     if (error instanceof NotionError) throw error;
@@ -107,7 +108,7 @@ export function projectMeals(pages: Page[], date: string, includeMealNote = fals
       id, title: text(p['기록명']?.title), category: p['식사 구분']?.select?.name ?? '',
       startAt, endAt, durationMinutes, displayDuration, foods: text(p['음식 내용']?.rich_text),
       sharedNote: text(p['공유 메모']?.rich_text),
-      ...(includeMealNote ? {mealNote:text(p['식사 메모']?.rich_text)} : {}),
+      ...(includeMealNote ? {mealNote:stripQuickMetadata(text(p['식사 메모']?.rich_text))} : {}),
       images: (p['식단 사진']?.files ?? []).flatMap((photo, index) =>
         imageUrl(photo) ? ['/api/media/' + date + '/' + encodeURIComponent(id) + '/' + index] : []),
     };

@@ -1,0 +1,599 @@
+{
+  "scope": "Isolated R0 fictional UI prototype only; NOT production QR-QA acceptance",
+  "layouts": [
+    {
+      "screen": "MN-S01",
+      "width": 320,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S02",
+      "width": 320,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S03",
+      "width": 320,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S04",
+      "width": 320,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S05",
+      "width": 320,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S06",
+      "width": 320,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S07",
+      "width": 320,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S08",
+      "width": 320,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S09",
+      "width": 320,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S01",
+      "width": 375,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S02",
+      "width": 375,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S03",
+      "width": 375,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S04",
+      "width": 375,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S05",
+      "width": 375,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S06",
+      "width": 375,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S07",
+      "width": 375,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S08",
+      "width": 375,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S09",
+      "width": 375,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S01",
+      "width": 390,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S02",
+      "width": 390,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S03",
+      "width": 390,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S04",
+      "width": 390,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S05",
+      "width": 390,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S06",
+      "width": 390,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S07",
+      "width": 390,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S08",
+      "width": 390,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S09",
+      "width": 390,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S01",
+      "width": 430,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S02",
+      "width": 430,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S03",
+      "width": 430,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S04",
+      "width": 430,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S05",
+      "width": 430,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S06",
+      "width": 430,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S07",
+      "width": 430,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S08",
+      "width": 430,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S09",
+      "width": 430,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S01",
+      "width": 768,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S02",
+      "width": 768,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S03",
+      "width": 768,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S04",
+      "width": 768,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S05",
+      "width": 768,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S06",
+      "width": 768,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S07",
+      "width": 768,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S08",
+      "width": 768,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S09",
+      "width": 768,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S01",
+      "width": 1024,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S02",
+      "width": 1024,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S03",
+      "width": 1024,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S04",
+      "width": 1024,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S05",
+      "width": 1024,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S06",
+      "width": 1024,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S07",
+      "width": 1024,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S08",
+      "width": 1024,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S09",
+      "width": 1024,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S01",
+      "width": 1280,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S02",
+      "width": 1280,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S03",
+      "width": 1280,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S04",
+      "width": 1280,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S05",
+      "width": 1280,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S06",
+      "width": 1280,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S07",
+      "width": 1280,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S08",
+      "width": 1280,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S09",
+      "width": 1280,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S01",
+      "width": 1440,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S02",
+      "width": 1440,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S03",
+      "width": 1440,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S04",
+      "width": 1440,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S05",
+      "width": 1440,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S06",
+      "width": 1440,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S07",
+      "width": 1440,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S08",
+      "width": 1440,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    },
+    {
+      "screen": "MN-S09",
+      "width": 1440,
+      "noHorizontalOverflow": true,
+      "fourTabs": true,
+      "touchControlsAtLeast44": true,
+      "bottomCtaOverlap": "none where applicable"
+    }
+  ],
+  "checks": [
+    "repeatCopiesMenuOnly",
+    "endBeforeStartKeepsInput",
+    "emptyRecordBlocked",
+    "textOnlyLocalPreviewAndEscapedText",
+    "partialRetryExplanation",
+    "dialogEscape",
+    "unknownDrinkNotZero",
+    "localPhotoSelection",
+    "mockRoleSwitchClearsDraftAndPhoto",
+    "mockFlagOffHidesEntry",
+    "cssZoom200NoOverflow",
+    "noRuntimeErrorsOrRemoteOrWriteRequests"
+  ],
+  "runtimeErrors": [],
+  "outboundOrWriteRequests": [],
+  "deviceTests": "not run",
+  "productionWrites": 0
+}

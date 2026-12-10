@@ -117,3 +117,10 @@ SUIT Regular/SemiBold/Bold를 public/fonts에서 자체 제공하며 SIL OFL 라
 ### 현재 통합 개선 명세
 
 B단계의 최신 기준은 [v2.0 통합 명세](docs/Meal_Note_Phase_B_Codex_Spec_v2.md)입니다. B-01~B-10 및 QA-01~40의 구현·검증 결과는 [v2 완료 보고서](qa/phase-b-v2-2026-11-30.md)를 참조합니다. 이전 B단계 보고서는 당시의 검증 기록으로 보존합니다.
+
+
+## 소유자 간편 식사 기록 (기본 OFF)
+
+2026-12-10 승인된 독립 소유자 전용 예외 구현입니다. 강사·공용 접속 권한으로는 사용할 수 없습니다. `/review/quick-record`는 기존 네 탭/디자인을 유지하며 식사·사진·평가·수분·보완·반복 메뉴를 처리합니다. 독립 인증과 영속 작업 보관이 검증되기 전에는 OFF를 유지합니다.
+
+[구현·설정·복구·남은 범위](docs/QUICK_RECORD_IMPLEMENTATION.md), [요구사항/QA 추적표](qa/quick-record-implementation-matrix.md)를 확인해 주세요. 모의 검증은 실제 Notion·모델·실기기 인수와 다릅니다. 현재 운영 활성화/배포는 하지 않았습니다. 원본/작업 저널을 지우지 않으며 private 수분 공개 제외 필터는 플래그 OFF와 롤백에서도 유지해야 합니다.

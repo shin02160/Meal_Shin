@@ -1,0 +1,11 @@
+{
+  "scope": "actual Next production server on localhost; feature OFF; no live services",
+  "session": {
+    "status": 200,
+    "enabled": false,
+    "authenticated": false
+  },
+  "pageStatus": 404,
+  "writeStatus": 404,
+  "liveWrites": 0
+}
