@@ -1,0 +1,520 @@
+{
+  "scope": "actual production component; isolated mock API only",
+  "layouts": [
+    {
+      "screen": "S01",
+      "width": 320,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S02",
+      "width": 320,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S03",
+      "width": 320,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S04",
+      "width": 320,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S05",
+      "width": 320,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S06",
+      "width": 320,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S07",
+      "width": 320,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S08",
+      "width": 320,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S09",
+      "width": 320,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S01",
+      "width": 375,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S02",
+      "width": 375,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S03",
+      "width": 375,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S04",
+      "width": 375,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S05",
+      "width": 375,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S06",
+      "width": 375,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S07",
+      "width": 375,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S08",
+      "width": 375,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S09",
+      "width": 375,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S01",
+      "width": 390,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S02",
+      "width": 390,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S03",
+      "width": 390,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S04",
+      "width": 390,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S05",
+      "width": 390,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S06",
+      "width": 390,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S07",
+      "width": 390,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S08",
+      "width": 390,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S09",
+      "width": 390,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S01",
+      "width": 430,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S02",
+      "width": 430,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S03",
+      "width": 430,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S04",
+      "width": 430,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S05",
+      "width": 430,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S06",
+      "width": 430,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S07",
+      "width": 430,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S08",
+      "width": 430,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S09",
+      "width": 430,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S01",
+      "width": 768,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S02",
+      "width": 768,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S03",
+      "width": 768,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S04",
+      "width": 768,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S05",
+      "width": 768,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S06",
+      "width": 768,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S07",
+      "width": 768,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S08",
+      "width": 768,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S09",
+      "width": 768,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S01",
+      "width": 1024,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S02",
+      "width": 1024,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S03",
+      "width": 1024,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S04",
+      "width": 1024,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S05",
+      "width": 1024,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S06",
+      "width": 1024,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S07",
+      "width": 1024,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S08",
+      "width": 1024,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S09",
+      "width": 1024,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S01",
+      "width": 1280,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S02",
+      "width": 1280,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S03",
+      "width": 1280,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S04",
+      "width": 1280,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S05",
+      "width": 1280,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S06",
+      "width": 1280,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S07",
+      "width": 1280,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S08",
+      "width": 1280,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S09",
+      "width": 1280,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S01",
+      "width": 1440,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S02",
+      "width": 1440,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S03",
+      "width": 1440,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S04",
+      "width": 1440,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S05",
+      "width": 1440,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S06",
+      "width": 1440,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S07",
+      "width": 1440,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S08",
+      "width": 1440,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    },
+    {
+      "screen": "S09",
+      "width": 1440,
+      "noOverflow": true,
+      "fourTabs": true,
+      "noNavOverlap": true
+    }
+  ],
+  "checks": [
+    "indexedDbSurvivesReload",
+    "ownerLoginFlow",
+    "flagOffNoWriteEntry",
+    "waterUnknownReloadRetriesSamePayload",
+    "keyboardAnd200PercentZoom",
+    "noRuntimeErrors"
+  ],
+  "runtimeErrors": [],
+  "liveWrites": 0,
+  "deviceTests": "not run"
+}
