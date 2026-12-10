@@ -6,6 +6,7 @@ export function pageViewOnly(event:BeforeSendEvent):BeforeSendEvent|null {
   if(event.type!=='pageview')return null;
   try {
     const url=new URL(event.url);
+    if(url.pathname.startsWith('/review/quick-record')||url.pathname.startsWith('/api/owner'))return null;
     url.search='';
     url.hash='';
     return {...event,url:url.toString()};

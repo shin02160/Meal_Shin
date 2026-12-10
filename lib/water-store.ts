@@ -1,3 +1,4 @@
+import {isQuickPrivate} from './quick-record-privacy';
 import { dateBounds, isDate, timestamp } from './date';
 import { HttpError } from './errors';
 import { mealsFor, notion, queryNotion, text, type Page } from './notion';
@@ -35,7 +36,7 @@ export async function readWaterRange(start:string,until:string) {
     {property:'섭취 일시',date:{on_or_after:start+'T00:00:00+09:00'}},
     {property:'섭취 일시',date:{before:until+'T00:00:00+09:00'}},
   ]});
-  const records=rows.filter(page=>Number.isFinite(timestamp(page.properties['섭취 일시']?.date?.start)))
+  const records=rows.filter(page=>!isQuickPrivate(text(page.properties['메모']?.rich_text))).filter(page=>Number.isFinite(timestamp(page.properties['섭취 일시']?.date?.start)))
     .map(decodeWater).filter(row=>waterDay(row.at)>=start && waterDay(row.at)<until);
   const shared=new Map<string,Promise<Set<string>>>();
   const visible=await Promise.all(records.map(async row=>{
@@ -65,8 +66,9 @@ export async function ownedWater(id:string) {
   if(!visible.some(row=>row.id===id)) throw new HttpError(404,'공개 가능한 수분 기록을 찾을 수 없습니다.');
   return record;
 }
-export function validateWaterInput(body:Record<string,unknown>):WaterInput {
+export function validateWaterInput(body:Record<string,unknown>,privateOwner=false):WaterInput {
   const {at,kind,accuracy,amount,include,memo=''}=body;
+  if(!privateOwner&&typeof memo==='string'&&memo.includes('[meal-note:quick'))throw new HttpError(400,'앱 관리 표식은 수분 메모에 직접 입력할 수 없습니다.');
   if(typeof at!=='string' || !isDate(at.slice(0,10)) || !Number.isFinite(timestamp(at))) throw new HttpError(400,'섭취 시각을 확인해 주세요.');
   validateWaterDay(waterDay(at));
   if(!waterKinds.includes(kind as never) || !waterAccuracies.includes(accuracy as never)) throw new HttpError(400,'음료 종류와 기록 정확도를 확인해 주세요.');

@@ -1,3 +1,4 @@
+import {isQuickPrivate} from './quick-record-privacy';
 import type {Meal} from './contracts';
 import {notionDay,timestamp} from './date';
 import {HttpError} from './errors';
@@ -71,6 +72,7 @@ export function caffeineSnapshot(food:{basis:number|null;unit:string;brand:strin
 export function projectCaffeine(pages:Page[],allowedMealIds:Set<string>):CaffeineRecord[] {
  const seen=new Set<string>();
  return pages.flatMap(page=>{
+  if(isQuickPrivate(text(page.properties['메모']?.rich_text)))return [];
   if(seen.has(page.id))return [];seen.add(page.id);
   const p=page.properties,relations=p['관련 식단']?.relation??[];
   if(relations.some(row=>!allowedMealIds.has(canonicalId(row.id))))return [];

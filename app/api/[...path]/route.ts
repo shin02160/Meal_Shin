@@ -1,3 +1,4 @@
+import {quickRecordApi} from '../../../lib/quick-record-api';
 import {nutritionAutomationApi} from '../../../lib/nutrition-automation';
 import {syncAppleSleep} from '../../../lib/sleep-health-sync';
 import {wellnessApi} from '../../../lib/wellness-api';
@@ -74,6 +75,7 @@ async function handler(request: Request, context: {params: Promise<{path: string
   try {
     const {path} = await context.params;
     const route = path.join('/');
+    if(path[0]==='owner')return await quickRecordApi(request,path);
     // Shortcuts use their own bearer credential, never browser cookies or Origin alone.
     if(path[0]==='nutrition'&&(['nutrition/backfill','nutrition/events'].includes(route)||path.length===4&&path[1]==='meals'&&path[3]==='analyze'))return await nutritionAutomationApi(request,path);
     if(route==='sleep/apple-health/sync')return await syncAppleSleep(request);
