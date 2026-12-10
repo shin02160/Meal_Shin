@@ -1,24 +1,32 @@
 #define name Meal Note Sleep V1.1 Dry Run
 #define version 18
+#question mnSleepToken "설치 시 한 번만 개인 SLEEP_SYNC_TOKEN을 입력하세요. 공유용 파일에는 넣지 마세요." ""
 
 #include 'actions/calendar'
 #include 'actions/text'
 #include 'actions/web'
 
 
-action 'properties.health.quantity' healthStart(variable sample: 'WFInput'): date {
-    "WFContentItemPropertyName": "Start Date"
+// Full replacement: no user-defined action declarations.
+// Cherri 2.4 output requires scripts/finalize-sleep-shortcut.py before signing.
+// No embedded secrets. Manual validation shortcut; never registers an automation.
+@token = text(mnSleepToken)
+@token = trimWhitespace(@token)
+if !@token {
+    alert("최초 토큰 설정이 비어 있습니다. 단축어 맨 위의 텍스트에 개인 토큰을 한 번 설정하세요.")
+    stop()
 }
-
-action 'properties.health.quantity' healthEnd(variable sample: 'WFInput'): date {
-    "WFContentItemPropertyName": "End Date"
-}
-
-action 'properties.health.quantity' healthStage(variable sample: 'WFInput'): text {
-    "WFContentItemPropertyName": "Value"
-}
-
-action 'filter.health.quantity' healthSamples(): array {
+// Default for sleep measured in Korea. Change this saved setting for travel records.
+@zone = "Asia/Seoul"
+@now = currentDate()
+@from = adjustDate(@now, "Subtract", qty(48, "hr"))
+@windowStart = formatDate(@from, "Custom", "yyyy-MM-dd'T'HH:mm:ssXXX")
+@windowEnd = formatDate(@now, "Custom", "yyyy-MM-dd'T'HH:mm:ssXXX")
+@stamp = formatDate(@now, "Custom", "yyyyMMddHHmmssSSS")
+@nonceA = randomNumber(0, 999999999)
+@nonceB = randomNumber(0, 999999999)
+@requestID = "sleep-{@stamp}-{@nonceA}-{@nonceB}"
+@health = rawAction("is.workflow.actions.filter.health.quantity", {
     "WFContentItemFilter": {
         "Value": {
             "WFActionParameterFilterPrefix": 1,
@@ -34,29 +42,20 @@ action 'filter.health.quantity' healthSamples(): array {
     "WFContentItemSortProperty": "Start Date",
     "WFContentItemSortOrder": "Oldest First",
     "WFContentItemLimitEnabled": false
-}
-
-// No embedded secrets. Manual validation shortcut; never registers an automation.
-@token = prompt("개인 SLEEP_SYNC_TOKEN을 입력하세요. 토큰은 결과에 표시하지 않습니다.")
-if !@token { stop() }
-@zone = prompt("측정 당시 IANA 시간대를 확인하세요. 여행 중 과거 기록은 당시 시간대를 사용하세요.", "Text", "Asia/Seoul")
-@now = currentDate()
-@from = adjustDate(@now, "Subtract", qty(48, "hr"))
-@windowStart = formatDate(@from, "Custom", "yyyy-MM-dd'T'HH:mm:ssXXX")
-@windowEnd = formatDate(@now, "Custom", "yyyy-MM-dd'T'HH:mm:ssXXX")
-@stamp = formatDate(@now, "Custom", "yyyyMMddHHmmssSSS")
-@nonceA = randomNumber(0, 999999999)
-@nonceB = randomNumber(0, 999999999)
-@requestID = "sleep-{@stamp}-{@nonceA}-{@nonceB}"
-@health = healthSamples()
+})
 @parts = ""
 @separator = ""
 @accepted = 0
+@fromOrderText = formatDate(@from, "Custom", "yyyyMMddHHmmss")
+@nowOrderText = formatDate(@now, "Custom", "yyyyMMddHHmmss")
+@fromOrder = number(@fromOrderText)
+@nowOrder = number(@nowOrderText)
+@latestOrder = @fromOrder
 @latest = @from
 for sample in @health {
-    @start = healthStart(@sample)
-    @end = healthEnd(@sample)
-    @value = healthStage(@sample)
+    @start = rawAction("is.workflow.actions.properties.health.quantity", {"WFInput":"${@sample}","WFContentItemPropertyName":"Start Date"})
+    @end = rawAction("is.workflow.actions.properties.health.quantity", {"WFInput":"${@sample}","WFContentItemPropertyName":"End Date"})
+    @value = rawAction("is.workflow.actions.properties.health.quantity", {"WFInput":"${@sample}","WFContentItemPropertyName":"Value"})
     @rawStage = trimWhitespace("{@value}")
     @stage = ""
     if @rawStage == "코어 수면" { @stage = "core" }
@@ -79,9 +78,14 @@ for sample in @health {
     // Source is unavailable on the tested device. Never infer Apple Watch.
     @startDate = date("{@start}")
     @endDate = date("{@end}")
-    if @startDate >= @from {
-        if @endDate <= @now {
-            if @endDate > @startDate {
+    // Compare numeric calendar keys in the same Korea-local clock; do not emit date >=/<=.
+    @startOrderText = formatDate(@startDate, "Custom", "yyyyMMddHHmmss")
+    @endOrderText = formatDate(@endDate, "Custom", "yyyyMMddHHmmss")
+    @startOrder = number(@startOrderText)
+    @endOrder = number(@endOrderText)
+    if @startOrder >= @fromOrder {
+        if @endOrder <= @nowOrder {
+            if @endOrder > @startOrder {
                 @startISO = formatDate(@startDate, "Custom", "yyyy-MM-dd'T'HH:mm:ssXXX")
                 @endISO = formatDate(@endDate, "Custom", "yyyy-MM-dd'T'HH:mm:ssXXX")
                 @sampleObject = {"start": "{@startISO}", "end": "{@endISO}", "stage": "{@stage}", "sourceKind": "unknown"}
@@ -90,7 +94,10 @@ for sample in @health {
                 @accepted += 1
                 if @stage != "inBed" {
                     if @stage != "awake" {
-                        if @endDate > @latest { @latest = @endDate }
+                        if @endOrder > @latestOrder {
+                            @latest = @endDate
+                            @latestOrder = @endOrder
+                        }
                     }
                 }
             }
