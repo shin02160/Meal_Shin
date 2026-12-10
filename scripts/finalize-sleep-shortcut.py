@@ -4,9 +4,22 @@ The emitted unsigned file must be signed locally on macOS before installation.
 """
 from pathlib import Path
 import plistlib
+import sys
 
-path = Path(__file__).resolve().parents[1] / "docs/shortcuts/Meal Note Sleep V1.1 Dry Run_unsigned.shortcut"
+path = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "docs/shortcuts/Meal Note Sleep V1.1 Dry Run_unsigned.shortcut"
 shortcut = plistlib.loads(path.read_bytes())
+# Cherri 2.4 loses rawAction identifiers when their output is assigned to a variable.
+# Restore only the four known health reads, preserving all compiler UUID references.
+for action in shortcut['WFWorkflowActions']:
+    if action['WFWorkflowActionIdentifier'] != 'is.workflow.actions.rawaction':
+        continue
+    params = action['WFWorkflowActionParameters']
+    if 'WFContentItemFilter' in params:
+        action['WFWorkflowActionIdentifier'] = 'is.workflow.actions.filter.health.quantity'
+    elif params.get('WFContentItemPropertyName') in ('Start Date', 'End Date', 'Value'):
+        action['WFWorkflowActionIdentifier'] = 'is.workflow.actions.properties.health.quantity'
+    else:
+        raise ValueError('Unexpected rawAction: refuse to guess its native identifier')
 filters = [a for a in shortcut["WFWorkflowActions"] if a["WFWorkflowActionIdentifier"] == "is.workflow.actions.filter.health.quantity"]
 assert len(filters) == 1
 filters[0]["WFWorkflowActionParameters"]["WFContentItemFilter"] = {

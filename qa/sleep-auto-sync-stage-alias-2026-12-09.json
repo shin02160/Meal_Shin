@@ -1,0 +1,10 @@
+{
+  "compiled": true,
+  "observedAlias": "수면 시간",
+  "normalizedStage": "asleepUnspecified",
+  "nativeCompiledConditionVerified": true,
+  "unknownStageStillStops": true,
+  "emptyTokenImportQuestion": true,
+  "deviceExecuted": false,
+  "liveRequests": 0
+}

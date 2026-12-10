@@ -1,0 +1,15 @@
+{
+  "officialV230SyntaxPassed": true,
+  "usesUserConfirmedRawCapture": true,
+  "iPhoneDetailExecution": "pending",
+  "originalReadShortcutModified": false,
+  "newHealthQueries": 0,
+  "externalRequests": 0,
+  "expectedInput": "samples Health objects, not count or formatted text",
+  "fields": [
+    "Start Date",
+    "End Date",
+    "Value",
+    "Source"
+  ]
+}

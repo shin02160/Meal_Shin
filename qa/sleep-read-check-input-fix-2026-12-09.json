@@ -1,0 +1,17 @@
+{
+  "compiledWith": "Cherri 2.3.0",
+  "nativeQueryMatchesConfirmedBaseline": true,
+  "actions": [
+    "findSleepSamples",
+    "setSamples",
+    "runAutoSyncWithSamples"
+  ],
+  "unsigned": true,
+  "deviceExecuted": false,
+  "liveHealthRequests": 0,
+  "existingTests": {
+    "passed": 245,
+    "failed": 0
+  },
+  "nextBuild": "passed"
+}

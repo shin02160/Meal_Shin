@@ -1,0 +1,8 @@
+{
+  "endpoint": "current",
+  "status": 401,
+  "signedArchive": false,
+  "contentType": "application/json",
+  "result": "error",
+  "message": "Not valid api key"
+}

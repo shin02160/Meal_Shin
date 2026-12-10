@@ -1,0 +1,9 @@
+{
+  "officialV230Syntax": true,
+  "deviceBasicCheck": "MN_CHECK_OK",
+  "deviceValueCheck": "MN_VALUE_OK",
+  "deviceHealthMetadataCheck": "pending",
+  "externalRequests": 0,
+  "tokenIncluded": false,
+  "purpose": "diagnose iOS fork native Health filter metadata, official CLI syntax alone is insufficient"
+}

@@ -1,0 +1,39 @@
+{
+  "compiler": "Cherri v2.4.0",
+  "customDeclarations": 0,
+  "postprocessingRequired": true,
+  "checks": [
+    {
+      "freshProcess": 1,
+      "compiled": true,
+      "dryRunOnly": true,
+      "nativeHealthActions": true,
+      "runtimeInputPrompts": 0,
+      "oneTimeTokenSetup": true
+    },
+    {
+      "freshProcess": 2,
+      "compiled": true,
+      "dryRunOnly": true,
+      "nativeHealthActions": true,
+      "runtimeInputPrompts": 0,
+      "oneTimeTokenSetup": true
+    },
+    {
+      "freshProcess": 3,
+      "compiled": true,
+      "dryRunOnly": true,
+      "nativeHealthActions": true,
+      "runtimeInputPrompts": 0,
+      "oneTimeTokenSetup": true
+    },
+    {
+      "legacyHealthStartCoexistence": true
+    },
+    {
+      "actualDuplicateDeclarationRejected": true
+    }
+  ],
+  "deviceExecution": false,
+  "networkRequests": 0
+}
