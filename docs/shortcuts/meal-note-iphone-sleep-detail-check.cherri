@@ -1,0 +1,41 @@
+#define name Meal Note Sleep Detail Check
+#define version 18
+
+// Input: actual Health samples from the confirmed Read Check shortcut.
+// No Health query, token, external network or DB write.
+@sampleCount = count(ShortcutInput)
+if @sampleCount == 0 {
+    rawAction("is.workflow.actions.showresult", {
+        "Text": "전달된 수면 샘플이 없습니다. 실행 액션의 입력을 samples로 설정해 주세요."
+    })
+    stop()
+}
+
+@sample = rawAction("is.workflow.actions.getitemfromlist", {
+    "WFInput": "${ShortcutInput}",
+    "WFItemSpecifier": "First Item"
+})
+
+@start = rawAction("is.workflow.actions.properties.health.quantity", {
+    "WFInput": "${@sample}",
+    "WFContentItemPropertyName": "Start Date"
+})
+
+@end = rawAction("is.workflow.actions.properties.health.quantity", {
+    "WFInput": "${@sample}",
+    "WFContentItemPropertyName": "End Date"
+})
+
+@stage = rawAction("is.workflow.actions.properties.health.quantity", {
+    "WFInput": "${@sample}",
+    "WFContentItemPropertyName": "Value"
+})
+
+@source = rawAction("is.workflow.actions.properties.health.quantity", {
+    "WFInput": "${@sample}",
+    "WFContentItemPropertyName": "Source"
+})
+
+rawAction("is.workflow.actions.showresult", {
+    "Text": "MN_SLEEP_DETAIL\n전달 건수: {@sampleCount}\n첫 샘플 시작: {@start}\n첫 샘플 종료: {@end}\n수면 단계: {@stage}\n출처: {@source}\n출처가 비어 있으면 기기 미확인입니다.\n외부 전송 및 DB 저장 없음"
+})

@@ -1,0 +1,10 @@
+#define name Meal Note Value Check
+#define version 18
+
+@value = rawAction("is.workflow.actions.gettext", {
+    "WFTextActionText": "MN_VALUE_OK"
+})
+
+rawAction("is.workflow.actions.showresult", {
+    "Text": "{@value}"
+})

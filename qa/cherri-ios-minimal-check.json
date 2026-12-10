@@ -1,0 +1,27 @@
+{
+  "compiler": "official v2.3.0",
+  "checks": [
+    {
+      "freshProcess": 1,
+      "nativeAction": "is.workflow.actions.showresult",
+      "actionCount": 1,
+      "healthReads": 0,
+      "networkActions": 0
+    },
+    {
+      "freshProcess": 2,
+      "nativeAction": "is.workflow.actions.showresult",
+      "actionCount": 1,
+      "healthReads": 0,
+      "networkActions": 0
+    },
+    {
+      "freshProcess": 3,
+      "nativeAction": "is.workflow.actions.showresult",
+      "actionCount": 1,
+      "healthReads": 0,
+      "networkActions": 0
+    }
+  ],
+  "iPhoneExecution": "not_run"
+}

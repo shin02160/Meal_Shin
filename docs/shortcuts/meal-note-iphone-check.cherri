@@ -1,0 +1,7 @@
+#define name Meal Note Cherri Check
+#define version 18
+
+// No custom declarations, variables, permissions, health reads or network requests.
+rawAction("is.workflow.actions.showresult", {
+    "Text": "MN_CHECK_OK - Cherri 기본 실행 확인 완료"
+})

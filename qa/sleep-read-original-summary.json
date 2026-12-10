@@ -1,0 +1,16 @@
+{
+  "actions": 9,
+  "signaturePayloadDecoded": true,
+  "originalUnchangedSha256": "f3cd9817fe81bf5adc580250ea42afa4ab107aaca3d9e565326a0592219f0e2b",
+  "identifiers": [
+    "is.workflow.actions.date",
+    "is.workflow.actions.setvariable",
+    "is.workflow.actions.adjustdate",
+    "is.workflow.actions.setvariable",
+    "is.workflow.actions.filter.health.quantity",
+    "is.workflow.actions.setvariable",
+    "is.workflow.actions.count",
+    "is.workflow.actions.setvariable",
+    "is.workflow.actions.showresult"
+  ]
+}

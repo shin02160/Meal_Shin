@@ -1,0 +1,10 @@
+{
+  "officialCompiler": "v2.3.0",
+  "syntaxCompiled": true,
+  "officialUnpatchedCaptureBugPresent": true,
+  "purpose": "diagnose installed iOS fork output-capture patch, not a production shortcut",
+  "healthReads": 0,
+  "networkActions": 0,
+  "iPhoneValueCheck": "pending",
+  "iPhoneBasicCheck": "user screenshot MN_CHECK_OK"
+}
