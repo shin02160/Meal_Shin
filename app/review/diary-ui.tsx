@@ -24,13 +24,13 @@ export function DiaryIcon({name,size=22}:{name:keyof typeof paths;size?:number})
 
 export function DiaryNav({active,date}:{active:'home'|'records'|'goals'|'analysis';date:string}) {
   const links = [
-    {key:'home',href:'/review/home?date='+date,label:'오늘',icon:'home'},
+    {key:'home',href:'/review/home',label:'오늘',icon:'home'},
     {key:'records',href:'/review?date='+date,label:'기록',icon:'record'},
     {key:'goals',href:'/review/goals',label:'개선 목표',icon:'goal'},
     {key:'analysis',href:'/review/weekly',label:'분석',icon:'analysis'},
   ] as const;
   return <nav className="diary-nav" aria-label="Meal Note 메뉴">
-    {links.map(link=><Link href={link.href} key={link.key} aria-current={active===link.key?'page':undefined}>
+    {links.map(link=><Link href={link.href} prefetch={link.key==='home'?false:undefined} key={link.key} aria-current={active===link.key?'page':undefined}>
       <DiaryIcon name={link.icon}/><span>{link.label}</span>
     </Link>)}
   </nav>;

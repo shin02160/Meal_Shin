@@ -2,6 +2,7 @@ import { FoodLibrary } from '../food-library';
 import {WellnessScreen} from '../wellness-screen';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
+import {reviewEntryDate} from '../../../lib/review-entry';
 import { todayKst } from '../../../lib/date';
 import { completedWeek,periodFor,periodKey } from '../../../lib/period';
 import { isPublicHost } from '../../../lib/public-host';
@@ -22,7 +23,7 @@ export default async function Page({params,searchParams}:{params:Promise<{view:s
   const today = todayKst();
   if(view==='home') {
     const {date}=await searchParams;
-    return <ReviewScreen initialScreen="home" initialDate={date&&isDate(date)&&date!=='9999-12-31'?date:today} publicAccess/>;
+    return <ReviewScreen initialScreen="home" initialDate={reviewEntryDate(date,today)} publicAccess/>;
   }
   if(view==='wellness'){const q=await searchParams;const day=q.date&&isDate(q.date)&&q.date>='1901-01-02'&&q.date<=today?q.date:today;return <DiaryShell className="diary-app editorial-app" header={<ReviewHeader brandHref="/review/home"></ReviewHeader>} navigation={<DiaryNav active="analysis" date={day}/>}><WellnessScreen initialDate={day} today={today} initialMode={q.mode==='weekly'||q.mode==='monthly'?q.mode:'day'}/></DiaryShell>;}
   if(view==='foods') {const {food}=await searchParams;return <DiaryShell className="diary-app" header={<ReviewHeader brandHref="/review/home"></ReviewHeader>} navigation={<DiaryNav active="records" date={today}/>}><FoodLibrary foodId={food}/></DiaryShell>;}

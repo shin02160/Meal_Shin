@@ -1,5 +1,7 @@
 'use client';
 import Link from 'next/link';
+import {useSearchParams} from 'next/navigation';
+import {reviewEntryDate} from '../../lib/review-entry';
 import {DailyAIReview} from './daily-ai-review';
 import {WellnessHeading} from './wellness-ui';
 import {MealSummaryCard} from './meal-summary-card';
@@ -36,7 +38,8 @@ const unauthorized = (error: unknown) => error instanceof RequestError && [401, 
 type Day = {date: string; meals: Meal[]; review: Review};
 
 export function ReviewScreen({initialDate,publicAccess,initialScreen='records',initialMealId='',fromHome=false}: {initialDate:string;publicAccess:boolean;nextView?:'weekly'|'monthly'|'goals'|'home'|'foods'|'wellness';initialScreen?:'home'|'records';initialMealId?:string;fromHome?:boolean}) {
-  const [date, setDate] = useState(initialDate);
+  const searchParams=useSearchParams();
+  const date=reviewEntryDate(searchParams?.get('date'),initialDate);
   const [revision, setRevision] = useState(0);
   const [day, setDay] = useState<Day | null>(null);
   const [drafts, setDrafts] = useState<Record<string,string>>({});
@@ -100,8 +103,8 @@ export function ReviewScreen({initialDate,publicAccess,initialScreen='records',i
     setSaveError('');
     setSaved(false);
     const params=new URLSearchParams(location.search);params.set('date',next);params.delete('meal');params.delete('from');
-    history.replaceState(history.state,'',location.pathname+'?'+params);
-    setDate(next);
+    // Let Next.js copy its internal history state and notify useSearchParams.
+    history.replaceState(null,'',location.pathname+'?'+params);
   }
   function reload() {
     connect();

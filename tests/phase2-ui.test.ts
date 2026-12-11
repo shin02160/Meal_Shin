@@ -23,7 +23,7 @@ for(const active of ['home','records','goals','analysis'] as const){
  test('shared navigation has four routes and selects '+active,()=>{
   const html=renderToStaticMarkup(createElement(DiaryNav,{active,date:'2026-11-30'}));
   assert.equal((html.match(/aria-current="page"/g)||[]).length,1);
-  assert.match(html,/\/review\/home\?date=2026-11-30/);assert.match(html,/\/review\/goals/);assert.match(html,/\/review\/weekly/);
+  assert.match(html,/href="\/review\/home"/);assert.match(html,/\/review\/goals/);assert.match(html,/\/review\/weekly/);
   assert.equal((html.match(/<a /g)||[]).length,4);
  });
 }
