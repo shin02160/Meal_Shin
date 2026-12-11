@@ -243,6 +243,13 @@ test('water API persists records once, resumes partial sync and protects private
   failWaterRead=true;
   assert.equal((await api('water?date=2026-11-29')).status,502);
   failWaterRead=false;
+  const beforeUnclassified=await daily();
+  const unclassifiedId=randomUUID();
+  rows.push({
+    ...rowById(coffee.recordId),id:unclassifiedId,
+    properties:{...rowById(coffee.recordId).properties,'음료 종류':{select:null},'섭취량(mL)':{number:500}},
+  });
+  assert.deepEqual(await daily(),beforeUnclassified);
   const period=await (await api('water/summary?type=monthly&key=2026-11')).json();
   assert.equal(period.current.eligibleDays,2);
   assert.equal(period.previous.average,null);

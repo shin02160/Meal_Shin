@@ -11,13 +11,17 @@ export const waterFields = {
   '기록명':'title','섭취 일시':'date','음료 종류':'select','섭취량(mL)':'number',
   '기록 정확도':'select','목표 집계 여부':'checkbox','관련 식단':'relation','메모':'rich_text',
 };
+function hasKnownWaterKind(page:Page) {
+  const kind=page.properties['음료 종류']?.select?.name;
+  return waterKinds.some(value=>value===kind);
+}
 export function decodeWater(page:Page):WaterRecord {
   const p=page.properties;
   const amount=p['섭취량(mL)']?.number;
   const kind=p['음료 종류']?.select?.name as WaterRecord['kind'];
   const accuracy=p['기록 정확도']?.select?.name as WaterRecord['accuracy'];
   if(p['관련 식단']?.has_more) throw new HttpError(409,'수분 기록의 식단 연결을 모두 확인할 수 없습니다.');
-  if(!waterKinds.includes(kind)) throw new HttpError(409,'수분 기록의 음료 종류를 확인해 주세요.');
+  if(!hasKnownWaterKind(page)) throw new HttpError(409,'수분 기록의 음료 종류를 확인해 주세요.');
   return {
     id:page.id,revision:page.last_edited_time ?? '',title:text(p['기록명']?.title),
     at:p['섭취 일시']?.date?.start ?? '',kind,
@@ -36,7 +40,8 @@ export async function readWaterRange(start:string,until:string) {
     {property:'섭취 일시',date:{on_or_after:start+'T00:00:00+09:00'}},
     {property:'섭취 일시',date:{before:until+'T00:00:00+09:00'}},
   ]});
-  const records=rows.filter(page=>!isQuickPrivate(text(page.properties['메모']?.rich_text))).filter(page=>Number.isFinite(timestamp(page.properties['섭취 일시']?.date?.start)))
+  const records=rows.filter(page=>!isQuickPrivate(text(page.properties['메모']?.rich_text)))
+    .filter(page=>hasKnownWaterKind(page) && Number.isFinite(timestamp(page.properties['섭취 일시']?.date?.start)))
     .map(decodeWater).filter(row=>waterDay(row.at)>=start && waterDay(row.at)<until);
   const shared=new Map<string,Promise<Set<string>>>();
   const visible=await Promise.all(records.map(async row=>{
