@@ -1,5 +1,6 @@
-import {stripQuickMetadata} from './quick-record-privacy';
+import {stripQuickMetadata,quickMetadata} from './quick-record-privacy';
 import {canonicalId} from './food-id';
+import {canonicalSourceKey,intakeIntegrity,type FoodReference} from './nutrition-integrity';
 export {canonicalId} from './food-id';
 import {nutritionJobStates} from './nutrition-job-state';
 import {nutritionPeriod} from './nutrition-analysis';
@@ -18,7 +19,7 @@ export async function validateFoodSchema(source:string,fields:Record<string,stri
   const schema=await notion<{properties:Record<string,{type:string;relation?:{data_source_id?:string}}>}>('/data_sources/'+encodeURIComponent(source));
   const invalid=Object.entries(fields).filter(([name,type])=>schema.properties[name]?.type!==type).map(([name])=>name);
   if(source===process.env.NOTION_FOOD_INTAKE_DATA_SOURCE_ID) for(const [name,target] of [['관련 식단',mealSource()],['관련 식품',foodSource()]]) {
-    if(schema.properties[name]?.relation?.data_source_id!==target) invalid.push(name+' 대상 DB');
+    if(canonicalId(schema.properties[name]?.relation?.data_source_id??'')!==canonicalId(target)) invalid.push(name+' 대상 DB');
   }
   if(invalid.length) throw new HttpError(409,'Notion 스키마를 확인해 주세요: '+invalid.join(', '));
 }
@@ -44,10 +45,12 @@ export function projectIntakes(pages:Page[],allowedIds:string[]):Intake[] {
     if(foods.length>1||p['관련 식단']?.has_more||p['관련 식품']?.has_more) throw new HttpError(409,'섭취 기록의 관계는 식단·식품별 최대 1개여야 합니다.');
     if(seen.has(canonicalId(page.id))) return [];
     seen.add(canonicalId(page.id));
-    const key=text(p['원본 키']?.rich_text);
+    const key=canonicalSourceKey(text(p['원본 키']?.rich_text));
     if(key&&keys.has(key)) throw new HttpError(409,'동일 원본 키의 섭취 기록이 중복되어 있습니다. 소계를 표시하지 않습니다.');
     if(key) keys.add(key);
-    return [{id:page.id,mealId:allowed.get(canonicalId(meals[0].id))!,foodId:foods[0]?.id??null,name:text(p['섭취 항목']?.title),amount:numberValue(page,'섭취량'),unit:p['섭취 단위']?.select?.name??'',accuracy:p['섭취 정확도']?.select?.name??'미확인',nutritionAccuracy:p['영양 정확도']?.select?.name??'미확인',basis:stripQuickMetadata(text(p['산정 근거']?.rich_text)),key:text(p['원본 키']?.rich_text),groups:(p['식품군']?.multi_select??[]).map(item=>item.name),nutrition:readNutrition(page)}];
+    let consumptionBasis:'provided'|'consumed'|'unknown'='unknown';
+    try{const meta=quickMetadata<{basis?:string;portion?:string}>(text(p['산정 근거']?.rich_text));if(meta?.basis==='ordered_portion')consumptionBasis='provided';else if(meta?.basis==='personal_serving'&&['all','fraction','little'].includes(meta.portion||''))consumptionBasis='consumed';}catch{throw new HttpError(409,'섭취 근거의 관리 정보가 손상되었습니다. 원문을 보호하고 자동 수정하지 않습니다.');}
+    return [{consumptionBasis,id:page.id,mealId:allowed.get(canonicalId(meals[0].id))!,foodId:foods[0]?.id??null,name:text(p['섭취 항목']?.title),amount:numberValue(page,'섭취량'),unit:p['섭취 단위']?.select?.name??'',accuracy:p['섭취 정확도']?.select?.name??'미확인',nutritionAccuracy:p['영양 정확도']?.select?.name??'미확인',basis:stripQuickMetadata(text(p['산정 근거']?.rich_text)),key:text(p['원본 키']?.rich_text),groups:(p['식품군']?.multi_select??[]).map(item=>item.name),nutrition:readNutrition(page)}];
   });
 }
 export async function intakesFor(mealIds:string[]) {
@@ -61,6 +64,21 @@ export async function sharedMealsRange(start:string,end:string) {
   const pages=await queryNotion(mealSource(),mealFields,{and:[{property:'공유 여부',checkbox:{equals:true}},{property:'식사 시작',date:{on_or_after:start+'T00:00:00+09:00'}},{property:'식사 시작',date:{before:shiftDate(end,1)+'T00:00:00+09:00'}}]});
   const days=[...new Set(pages.map(page=>notionDay(page.properties['식사 시작']?.date?.start??'')).filter(day=>day>=start&&day<=end))];
   return days.flatMap(day=>projectMeals(pages,day)).sort((a,b)=>a.startAt.localeCompare(b.startAt));
+}
+// Fetch only references of already-authorized meals. Per-item read failures must
+// not masquerade as an empty intake list or as unverified nutrition metadata.
+export async function withFoodReferences(items:Intake[]):Promise<Intake[]> {
+  const refs=new Map<string,FoodReference|null>();
+  const ids=[...new Set(items.flatMap(item=>item.foodId?[canonicalId(item.foodId)]:[]))];
+  for(let at=0;at<ids.length;at+=5)await Promise.all(ids.slice(at,at+5).map(async id=>{
+    try{
+      const page=await notion<Page&{parent?:{data_source_id?:string};archived?:boolean;in_trash?:boolean}>('/pages/'+id);
+      if(canonicalId(page.parent?.data_source_id??'')!==canonicalId(foodSource())||page.archived||page.in_trash)throw new Error('UNAVAILABLE');
+      const {name,brand,source,accuracy,checked,description}=projectFood(page);
+      refs.set(id,{id:page.id,name,brand,source,accuracy,checked,description});
+    }catch{refs.set(id,null);}
+  }));
+  return items.map(item=>({...item,integrity:intakeIntegrity(item,item.foodId?refs.get(canonicalId(item.foodId))??null:null,!!item.foodId&&!refs.get(canonicalId(item.foodId)))}));
 }
 export async function foodLibrary() {
   await validateFoodSchema(foodSource(),foodFields);
@@ -83,13 +101,15 @@ export async function nutritionRange(start:string,end:string) {
   const current=meals.filter(meal=>notionDay(meal.startAt)>=start&&notionDay(meal.startAt)<=end);
   const rhythm=eatingRhythm(meals,start,end);
   try {
-    const items=await intakesFor(current.map(meal=>meal.id));
+    const items=await withFoodReferences(await intakesFor(current.map(meal=>meal.id)));
     const states=await nutritionJobStates(current,items);
-    return {analysis:nutritionPeriod(current,items,start,end),start,end,rhythm,meals:current.map(meal=>({...mealNutrition(meal,items),job:states.get(meal.id)??null,date:notionDay(meal.startAt),title:meal.category||'식사 기록'})),subtotal:nutritionSubtotal(items),nutritionError:''};
+    return {analysis:nutritionPeriod(current,items,start,end),start,end,rhythm,meals:current.map(meal=>({...mealNutrition(meal,items),intakeUnavailable:false,job:states.get(meal.id)??null,date:notionDay(meal.startAt),title:meal.category||'식사 기록'})),subtotal:nutritionSubtotal(items),nutritionError:''};
   } catch(error) {
-    return {analysis:null,start,end,rhythm,meals:[],subtotal:null,nutritionError:error instanceof HttpError?error.message:'영양 기록을 불러오지 못했습니다.'};
+    const analysis=nutritionPeriod(current,[],start,end);analysis.composition.sourceValidation='unavailable';
+    return {analysis,start,end,rhythm,meals:current.map(meal=>({...mealNutrition(meal,[]),intakeUnavailable:true,job:null,date:notionDay(meal.startAt),title:meal.category||'식사 기록'})),subtotal:null,nutritionError:error instanceof HttpError?error.message:'영양 기록을 불러오지 못했습니다.'};
   }
 }
-export type NutritionView=Awaited<ReturnType<typeof nutritionRange>>;
+// Preserve the nullable analysis contract accepted by older clients/error fixtures.
+export type NutritionView=Omit<Awaited<ReturnType<typeof nutritionRange>>,'analysis'>&{analysis:ReturnType<typeof nutritionPeriod>|null};
 export type LibraryView=Awaited<ReturnType<typeof foodLibrary>>;
 

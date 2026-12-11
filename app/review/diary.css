@@ -326,3 +326,11 @@ body:has(.diary-app){background:#fff8f5}
 .diary-app .meal-summary{padding:20px;border:1px solid var(--border);border-radius:var(--radius-panel);background:var(--surface)}
 .meal-summary>h3{padding:8px 12px;margin:0 0 16px;background:var(--wellness-meal);border-radius:var(--radius-control)}.meal-summary h4{margin:16px 0 8px}.meal-summary-nutrients{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.meal-summary-nutrients>div{padding:12px;background:var(--alt);border-radius:var(--radius-control);min-width:0;overflow-wrap:anywhere}.meal-summary-nutrients dd{margin:4px 0;font-size:1.125rem;font-weight:600}.meal-summary-nutrients small{display:block;font-size:.75rem;color:var(--muted)}.diary-app .meal-summary>.nutrition-panel{margin-bottom:0}.diary-app .meal-summary>.health-panel{margin-block:16px}.meal-summary>.nutrition-panel>summary{font-size:.875rem}
 @media(max-width:767px){.diary-app .meal-summary{padding:16px}.meal-summary-nutrients{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Composition shares the Editorial surfaces, typography and semantic colors. */
+.composition-list{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.composition-list>li{padding:12px 0;border-bottom:1px solid var(--border);min-width:0;overflow-wrap:anywhere}
+.composition-heading{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;justify-content:space-between}
+.composition-status{font-size:.75rem;color:var(--muted)}
+.composition-list p{margin:4px 0;font-size:.875rem}
+.composition-meal{margin:16px 0}.composition-meal h4{font-size:.875rem;color:var(--muted);margin:0 0 8px}

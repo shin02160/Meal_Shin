@@ -1,3 +1,4 @@
+import {canonicalSourceKey} from './nutrition-integrity';
 import {nutritionStateKey,intakeReceipt} from './nutrition-job-state';
 import {timingSafeEqual,createHash} from 'node:crypto';
 import {redis} from './auth';import {HttpError,json} from './errors';
@@ -56,9 +57,9 @@ export async function applyNutritionPlan(plan:NutritionPlan,requestId:string,con
    for(const item of job.plan.items){
     if(item.action==='hold'||item.action==='existing')continue;
     await guard.ensure();
-    await withReportLock('food-intake:'+item.key,async itemGuard=>{
+    await withReportLock('food-intake:'+canonicalSourceKey(item.key),async itemGuard=>{
     if(mealNutritionVersion(await nutritionMeal(plan.mealId))!==job.plan.expectedMealVersion)throw new HttpError(409,'처리 중 식단이 변경되었습니다.');
-    const all=await intakesFor([plan.mealId]),matches=all.filter(row=>row.key===item.key);
+    const all=await intakesFor([plan.mealId]),matches=all.filter(row=>canonicalSourceKey(row.key)===canonicalSourceKey(item.key));
     if(matches.length>1)throw new HttpError(409,'중복 섭취 기록을 확인해 주세요.');
     const expected=expectedItem(item,plan.mealId);
     if(job.operations[item.key]){
@@ -68,8 +69,8 @@ export async function applyNutritionPlan(plan:NutritionPlan,requestId:string,con
     if(item.before?(matches.length!==1||nutritionHash(matches[0])!==nutritionHash(item.before)):matches.length>0)throw new HttpError(409,'기존 섭취 기록이 변경되었습니다. 새 dry-run으로 검토해 주세요.');
     job.operations[item.key]='writing';await saveJob(job);await itemGuard.ensure();
     try{if(item.before)await notion('/pages/'+item.before.id,'PATCH',{properties:properties(expected)});
-    else await itemGuard.create('food-intake:'+item.key,()=>notion('/pages','POST',{parent:{type:'data_source_id',data_source_id:intakeSource()},properties:properties(expected)}));}catch(error){if(error instanceof NotionError&&[400,401,403,404,429].includes(error.upstreamStatus??0)){delete job.operations[item.key];await saveJob(job);}throw error;}
-    const verified=(await intakesFor([plan.mealId])).filter(row=>row.key===item.key);
+    else await itemGuard.create('food-intake:'+canonicalSourceKey(item.key),()=>notion('/pages','POST',{parent:{type:'data_source_id',data_source_id:intakeSource()},properties:properties(expected)}));}catch(error){if(error instanceof NotionError&&[400,401,403,404,429].includes(error.upstreamStatus??0)){delete job.operations[item.key];await saveJob(job);}throw error;}
+    const verified=(await intakesFor([plan.mealId])).filter(row=>canonicalSourceKey(row.key)===canonicalSourceKey(item.key));
     if(verified.length!==1||!sameIntake(verified[0],expected))throw new HttpError(503,'영양 저장 후 재조회 값이 일치하지 않습니다. 같은 작업 ID로 확인해 주세요.');
     job.operations[item.key]='done';await saveJob(job);
     });

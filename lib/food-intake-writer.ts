@@ -1,3 +1,4 @@
+import {canonicalSourceKey} from './nutrition-integrity';
 // Server-only importer service. No public food/meal-write endpoint.
 // Call only from an explicitly authorized Notion automation, never from browser UI.
 import { HttpError } from './errors';
@@ -18,11 +19,12 @@ export function sourceKey(input:IntakeInput) {
 export async function upsertFoodIntake(input:IntakeInput) {
   const key=sourceKey(input);
   if(!input.name.trim()||input.name.length>500||input.basis.length>1900||!Number.isFinite(input.amount)||input.amount<0||!['g','mL'].includes(input.unit)||!['확인값','추정값','미확인'].includes(input.accuracy)||input.groups.some(group=>!['탄수화물','단백질','채소','과일','지방','기타'].includes(group))) throw new HttpError(422,'섭취 항목과 산정 근거를 확인해 주세요.');
-  return withReportLock('food-intake:'+sourceKey(input),async guard=>{
+  return withReportLock('food-intake:'+canonicalSourceKey(sourceKey(input)),async guard=>{
     await validateFoodSchema(intakeSource(),intakeFields);
     const meal=await notion<Page&{parent?:{data_source_id?:string};archived?:boolean;in_trash?:boolean}>('/pages/'+input.mealId);
     if(canonicalId(meal.parent?.data_source_id??'')!==canonicalId(mealSource())||meal.archived||meal.in_trash) throw new HttpError(422,'Meal Log의 식단 관계를 확인해 주세요.');
-    const existing=await queryNotion(intakeSource(),intakeFields,{property:'원본 키',rich_text:{equals:key}});
+    const inventory=await queryNotion(intakeSource(),intakeFields,{property:'관련 식단',relation:{contains:input.mealId}});
+    const existing=inventory.filter(page=>canonicalSourceKey(text(page.properties['원본 키']?.rich_text))===canonicalSourceKey(key));
     if(existing.length>1) throw new HttpError(409,'동일 원본 키가 중복되어 있습니다. Notion 기록을 검토해 주세요.');
     if(existing[0]) {
       const p=existing[0].properties;
@@ -44,10 +46,10 @@ export async function upsertFoodIntake(input:IntakeInput) {
       nutritionAccuracy=food.accuracy==='제품 표시'?'제품 표시 기반':['공식 자료','추정'].includes(food.accuracy)?'추정':'미확인';
     }
     if(Object.values(nutrition).some(value=>value!==null&&(!Number.isFinite(value)||value!<0))) throw new HttpError(422,'영양 스냅샷을 확인해 주세요.');
-    const properties={'섭취 항목':{title:[{type:'text',text:{content:input.name}}]},'관련 식단':{relation:[{id:input.mealId}]},'관련 식품':{relation:input.foodId?[{id:input.foodId}]:[]},'원본 키':rich(key),'섭취량':{number:input.amount},'섭취 단위':{select:{name:input.unit}},'섭취 정확도':{select:{name:input.accuracy}},'영양 정확도':{select:{name:nutritionAccuracy}},'식품군':{multi_select:input.groups.map(name=>({name}))},'산정 근거':rich(input.basis),...Object.fromEntries(nutrientNames.slice(0,6).map(name=>[name,{number:nutrition[name]??null}]))};
+    const properties={'섭취 항목':{title:[{type:'text',text:{content:input.name}}]},'관련 식단':{relation:[{id:input.mealId}]},'관련 식품':{relation:input.foodId?[{id:input.foodId}]:[]},'원본 키':rich(existing[0]?text(existing[0].properties['원본 키']?.rich_text):key),'섭취량':{number:input.amount},'섭취 단위':{select:{name:input.unit}},'섭취 정확도':{select:{name:input.accuracy}},'영양 정확도':{select:{name:nutritionAccuracy}},'식품군':{multi_select:input.groups.map(name=>({name}))},'산정 근거':rich(input.basis),...Object.fromEntries(nutrientNames.slice(0,6).map(name=>[name,{number:nutrition[name]??null}]))};
     await guard.ensure();
     const result=existing[0]?await notion<Page>('/pages/'+existing[0].id,'PATCH',{properties}):await guard.create('food-intake:'+sourceKey(input),()=>notion<Page>('/pages','POST',{parent:{type:'data_source_id',data_source_id:intakeSource()},properties}));
-    const verified=await queryNotion(intakeSource(),intakeFields,{property:'원본 키',rich_text:{equals:key}});
+    const verified=(await queryNotion(intakeSource(),intakeFields,{property:'관련 식단',relation:{contains:input.mealId}})).filter(page=>canonicalSourceKey(text(page.properties['원본 키']?.rich_text))===canonicalSourceKey(key));
     if(verified.length!==1||canonicalId(verified[0].id)!==canonicalId(result.id)||verified[0].properties['섭취량']?.number!==input.amount) throw new HttpError(409,'섭취 기록 저장 결과를 확인하지 못했습니다. 원본 키로 재조회 후 검토해 주세요.');
     return verified[0];
   });

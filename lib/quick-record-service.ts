@@ -1,5 +1,6 @@
 import {HttpError} from './errors';
 import {type QuickRecord,type QuickResult,quickId,validateQuickPatch} from './quick-record-contracts';
+export class QuickPreflightError extends HttpError {readonly writeNotAttempted=true;constructor(){super(503,'식품 자료 조회를 완료하지 못했습니다. 부모 기록을 유지하고 같은 요청으로 다시 시도해 주세요.');}}
 export type QuickJob={input?:Record<string,unknown>;hash:string;recordId:string;expectedRevision:string;target:QuickRecord;steps:Record<string,{state:'writing'|'verified'|'failed'|'unknown_outcome';pageId?:string;expected?:unknown}>;result?:QuickResult};
 export type QuickRepository={load(id:string):Promise<QuickRecord>;saveDraft(record:QuickRecord):Promise<QuickRecord>;job(id:string):Promise<QuickJob|null>;saveJob(id:string,job:QuickJob):Promise<void>;active(id:string):Promise<string|null>;setActive(id:string,requestId:string|null):Promise<void>;fingerprint(value:unknown):string;lock<T>(id:string,run:()=>Promise<T>):Promise<T>;prepare(previous:QuickRecord,next:QuickRecord):Promise<Record<string,unknown>>;write(step:string,previous:QuickRecord,next:QuickRecord,expected:unknown):Promise<string>;verify(step:string,pageId:string,previous:QuickRecord,next:QuickRecord,expected:unknown):Promise<void|string[]>;readRevision(record:QuickRecord):Promise<string>};
 export async function saveQuickRecord(repo:QuickRepository,id:string,raw:Record<string,unknown>):Promise<QuickResult>{
@@ -39,6 +40,7 @@ export async function saveQuickRecord(repo:QuickRepository,id:string,raw:Record<
     const notes=await repo.verify(step,state.pageId,previous,next,state.expected);warnings.push(...notes||[]);state.state='verified';await repo.saveJob(requestId,job);
    }catch(error){
     if(state.pageId)state.state='unknown_outcome';
+    else if(error instanceof QuickPreflightError)state.state='failed';
     else if(error instanceof HttpError&&[400,401,403,404,409,413,415,422,429].includes(error.status))state.state='failed';
     else state.state='unknown_outcome';
     await repo.saveJob(requestId,job);warnings.push('일부 저장 결과 확인이 필요합니다. 입력과 성공한 항목을 유지했습니다.');break;

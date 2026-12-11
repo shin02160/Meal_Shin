@@ -2,14 +2,14 @@ import {nutritionJobStates} from './nutrition-job-state';
 import {todayKst} from './date';
 import {nutritionMeal} from './nutrition-automation';
 import {mealNutrition} from './nutrition';
-import {intakesFor} from './food-store';
+import {intakesFor,withFoodReferences} from './food-store';
 import { isDate } from './date';
 import { HttpError,json } from './errors';
 import { foodLibrary,nutritionRange } from './food-store';
 import { periodFor } from './period';
 export async function nutritionApi(request:Request,path:string[]) {
   if(request.method!=='GET') return json({error:'영양 기록과 식품 라이브러리는 조회만 가능합니다.'},405,{Allow:'GET'});
-  if(path.length===3&&path[1]==='meals'){const meal=await nutritionMeal(path[2]);const items=await intakesFor([meal.id]);const states=await nutritionJobStates([meal],items);return json({...mealNutrition(meal,items),job:states.get(meal.id)??null});}
+  if(path.length===3&&path[1]==='meals'){const meal=await nutritionMeal(path[2]);const items=await withFoodReferences(await intakesFor([meal.id]));const states=await nutritionJobStates([meal],items);return json({...mealNutrition(meal,items),job:states.get(meal.id)??null});}
   if(path.length!==2) throw new HttpError(404,'요청한 페이지를 찾을 수 없습니다.');
   if(path[1]==='library') return json(await foodLibrary());
   if(path[1]==='summary') {

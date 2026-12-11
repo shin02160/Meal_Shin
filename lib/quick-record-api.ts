@@ -1,3 +1,4 @@
+import {exactFoodMatches} from './nutrition-analysis';
 import {quickPhotoCandidates} from './quick-record-photo-ai';
 import {queryNotion} from './notion';
 import {foodSource,foodFields,projectFood} from './food-store';
@@ -26,7 +27,7 @@ export async function quickRecordApi(request:Request,path:string[]){
  const privateWaterWrite=area==='water'&&path.length===2&&request.method==='POST';
  await requireQuickOwner(request,request.method==='GET'?false:privateWaterWrite?'private-water':'all');
  if(request.method!=='GET')await limitWrites('quick-record',30,60);
- if(area==='library'&&request.method==='GET'){const pages=await queryNotion(foodSource(),foodFields,{property:'자주 먹는 메뉴',checkbox:{equals:true}});return json({foods:pages.map(projectFood).map(({id,name,brand,basis,unit})=>({id,name,brand,basis,unit}))});}
+ if(area==='library'&&request.method==='GET'){const search=new URL(request.url).searchParams.get('search');if(search!==null&&(!search.trim()||search.length>200))throw new HttpError(422,'메뉴명을 확인해 주세요.');const pages=await queryNotion(foodSource(),foodFields,search!==null?undefined:{property:'자주 먹는 메뉴',checkbox:{equals:true}});const foods=pages.map(projectFood);return json({foods:(search!==null?exactFoodMatches(search,foods):foods).map(({id,name,brand,basis,unit})=>({id,name,brand,basis,unit}))});}
  if(area==='water'&&path.length===2){if(privateWaterWrite)return json(await saveQuickWater(await body(request)));if(request.method==='GET'){const day=new URL(request.url).searchParams.get('date')||todayKst();if(!isDate(day))throw new HttpError(422,'날짜를 확인해 주세요.');return json({records:await readQuickWater(day)});}}
  if(area==='meals'&&!id&&request.method==='GET'){const day=new URL(request.url).searchParams.get('date')||todayKst();if(!isDate(day))throw new HttpError(422,'날짜를 확인해 주세요.');return json({records:await quickList(day),date:day});}
  if(area==='pending'&&request.method==='GET'){const day=new URL(request.url).searchParams.get('date')||todayKst();if(!isDate(day))throw new HttpError(422,'날짜를 확인해 주세요.');const records=await quickList(day);const groups=records.map(record=>({record,pending:quickPending(record)})).filter(x=>x.pending.some(p=>p.state!=='resolved'));return json({groups,mealCount:groups.length,fieldCount:groups.reduce((sum,g)=>sum+g.pending.length,0)});}

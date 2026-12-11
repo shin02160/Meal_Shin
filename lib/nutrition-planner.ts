@@ -1,3 +1,4 @@
+import {canonicalSourceKey} from './nutrition-integrity';
 import {createHash} from 'node:crypto';
 import type {Meal} from './contracts';import type {Food,Intake} from './nutrition-contracts';
 import {menuParts,normalizedFoodName,exactFoodMatches,nutritionVersion} from './nutrition-analysis';
@@ -11,7 +12,7 @@ export function planNutrition(meal:Meal,foods:Food[],existing:Intake[],consumpti
  const confirmed=consumptionConfirmed||!!meal.endAt&&Number.isFinite(Date.parse(meal.endAt))&&Date.parse(meal.endAt)>=Date.parse(meal.startAt);
  const parts=menuParts(meal.foods);
  const items=(skipped?[]:parts.slice(0,40)).map((raw,index)=>{
-  const stableItemKey=nutritionHash(normalizedFoodName(raw.replace(/\d+(?:\.\d+)?\s*(?:g|ml)/gi,''))).slice(0,24);
+  const stableItemKey=nutritionHash(raw.replace(/\d+(?:\.\d+)?\s*(?:g|ml)/gi,'').toLowerCase().replace(/[\s\p{P}]/gu,'')).slice(0,24);
   const quantities=[...raw.matchAll(/(?<![\d.+-])([0-9]+(?:\.[0-9]+)?)\s*(g|ml)(?![a-z])/gi)];
   const divisor=raw.match(/([2-9]|10)\s*인\s*균등(?:\s*(?:분할|가정))?/);
   const portionEstimated=!!divisor;
@@ -20,8 +21,9 @@ export function planNutrition(meal:Meal,foods:Food[],existing:Intake[],consumpti
   const food=candidates.length===1?candidates[0]:null;
   const amount=quantities.length===1?Number(quantities[0][1])/(divisor?Number(divisor[1]):1):null,unit=quantities[0]?.[2].toLowerCase()==='ml'?'mL':'g';
   const occurrence=food?(counts.get(food.id)??0)+1:index+1;if(food)counts.set(food.id,occurrence);
-  const key=food?id(meal.id)+':'+id(food.id)+':'+occurrence:id(meal.id)+':pending:'+stableItemKey+':'+occurrence;
-  const matches=existing.filter(item=>item.key===key),before=matches[0];
+  // Legacy pending-key hashing is intentionally retained; identity matching is stricter.
+  const generatedKey=food?id(meal.id)+':'+id(food.id)+':'+occurrence:id(meal.id)+':pending:'+stableItemKey+':'+occurrence;
+  const matches=existing.filter(item=>canonicalSourceKey(item.key)===canonicalSourceKey(generatedKey)),before=matches[0],key=before?.key||generatedKey;
   let reason=!confirmed?'실제 섭취 확정 전입니다.':candidates.length>1?'동일 이름의 식품 기준이 여러 개입니다.':!food?'정확히 일치하는 식품 기준이 없습니다.':food.accuracy==='제품 표시'&&food.brand&&normalizedFoodName(name)!==normalizedFoodName(food.name)&&!normalizedFoodName(name).includes(normalizedFoodName(food.brand))?'제품 브랜드를 확인해 주세요.':amount===null?'실제 g/mL 분량 확인이 필요합니다.':amount<0||amount>10000?'섭취량 범위를 확인해 주세요.':food.unit!==unit?'g/mL 단위를 자동 환산하지 않습니다.':!food.basis||food.basis<=0||!food.source.trim()||!food.checked||food.accuracy==='미확인'?'식품의 기준량·출처·확인일 확인이 필요합니다.':(/남김|남겼|국물|소스|나눠|절반|추정|반개/.test(raw)||!divisor&&/균등|\d+\s*인/.test(raw))?'부분 섭취·구성별 분량을 확인해 주세요.':'';
   if(matches.length>1)reason='원본 키가 중복되어 있습니다.';
   if(!before&&existing.some(item=>!item.key||item.key.includes(':pending:')&&normalizedFoodName(item.name)===normalizedFoodName(name)))reason='기존 미확인 항목과의 연결을 검토해 주세요.';

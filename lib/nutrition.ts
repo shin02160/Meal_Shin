@@ -1,4 +1,6 @@
 import {nutritionAnalysis} from './nutrition-analysis';
+import {canonicalId} from './food-id';
+import {intakeIntegrity} from './nutrition-integrity';
 import type { Meal } from './contracts';
 import { notionDay, shiftDate, timestamp } from './date';
 import { HttpError } from './errors';
@@ -18,9 +20,9 @@ export function nutritionSubtotal(items:Intake[]) {
   })) as Record<typeof nutrientNames[number],{value:number|null;known:number;missing:number;estimated:number}>;
 }
 export function mealNutrition(meal:Meal,items:Intake[]) {
-  const linked=items.filter(item=>item.mealId===meal.id);
+  const linked=items.filter(item=>canonicalId(item.mealId)===canonicalId(meal.id)).map(item=>({...item,integrity:item.integrity??intakeIntegrity(item)}));
   // Free text cannot prove that every ingredient or portion has been recorded.
-  return {analysis:nutritionAnalysis(meal,linked),mealId:meal.id,items:linked,subtotal:nutritionSubtotal(linked),coverage:linked.length?'일부 연결 · 커버리지 미확인':'미연결 · 커버리지 미확인',groups:[...new Set(linked.flatMap(item=>item.groups))]};
+  return {analysis:nutritionAnalysis(meal,linked),mealId:meal.id,menuOriginal:meal.foods,items:linked,subtotal:nutritionSubtotal(linked),coverage:linked.length?'일부 연결 · 커버리지 미확인':'미연결 · 커버리지 미확인',groups:[...new Set(linked.flatMap(item=>item.groups))]};
 }
 export function eatingRhythm(meals:Meal[],start:string,end:string) {
   const unique=[...new Map(meals.map(meal=>[meal.id,meal])).values()].sort((a,b)=>timestamp(a.startAt)-timestamp(b.startAt));

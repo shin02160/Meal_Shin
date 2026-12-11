@@ -9,7 +9,8 @@ export function menuParts(value:string){
   if(depth===0&&/[,;+\n•·]/.test(c)){if(part.trim())parts.push(part.trim());part='';}else part+=c;
  }if(part.trim())parts.push(part.trim());return parts;
 }
-export const normalizedFoodName=(name:string)=>name.toLowerCase().replace(/[\s\p{P}]/gu,'');
+// Preserve word boundaries and punctuation: food identity must not be guessed.
+export const normalizedFoodName=(name:string)=>name.normalize('NFC').trim().replace(/\s+/gu,' ').toLocaleLowerCase('ko-KR');
 export function nutritionAnalysis(meal:Meal,items:Intake[]){
  const linked=items.filter(item=>item.mealId.replaceAll('-','')===meal.id.replaceAll('-',''));
  const skipped=/미섭취|결식/.test(meal.category+' '+meal.title);
@@ -17,7 +18,7 @@ export function nutritionAnalysis(meal:Meal,items:Intake[]){
  // Text matching can find missing menu entries, but cannot certify all ingredients/portions.
  const pendingItems=parts.filter(part=>!linked.some(item=>{
   const name=normalizedFoodName(item.name),raw=normalizedFoodName(part);
-  return name.length>=2&&(raw.includes(name)||name.includes(raw));
+  return !!name&&raw===name;
  }));
  const unknownMenus=pendingItems.length;
  const totals=Object.fromEntries(nutrientNames.slice(0,6).map(name=>{
@@ -51,11 +52,21 @@ export function nutritionPeriod(meals:Meal[],items:Intake[],start:string,end:str
    validDays:validDays.length,validMeals:known.length,isPartial:true}];
  }));
  return {start,end,mealCount:eligible.length,skippedMeals:meals.length-eligible.length,
+  composition:{mealIds:eligible.map(meal=>meal.id),fetchedAt:new Date().toISOString(),sourceValidation:items.some(item=>item.integrity?.foodLinkStatus==='unavailable')?'partial':'read',
+   meals:eligible.map(meal=>{const rows=items.filter(item=>item.mealId.replaceAll('-','').toLowerCase()===meal.id.replaceAll('-','').toLowerCase());return {mealId:meal.id,date:notionDay(meal.startAt),title:meal.category,menuOriginal:meal.foods,menus:rows.map(item=>({id:item.id,name:item.name,groups:item.groups,integrity:item.integrity})),groups:[...new Set(rows.flatMap(item=>item.groups))]};}),
+   recordedMeals:eligible.filter(meal=>items.some(item=>item.mealId.replaceAll('-','').toLowerCase()===meal.id.replaceAll('-','').toLowerCase())).length},
   linkedMeals:analyses.filter(row=>row.itemCount>0).length,knownMeals:analyses.filter(row=>row.status==='partial').length,
   pendingMeals:analyses.filter(row=>row.status==='needs_review').length,recordedDays:days.filter(d=>d.meals>0).length,
   analyses,days,totals};
 }
 export function exactFoodMatches(name:string,foods:Food[]){
  const n=normalizedFoodName(name);
- return foods.filter(food=>[food.name,...food.aliases.split(/[,;\n|]/)].some(alias=>normalizedFoodName(alias)===n));
+ if(!n)return [];
+ return foods.filter(food=>{
+  const identity=normalizedFoodName(food.name),brand=normalizedFoodName(food.brand);
+  if(brand&&!n.includes(brand))return false;
+  const distinctions=[['닭가슴','닭다리'],['백미','현미'],['구이','튀김','찜','조림','볶음'],['등심','안심','갈비','우둔']];
+  if(distinctions.some(set=>{const a=set.filter(x=>identity.includes(x)),b=set.filter(x=>n.includes(x));return (a.length||b.length)&&a.join('|')!==b.join('|');}))return false;
+  return [food.name,...food.aliases.split(/[,;\n|]/)].some(alias=>normalizedFoodName(alias)===n);
+ });
 }

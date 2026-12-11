@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 import {newQuickRecord,validateQuickPatch} from '../lib/quick-record-contracts.ts';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..'),require=createRequire(join(root,'package.json'));
 const {build}=require('esbuild'),{chromium}=require(process.env.QUICK_RECORD_PLAYWRIGHT_PACKAGE||'playwright');
-const out=join(root,'qa/quick-record-evidence');await mkdir(out,{recursive:true});
+const out=resolve(root,process.env.QUICK_RECORD_EVIDENCE_DIR||'qa/quick-record-evidence');await mkdir(out,{recursive:true});
 const bundle=await build({stdin:{contents:`import React from 'react';import {createRoot} from 'react-dom/client';import {QuickRecordScreen} from './app/review/quick-record/quick-record-screen';createRoot(document.getElementById('root')).render(<QuickRecordScreen/>);`,resolveDir:root,loader:'tsx'},bundle:true,write:false,outdir:'qa-ui',platform:'browser',jsx:'automatic',define:{'process.env.NODE_ENV':'"production"'},plugins:[{name:'fixture-link',setup(b){b.onResolve({filter:/^next\/link$/},()=>({path:'link',namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:"import React from 'react';export default function Link({children,...props}){return React.createElement('a',props,children)}",loader:'js',resolveDir:root}));}}]});
 const js=bundle.outputFiles.find(f=>f.path.endsWith('.js')).text,css=(await Promise.all(['app/styles.css','app/review/diary.css','app/review/phase2.css'].map(p=>readFile(join(root,p),'utf8')))).join('\n')+'\n'+bundle.outputFiles.find(f=>f.path.endsWith('.css')).text;
 const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=','base64');
@@ -25,10 +25,11 @@ async function setup(width,{authenticated=true,enabled=true,waterFailure=false}=
    const p=path.slice('/api/owner/'.length),segments=p.split('/');requests.push({path:p,method:request.method()});let value={},status=200;
    if(segments[2]==='media')return route.fulfill({contentType:'image/png',body:pixel});
    const form=request.headers()['content-type']?.startsWith('multipart/form-data');const body=request.method()==='GET'||form?{}:request.postDataJSON()||{};
-   if(p==='session'){if(request.method()==='POST')loggedIn=true;if(request.method()==='DELETE')loggedIn=false;value={enabled,authenticated:loggedIn,csrf:'synthetic-fixture-csrf',writeReady:true};}
+   if(p==='session'){if(request.method()==='POST')loggedIn=true;if(request.method()==='DELETE')loggedIn=false;value={enabled,authenticated:loggedIn,csrf:'synthetic-fixture-csrf',writeReady:true,waterWriteReady:true};}
    else if(!loggedIn){status=401;value={error:'소유자 본인 확인 후 이용해 주세요.'};}
    else if(p==='library')value={foods:[{id:randomUUID(),name:'가상 두유',brand:'가상 예시'}]};
    else if(p==='meals')value={records:[...records.values()]};
+   else if(p==='water'&&request.method()==='GET')value={records:[]};
    else if(p==='water'){waterBodies.push(body);if(waterFailure&&waterAttempts++===0){status=503;value={error:'가상 저장 결과 확인 중 · 같은 요청으로 재시도'};}else value={saved:true,record:{id:randomUUID()}};}
    else if(p==='photos'){
     const id=u.searchParams.get('draftId'),photoId=u.searchParams.get('photoId'),current=records.get(id)||newQuickRecord(id);const photo={id:photoId,name:'fixture.png',type:'image/png',hash:'fixture',size:pixel.length,state:'pending',uploadId:randomUUID()};current.photos=[photo];current.revision='photo-fixture';records.set(id,current);value={photo};
