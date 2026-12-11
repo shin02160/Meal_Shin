@@ -116,13 +116,20 @@ export function projectMeals(pages: Page[], date: string, includeMealNote = fals
 }
 
 export async function mealsFor(date: string, includeMealNote = false) {
+  return (await mealsWithPhotoSources(date, includeMealNote)).meals;
+}
+
+/** Shared meals plus their server-only photo URLs, used to prepare display copies. Never send sources to clients. */
+export async function mealsWithPhotoSources(date: string, includeMealNote = false) {
   const [from, to] = dateBounds(date);
   const pages = await queryNotion(mealSource(), includeMealNote ? {...mealFields, '식사 메모':'rich_text'} : mealFields, {and: [
     {property:'공유 여부', checkbox:{equals:true}},
     {property:'식사 시작', date:{on_or_after:from}},
     {property:'식사 시작', date:{before:to}},
   ]});
-  return projectMeals(pages, date, includeMealNote);
+  const sources = pages.filter(page => isSharedOn(page, date)).flatMap(page =>
+    (page.properties['식단 사진']?.files ?? []).flatMap(photo => imageUrl(photo) ?? []));
+  return {meals: projectMeals(pages, date, includeMealNote), sources};
 }
 
 export async function photoFor(date: string, id: string, index: number) {

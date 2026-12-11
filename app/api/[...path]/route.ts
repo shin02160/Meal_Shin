@@ -1,5 +1,6 @@
 import {quickRecordApi} from '../../../lib/quick-record-api';
-import {acceptsHeic, HEIC_TYPES, heicToJpeg} from '../../../lib/heic-to-jpeg';
+import {after} from 'next/server';
+import {mediaResponse, photoSize, prewarmPhotos} from '../../../lib/meal-media';
 import {nutritionAutomationApi} from '../../../lib/nutrition-automation';
 import {syncAppleSleep} from '../../../lib/sleep-health-sync';
 import {wellnessApi} from '../../../lib/wellness-api';
@@ -10,11 +11,10 @@ import { authenticate, checkOrigin, cookie, exchange, isPublicRequest, publicOri
 import { feedbackLimit } from '../../../lib/contracts';
 import { isDate } from '../../../lib/date';
 import { HttpError, json } from '../../../lib/errors';
-import { mealsFor, NotionError, photoFor, projectReview, reviewPage } from '../../../lib/notion';
+import { mealsWithPhotoSources, projectReview, reviewPage } from '../../../lib/notion';
 import { saveReview } from '../../../lib/reviews';
 
 export const runtime = 'nodejs';
-const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 
 async function readBody(request: Request) {
   const reader = request.body?.getReader();
@@ -44,36 +44,6 @@ async function readBody(request: Request) {
 function validDate(date = '') {
   if (!isDate(date) || date === '9999-12-31') throw new HttpError(400, '올바른 날짜를 선택해 주세요.');
   return date;
-}
-
-async function media(date: string, id: string, index: string, accept: string | null = null) {
-  if (!uuid.test(id) || !/^\d{1,4}$/.test(index)) throw new HttpError(404, '사진을 찾을 수 없습니다.');
-  try {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const url = await photoFor(date, id, Number(index));
-      if (!url) break;
-      const response = await fetch(url, {redirect:'error', cache:'no-store', signal:AbortSignal.timeout(7000)});
-      const type = response.headers.get('content-type')?.split(';')[0];
-      if (response.ok && type && /^image\/(jpeg|png|gif|webp|avif|heic|heif)$/.test(type)) {
-        const headers = {'Cache-Control':'private, no-store', 'Cross-Origin-Resource-Policy':'same-origin', 'Vary':'Accept'};
-        if (HEIC_TYPES.has(type) && !acceptsHeic(accept)) {
-          // Chrome/Edge/Android cannot render HEIC; serve a display JPEG instead.
-          const jpeg = await heicToJpeg(new Uint8Array(await response.arrayBuffer()));
-          return new Response(new Uint8Array(jpeg), {headers:{...headers, 'Content-Type':'image/jpeg'}});
-        }
-        return new Response(response.body, {headers:{...headers, 'Content-Type':type}});
-      }
-      await response.body?.cancel();
-      if (response.status !== 401 && response.status !== 403) break;
-    }
-  } catch (error) {
-    if (error instanceof NotionError && error.upstreamStatus === 404) {
-      throw new HttpError(404, '사진을 찾을 수 없습니다.');
-    }
-    if (error instanceof HttpError) throw error;
-    throw new HttpError(502, '사진을 불러올 수 없습니다.');
-  }
-  throw new HttpError(404, '사진을 찾을 수 없습니다.');
 }
 
 async function handler(request: Request, context: {params: Promise<{path: string[]}>}) {
@@ -106,7 +76,10 @@ async function handler(request: Request, context: {params: Promise<{path: string
     }
     if (route === 'meals' && request.method === 'GET') {
       const date = validDate(new URL(request.url).searchParams.get('date') ?? '');
-      return json({date, meals:await mealsFor(date, true)});
+      const {meals, sources} = await mealsWithPhotoSources(date, true);
+      // Prepare display copies after responding, so the first photo view is fast too.
+      if (sources.length) try { after(() => prewarmPhotos(sources)); } catch {}
+      return json({date, meals});
     }
     if (path[0] === 'reviews' && path.length === 2) {
       const date = validDate(path[1]);
@@ -120,7 +93,8 @@ async function handler(request: Request, context: {params: Promise<{path: string
       }
     }
     if (path[0] === 'media' && path.length === 4 && request.method === 'GET') {
-      return await media(validDate(path[1]), path[2], path[3], request.headers.get('accept'));
+      const size = photoSize(new URL(request.url).searchParams.get('size'));
+      return await mediaResponse(validDate(path[1]), path[2], path[3], request.headers.get('accept'), size);
     }
     throw new HttpError(404, '요청한 페이지를 찾을 수 없습니다.');
   } catch (error) {
