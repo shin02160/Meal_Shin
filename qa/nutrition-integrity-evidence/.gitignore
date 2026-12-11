@@ -1,0 +1,5 @@
+*.png
+!before-daily-375.png
+!after-daily-375.png
+!before-weekly-1440.png
+!after-weekly-1440.png

@@ -1,0 +1,391 @@
+{
+  "synthetic": true,
+  "liveServices": false,
+  "results": [
+    {
+      "before": true,
+      "mode": "daily",
+      "width": 320,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-daily-320.png"
+    },
+    {
+      "before": true,
+      "mode": "weekly",
+      "width": 320,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-weekly-320.png"
+    },
+    {
+      "before": true,
+      "mode": "monthly",
+      "width": 320,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-monthly-320.png"
+    },
+    {
+      "before": true,
+      "mode": "detail",
+      "width": 320,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-detail-320.png"
+    },
+    {
+      "before": true,
+      "mode": "daily",
+      "width": 375,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-daily-375.png"
+    },
+    {
+      "before": true,
+      "mode": "weekly",
+      "width": 375,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-weekly-375.png"
+    },
+    {
+      "before": true,
+      "mode": "monthly",
+      "width": 375,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-monthly-375.png"
+    },
+    {
+      "before": true,
+      "mode": "detail",
+      "width": 375,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-detail-375.png"
+    },
+    {
+      "before": true,
+      "mode": "daily",
+      "width": 430,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-daily-430.png"
+    },
+    {
+      "before": true,
+      "mode": "weekly",
+      "width": 430,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-weekly-430.png"
+    },
+    {
+      "before": true,
+      "mode": "monthly",
+      "width": 430,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-monthly-430.png"
+    },
+    {
+      "before": true,
+      "mode": "detail",
+      "width": 430,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-detail-430.png"
+    },
+    {
+      "before": true,
+      "mode": "daily",
+      "width": 768,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-daily-768.png"
+    },
+    {
+      "before": true,
+      "mode": "weekly",
+      "width": 768,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-weekly-768.png"
+    },
+    {
+      "before": true,
+      "mode": "monthly",
+      "width": 768,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-monthly-768.png"
+    },
+    {
+      "before": true,
+      "mode": "detail",
+      "width": 768,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-detail-768.png"
+    },
+    {
+      "before": true,
+      "mode": "daily",
+      "width": 1024,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-daily-1024.png"
+    },
+    {
+      "before": true,
+      "mode": "weekly",
+      "width": 1024,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-weekly-1024.png"
+    },
+    {
+      "before": true,
+      "mode": "monthly",
+      "width": 1024,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-monthly-1024.png"
+    },
+    {
+      "before": true,
+      "mode": "detail",
+      "width": 1024,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-detail-1024.png"
+    },
+    {
+      "before": true,
+      "mode": "daily",
+      "width": 1440,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-daily-1440.png"
+    },
+    {
+      "before": true,
+      "mode": "weekly",
+      "width": 1440,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-weekly-1440.png"
+    },
+    {
+      "before": true,
+      "mode": "monthly",
+      "width": 1440,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-monthly-1440.png"
+    },
+    {
+      "before": true,
+      "mode": "detail",
+      "width": 1440,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "before-detail-1440.png"
+    },
+    {
+      "before": false,
+      "mode": "daily",
+      "width": 320,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-daily-320.png"
+    },
+    {
+      "before": false,
+      "mode": "weekly",
+      "width": 320,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-weekly-320.png"
+    },
+    {
+      "before": false,
+      "mode": "monthly",
+      "width": 320,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-monthly-320.png"
+    },
+    {
+      "before": false,
+      "mode": "detail",
+      "width": 320,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-detail-320.png"
+    },
+    {
+      "before": false,
+      "mode": "daily",
+      "width": 375,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-daily-375.png"
+    },
+    {
+      "before": false,
+      "mode": "weekly",
+      "width": 375,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-weekly-375.png"
+    },
+    {
+      "before": false,
+      "mode": "monthly",
+      "width": 375,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-monthly-375.png"
+    },
+    {
+      "before": false,
+      "mode": "detail",
+      "width": 375,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-detail-375.png"
+    },
+    {
+      "before": false,
+      "mode": "daily",
+      "width": 430,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-daily-430.png"
+    },
+    {
+      "before": false,
+      "mode": "weekly",
+      "width": 430,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-weekly-430.png"
+    },
+    {
+      "before": false,
+      "mode": "monthly",
+      "width": 430,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-monthly-430.png"
+    },
+    {
+      "before": false,
+      "mode": "detail",
+      "width": 430,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-detail-430.png"
+    },
+    {
+      "before": false,
+      "mode": "daily",
+      "width": 768,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-daily-768.png"
+    },
+    {
+      "before": false,
+      "mode": "weekly",
+      "width": 768,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-weekly-768.png"
+    },
+    {
+      "before": false,
+      "mode": "monthly",
+      "width": 768,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-monthly-768.png"
+    },
+    {
+      "before": false,
+      "mode": "detail",
+      "width": 768,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-detail-768.png"
+    },
+    {
+      "before": false,
+      "mode": "daily",
+      "width": 1024,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-daily-1024.png"
+    },
+    {
+      "before": false,
+      "mode": "weekly",
+      "width": 1024,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-weekly-1024.png"
+    },
+    {
+      "before": false,
+      "mode": "monthly",
+      "width": 1024,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-monthly-1024.png"
+    },
+    {
+      "before": false,
+      "mode": "detail",
+      "width": 1024,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-detail-1024.png"
+    },
+    {
+      "before": false,
+      "mode": "daily",
+      "width": 1440,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-daily-1440.png"
+    },
+    {
+      "before": false,
+      "mode": "weekly",
+      "width": 1440,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-weekly-1440.png"
+    },
+    {
+      "before": false,
+      "mode": "monthly",
+      "width": 1440,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-monthly-1440.png"
+    },
+    {
+      "before": false,
+      "mode": "detail",
+      "width": 1440,
+      "overflow": 0,
+      "navItems": 4,
+      "screenshot": "after-detail-1440.png"
+    }
+  ],
+  "runtimeErrors": []
+}

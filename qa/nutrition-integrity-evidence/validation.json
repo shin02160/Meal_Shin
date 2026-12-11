@@ -1,0 +1,40 @@
+{
+  "syntheticQA": {
+    "specCases": 30,
+    "status": "PASS (isolated; not production E2E)",
+    "tests": 336,
+    "passed": 336,
+    "failed": 0,
+    "skipped": 0,
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "build": "PASS",
+    "compositionRenderings": 48,
+    "ownerLayouts": 72,
+    "runtimeErrors": 0
+  },
+  "connectedNotionReadOnly": {
+    "allPagesRead": true,
+    "Food Intake": {
+      "changed": 0,
+      "added": 0,
+      "removed": 0,
+      "schemaUnchanged": true
+    },
+    "Food Library": {
+      "changed": 0,
+      "added": 0,
+      "removed": 0,
+      "schemaUnchanged": true
+    },
+    "dryRunGeneratedPrivately": true,
+    "notionMutations": 0
+  },
+  "notRun": [
+    "production deployment",
+    "production mutation E2E",
+    "bulk correction",
+    "iOS Safari physical device"
+  ],
+  "dataPolicy": "All committed screenshots and tests use fictional data. No operational identifiers or inventory counts included."
+}
