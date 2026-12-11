@@ -4,7 +4,7 @@ import {foodSource,foodFields,projectFood} from './food-store';
 import {readQuickWater,saveQuickWater} from './quick-record-water';
 import {HttpError,json} from './errors';
 import {isDate,todayKst} from './date';
-import {quickEnabled,requireQuickEnabled,requireQuickOwner,quickLogin,quickLogout} from './quick-record-access';
+import {quickEnabled,quickWriteReady,quickWaterWriteReady,requireQuickEnabled,requireQuickOwner,quickLogin,quickLogout} from './quick-record-access';
 import {ensureQuickDraft,quickList,quickLoad,quickRepository,reconcileQuickJob,quickSaveDraft,quickPage,quickNutrition} from './quick-record-store';
 import {quickId,quickPending,repeatQuickRecord} from './quick-record-contracts';
 import {saveQuickRecord} from './quick-record-service';
@@ -18,15 +18,16 @@ export async function quickRecordApi(request:Request,path:string[]){
  const [,area,id,action]=path;
  if(area==='session'&&request.method==='GET'){
   if(!quickEnabled())return json({enabled:false,authenticated:false});
-  try{const owner=await requireQuickOwner(request);return json({enabled:true,authenticated:true,csrf:owner.csrf,subject:owner.subject,writeReady:process.env.MEAL_QUICK_RECORD_DURABLE_STORE_READY==='true',photoAIEnabled:process.env.MEAL_QUICK_RECORD_PHOTO_AI_ENABLED==='true'});}catch(e){if(e instanceof HttpError&&e.status===401)return json({enabled:true,authenticated:false});throw e;}
+  try{const owner=await requireQuickOwner(request);return json({enabled:true,authenticated:true,csrf:owner.csrf,subject:owner.subject,writeReady:quickWriteReady(),waterWriteReady:quickWaterWriteReady(),photoAIEnabled:process.env.MEAL_QUICK_RECORD_PHOTO_AI_ENABLED==='true'});}catch(e){if(e instanceof HttpError&&e.status===401)return json({enabled:true,authenticated:false});throw e;}
  }
  requireQuickEnabled();
  if(area==='session'&&request.method==='POST'){const value=await body(request),login=await quickLogin(request,value.password);return json({authenticated:true,csrf:login.csrf},200,{'Set-Cookie':login.cookie});}
  if(area==='session'&&request.method==='DELETE')return json({ok:true},200,{'Set-Cookie':await quickLogout(request)});
- await requireQuickOwner(request,request.method!=='GET');
+ const privateWaterWrite=area==='water'&&path.length===2&&request.method==='POST';
+ await requireQuickOwner(request,request.method==='GET'?false:privateWaterWrite?'private-water':'all');
  if(request.method!=='GET')await limitWrites('quick-record',30,60);
  if(area==='library'&&request.method==='GET'){const pages=await queryNotion(foodSource(),foodFields,{property:'자주 먹는 메뉴',checkbox:{equals:true}});return json({foods:pages.map(projectFood).map(({id,name,brand,basis,unit})=>({id,name,brand,basis,unit}))});}
- if(area==='water'){if(request.method==='POST')return json(await saveQuickWater(await body(request)));if(request.method==='GET'){const day=new URL(request.url).searchParams.get('date')||todayKst();if(!isDate(day))throw new HttpError(422,'날짜를 확인해 주세요.');return json({records:await readQuickWater(day)});}}
+ if(area==='water'&&path.length===2){if(privateWaterWrite)return json(await saveQuickWater(await body(request)));if(request.method==='GET'){const day=new URL(request.url).searchParams.get('date')||todayKst();if(!isDate(day))throw new HttpError(422,'날짜를 확인해 주세요.');return json({records:await readQuickWater(day)});}}
  if(area==='meals'&&!id&&request.method==='GET'){const day=new URL(request.url).searchParams.get('date')||todayKst();if(!isDate(day))throw new HttpError(422,'날짜를 확인해 주세요.');return json({records:await quickList(day),date:day});}
  if(area==='pending'&&request.method==='GET'){const day=new URL(request.url).searchParams.get('date')||todayKst();if(!isDate(day))throw new HttpError(422,'날짜를 확인해 주세요.');const records=await quickList(day);const groups=records.map(record=>({record,pending:quickPending(record)})).filter(x=>x.pending.some(p=>p.state!=='resolved'));return json({groups,mealCount:groups.length,fieldCount:groups.reduce((sum,g)=>sum+g.pending.length,0)});}
  if(area==='operations'&&id&&quickId.test(id)){
