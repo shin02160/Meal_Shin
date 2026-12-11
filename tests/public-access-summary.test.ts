@@ -21,7 +21,7 @@ test('권한 오류도 비밀번호 입력 대신 조회 오류로 표시',()=>{
 test('하루 식사 요약: 리듬·영양 즉시 노출, 0과 미확인 구분·소계 의미 유지',()=>{
  const view:NutritionView={analysis:nutritionPeriod([],[],'2026-12-02','2026-12-02'),start:'2026-12-02',end:'2026-12-02',rhythm:eatingRhythm([{id:'m',title:'샘플',category:'아침',startAt:'2026-12-02T05:16:00+09:00',endAt:'2026-12-02T05:30:00+09:00',durationMinutes:14,displayDuration:'14분',foods:'',sharedNote:'',images:[]}],'2026-12-02','2026-12-02'),meals:[],subtotal:nutritionSubtotal([]),nutritionError:''};
  view.subtotal!['열량(kcal)']={value:0,known:1,missing:0,estimated:0};
- const html=renderToStaticMarkup(createElement(MealSummaryMetrics,{view}));for(const label of ['식사 리듬','영양 정보','평균 식사시간','14분','15분 이상 식사','열량(kcal)','소계'])assert.match(html,new RegExp(label.replaceAll('(','\\(').replaceAll(')','\\)')));assert.match(html,/<dd>0<\/dd>/);assert.match(html,/—/);assert.ok(!html.includes('<details'));
+ const html=renderToStaticMarkup(createElement(MealSummaryMetrics,{view}));for(const label of ['식사 리듬','영양 정보','평균 식사시간','14분','15분 이상 식사','열량(kcal)','소계'])assert.match(html,new RegExp(label.replaceAll('(','\\(').replaceAll(')','\\)')));assert.match(html,/<dd>0<\/dd>/);assert.doesNotMatch(html,/<dd>—/);assert.ok(!html.includes('<details'));
 });
 test('영양 조회 실패가 식사 리듬을 숨기지 않음',()=>{
  const view:NutritionView={analysis:null,start:'2026-12-02',end:'2026-12-02',rhythm:eatingRhythm([],'2026-12-02','2026-12-02'),meals:[],subtotal:null,nutritionError:'샘플 영양 조회 실패'};

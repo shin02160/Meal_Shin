@@ -49,7 +49,7 @@ export function MealDetail({meal,date,fromHome}:{meal:Meal;date:string;fromHome:
         </dl>
         <section className="diary-detail-section"><h2>이 식탁의 기록</h2><p>{meal.foods||'음식 내용이 입력되지 않았어요.'}</p></section>
         <Phase2Panel query={"date="+date} mealId={meal.id}/>
-        <section className="diary-detail-section"><h2>메모와 실제 섭취 기록</h2>
+        <section className="diary-detail-section"><h2>메모와 식사 구성</h2>
           <MealNotes meal={meal}/><NutritionPanel query={"date="+date} mealId={meal.id}/>
           {!meal.sharedNote&&!meal.mealNote?.trim()&&<p className="diary-muted">입력된 메모가 없어요.</p>}
         </section>

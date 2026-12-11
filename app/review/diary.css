@@ -334,3 +334,41 @@ body:has(.diary-app){background:#fff8f5}
 .composition-status{font-size:.75rem;color:var(--muted)}
 .composition-list p{margin:4px 0;font-size:.875rem}
 .composition-meal{margin:16px 0}.composition-meal h4{font-size:.875rem;color:var(--muted);margin:0 0 8px}
+
+/* UI v1.1: composition and first-person experience, with source rows in details. */
+.nutrition-overview,.meal-nutrition-quick{min-width:0}
+.composition-group-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 24px}
+.composition-group{border-radius:var(--radius-panel);padding:16px;background:var(--goal);min-width:0}
+.composition-group h4{margin:0 0 12px;border-left:4px solid var(--accent);padding-left:10px;font-size:.875rem;line-height:1.5;color:var(--ink)}
+.composition-group.group-단백질{background:var(--soft)}
+.composition-group.group-채소{background:color-mix(in srgb,var(--success) 12%,var(--surface))}
+.composition-group.group-과일{background:var(--alt)}
+.composition-group.group-지방,.composition-group.group-기타{background:var(--review)}
+.composition-representatives{margin:0;color:var(--body);font-size:.875rem;line-height:1.65;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.composition-chips{display:flex;flex-wrap:wrap;list-style:none;gap:8px;margin:12px 0 16px;padding:0}
+.composition-chips li{padding:6px 12px;background:var(--soft);border-radius:var(--radius-control);color:var(--accent-hover);font-size:.8125rem}
+.composition-reflection-title{margin:24px 0 12px;font-size:1rem;color:var(--ink)}
+.composition-reflection{margin:0 0 12px;line-height:1.85;overflow-wrap:anywhere}
+.composition-consumption{margin:8px 0 20px}
+.composition-experience{padding:16px;margin:16px 0 24px;border-radius:var(--radius-panel);background:var(--surface)}
+.composition-experience h4{font-size:.8125rem;margin:0 0 8px;color:var(--muted)}
+.composition-experience p{margin:0;line-height:1.8;overflow-wrap:anywhere}
+.nutrition-data-title{display:grid;gap:4px;min-width:0}
+.nutrition-data-title small{font-size:.75rem;font-weight:400;line-height:1.6;color:var(--muted);overflow-wrap:anywhere}
+.nutrition-data-disclosure{background:var(--alt);border-radius:var(--radius-control);padding:0 16px;margin-top:20px}
+.nutrition-data-disclosure>summary{min-height:64px;gap:12px}
+.nutrition-source-meal{margin:16px 0 24px;min-width:0}
+.nutrition-source-meal>h4{font-size:.875rem;color:var(--muted)}
+.composition-basis,.source-reference{white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:.8125rem}
+.source-reference{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0}
+.source-reference a{min-width:0;max-width:100%;text-decoration:underline;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center;color:var(--accent-hover)}
+.source-reference button{min-height:44px;padding:8px 12px;flex-shrink:0;font-size:.75rem}
+.source-reference [role=status]{font-size:.75rem;color:var(--muted)}
+.nutrition-known-values{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0}
+.nutrition-known-values>div{padding:12px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-control);min-width:0}
+.nutrition-known-values dt,.nutrition-known-values small{font-size:.75rem;line-height:1.6;overflow-wrap:anywhere}
+.nutrition-known-values dd{margin:4px 0;font-size:1.125rem;color:var(--ink)}
+.nutrition-known-values dd small{display:block;color:var(--muted)}
+.composition-loading{min-height:220px;padding:16px 0}
+.composition-load-error{margin:12px 0;overflow-wrap:anywhere}
+@media(min-width:768px){.composition-group-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.nutrition-known-values{grid-template-columns:repeat(3,minmax(0,1fr))}}
