@@ -1,0 +1,78 @@
+{
+  "baseline": "aeeb9a4",
+  "uiRequirements": {
+    "UI-01": "PASS",
+    "UI-02": "PASS",
+    "UI-03": "PASS",
+    "UI-04": "PASS",
+    "UI-05": "PASS",
+    "UI-06": "PASS",
+    "UI-07": "PASS",
+    "UI-08": "PASS"
+  },
+  "uiQA": {
+    "UI-QA-01": "PASS (synthetic/isolated)",
+    "UI-QA-02": "PASS (synthetic/isolated)",
+    "UI-QA-03": "PASS (synthetic/isolated)",
+    "UI-QA-04": "PASS (synthetic/isolated)",
+    "UI-QA-05": "PASS (synthetic/isolated)",
+    "UI-QA-06": "PASS (synthetic/isolated)",
+    "UI-QA-07": "PASS (synthetic/isolated)",
+    "UI-QA-08": "PASS (synthetic/isolated)",
+    "UI-QA-09": "PASS (synthetic/isolated)",
+    "UI-QA-10": "PASS (synthetic/isolated)",
+    "UI-QA-11": "PASS (synthetic/isolated)",
+    "UI-QA-12": "PASS (synthetic/isolated)",
+    "UI-QA-13": "PASS (synthetic/isolated)",
+    "UI-QA-14": "PASS (synthetic/isolated)",
+    "UI-QA-15": "PASS (synthetic/isolated)",
+    "UI-QA-16": "PASS (synthetic/isolated)",
+    "UI-QA-17": "PASS (synthetic/isolated)",
+    "UI-QA-18": "PASS (synthetic/isolated)"
+  },
+  "regression": {
+    "baselineTests": 336,
+    "tests": 354,
+    "passed": 354,
+    "failed": 0,
+    "skipped": 0,
+    "typecheck": "PASS",
+    "lint": "PASS",
+    "build": "PASS"
+  },
+  "browser": {
+    "renderings": 48,
+    "before": 24,
+    "after": 24,
+    "widths": [
+      320,
+      390,
+      430,
+      768,
+      1024,
+      1440
+    ],
+    "modes": [
+      "home",
+      "record",
+      "weekly",
+      "monthly"
+    ],
+    "runtimeErrors": 0,
+    "minimumMeasuredSummaryContrast": 5.44,
+    "interactionChecks": 9,
+    "allHTTPRequests": "GET"
+  },
+  "protection": {
+    "serverDataAndAuthChanges": 0,
+    "dependencyChanges": 0,
+    "operationalNotionAccess": 0,
+    "operationalNotionWrites": 0,
+    "productionDeployments": 0
+  },
+  "notRun": [
+    "production UI deployment/validation",
+    "iOS Safari physical device and software keyboard"
+  ],
+  "screenshots": "Fictional examples only; labels remain visible while scrolling."
+}

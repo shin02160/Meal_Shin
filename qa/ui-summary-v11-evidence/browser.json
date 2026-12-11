@@ -1,0 +1,451 @@
+{
+  "synthetic": true,
+  "liveServices": false,
+  "baseline": "aeeb9a4",
+  "results": [
+    {
+      "before": true,
+      "width": 320,
+      "mode": "home",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 320,
+      "mode": "record",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 320,
+      "mode": "weekly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 320,
+      "mode": "monthly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 390,
+      "mode": "home",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 390,
+      "mode": "record",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 390,
+      "mode": "weekly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 390,
+      "mode": "monthly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 430,
+      "mode": "home",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 430,
+      "mode": "record",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 430,
+      "mode": "weekly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 430,
+      "mode": "monthly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 768,
+      "mode": "home",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 768,
+      "mode": "record",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 768,
+      "mode": "weekly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 768,
+      "mode": "monthly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 1024,
+      "mode": "home",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 1024,
+      "mode": "record",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 1024,
+      "mode": "weekly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 1024,
+      "mode": "monthly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 1440,
+      "mode": "home",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 1440,
+      "mode": "record",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 1440,
+      "mode": "weekly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": true,
+      "width": 1440,
+      "mode": "monthly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 320,
+      "mode": "home",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 320,
+      "mode": "record",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 320,
+      "mode": "weekly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 320,
+      "mode": "monthly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 390,
+      "mode": "home",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 390,
+      "mode": "record",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 390,
+      "mode": "weekly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 390,
+      "mode": "monthly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 430,
+      "mode": "home",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 430,
+      "mode": "record",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 430,
+      "mode": "weekly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 430,
+      "mode": "monthly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 768,
+      "mode": "home",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 768,
+      "mode": "record",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 768,
+      "mode": "weekly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 768,
+      "mode": "monthly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 1024,
+      "mode": "home",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 1024,
+      "mode": "record",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 1024,
+      "mode": "weekly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 1024,
+      "mode": "monthly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 1440,
+      "mode": "home",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 1440,
+      "mode": "record",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 1440,
+      "mode": "weekly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    },
+    {
+      "before": false,
+      "width": 1440,
+      "mode": "monthly",
+      "overflow": 0,
+      "navItems": 4,
+      "noNavOverlap": true,
+      "writeRequests": 0
+    }
+  ],
+  "checks": [
+    "UI-QA-07/08: keyboard toggle preserves four source rows and long source copy",
+    "UI-QA-14: failed GET retries into normal composition without writes",
+    "UI-QA-14: loading distinct from empty",
+    "UI-QA-14: today summary API error distinct from loading/empty and safely retries",
+    "UI-QA-10: no fabricated post-meal experience",
+    "UI-QA-15: 200% zoom, shortened viewport and keyboard",
+    "UI-QA-15: mobile large text with no overflow or navigation overlap",
+    "UI-QA-17: original photo dialog and meal-note disclosure preserved",
+    "UI-QA-15: summary text contrast >=4.5:1 (5.44:1 minimum)"
+  ],
+  "runtimeErrors": []
+}
